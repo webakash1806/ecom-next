@@ -1,0 +1,189 @@
+import * as React from 'react';
+import {
+  type CountryIso2,
+  PhoneInput as InternationalPhoneInput,
+  type ParsedCountry,
+  type PhoneInputRefType,
+} from 'react-international-phone';
+import 'react-international-phone/style.css';
+
+import { type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js';
+import { Info } from 'lucide-react';
+
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+
+// Browsers autofill tel fields as "+919876543210", "919876543210" or "09876543210".
+// react-international-phone (disableCountryGuess + disableDialCodeAndPrefix) treats all of those
+// digits as the national part and masks the overflow away, so "919876543210" would submit as
+// +919198765432. Capture the raw value before the mask runs and re-parse it properly.
+const parseRawPhone = (raw: string, iso2: string): string | null => {
+  if (!raw.trim()) {
+    return null;
+  }
+
+  const parsed = parsePhoneNumberFromString(raw, iso2.toUpperCase() as CountryCode);
+
+  return parsed?.isValid() ? parsed.number : null;
+};
+
+export interface PhoneInputProps {
+  label?: string;
+  error?: string;
+  value: string;
+  onChange: (phone: string, meta: { country: ParsedCountry; inputValue: string }) => void;
+  placeholder?: string;
+  required?: boolean;
+  disabled?: boolean;
+  className?: string;
+  labelClassName?: string;
+  defaultCountry?: CountryIso2;
+  country?: CountryIso2;
+}
+
+const PhoneInput = React.forwardRef<PhoneInputRefType | null, PhoneInputProps>(
+  (
+    {
+      label,
+      error,
+      value,
+      onChange,
+      placeholder = 'Enter phone number',
+      required,
+      disabled,
+      className,
+      labelClassName,
+      defaultCountry = 'in',
+      country,
+    },
+    ref
+  ) => {
+    const generatedId = React.useId();
+    const phoneInputRef = React.useRef<PhoneInputRefType | null>(null);
+    const resolvedDefaultCountry = (defaultCountry || 'in').toLowerCase() as CountryIso2;
+    const resolvedCountry = country?.toLowerCase() as CountryIso2 | undefined;
+
+    // The native listener sits on the input itself, so it runs before React's root-level change
+    // handler and records what autofill/paste actually put in, ahead of the library's mask.
+    const rawInputValueRef = React.useRef('');
+
+    React.useEffect(() => {
+      const inputElement = document.getElementById(generatedId) as HTMLInputElement | null;
+
+      if (!inputElement) {
+        return;
+      }
+
+      const captureRawValue = (event: Event) => {
+        rawInputValueRef.current = (event.target as HTMLInputElement).value;
+      };
+
+      inputElement.addEventListener('input', captureRawValue);
+
+      return () => inputElement.removeEventListener('input', captureRawValue);
+    }, [generatedId]);
+
+    const handleChange = React.useCallback<PhoneInputProps['onChange']>(
+      (phone, meta) => {
+        onChange(parseRawPhone(rawInputValueRef.current, meta.country.iso2) ?? phone, meta);
+      },
+      [onChange]
+    );
+
+    React.useImperativeHandle(ref, () => phoneInputRef.current!, []);
+
+    React.useEffect(() => {
+      if (!resolvedCountry || !phoneInputRef.current) {
+        return;
+      }
+
+      phoneInputRef.current.setCountry(resolvedCountry, { focusOnInput: false });
+    }, [resolvedCountry]);
+
+    return (
+      <div className="w-full space-y-1 text-left">
+        {label && (
+          <Label
+            htmlFor={generatedId}
+            className={cn(
+              'text-muted-foreground text-xs font-semibold sm:text-[0.8rem]',
+              error && 'text-destructive',
+              labelClassName
+            )}
+          >
+            {label}
+            {required && <span className="text-destructive ml-1">*</span>}
+          </Label>
+        )}
+
+        <div
+          className="relative"
+          style={
+            {
+              '--react-international-phone-background-color': 'white',
+              '--react-international-phone-dropdown-item-background-color': 'white',
+              '--react-international-phone-selected-dropdown-item-background-color': '#f1f5f9',
+            } as React.CSSProperties
+          }
+        >
+          <InternationalPhoneInput
+            ref={phoneInputRef}
+            defaultCountry={resolvedDefaultCountry}
+            value={value}
+            onChange={handleChange}
+            disableDialCodeAndPrefix
+            showDisabledDialCodeAndPrefix
+            disableCountryGuess
+            placeholder={placeholder}
+            disabled={disabled}
+            inputProps={{
+              id: generatedId,
+              required,
+              autoComplete: 'tel-national',
+            }}
+            inputClassName={cn(
+              '!text-foreground !flex !w-full !border-none !bg-transparent !py-[6px]  !pr-[10px] sm:!pr-[12px] !pl-1 !text-sm !font-sans !transition-all !placeholder:text-muted-foreground/50 !focus-visible:outline-none !disabled:cursor-not-allowed !disabled:opacity-50'
+            )}
+            countrySelectorStyleProps={{
+              buttonClassName: cn(
+                '!mr-0 !border-none !bg-transparent !pl-[10px] !pr-[4px]  sm:!pr-[6px] !transition-all !focus-visible:outline-none !rounded-l-xl',
+                error && '!border-destructive'
+              ),
+              dropdownArrowClassName: '!hidden',
+              dropdownStyleProps: {
+                style: {
+                  border: '1px solid rgba(100,120,160,0.2)',
+                  borderRadius: '12px',
+                  boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+                  zIndex: 9999,
+                },
+              },
+            }}
+            dialCodePreviewStyleProps={{
+              className:
+                '!border-none !bg-transparent !px-0 !pr-1 sm:!pr-2 !text-sm !font-sans !text-foreground',
+              style: {
+                marginRight: 0,
+              },
+            }}
+            className={cn(
+              '!bg-muted/10 focus-within:!bg-background focus-within:!border-primary/50 focus-within:!ring-primary/10 border-border !relative !flex !w-full !items-center !rounded-lg !border !transition-all',
+              error ? '!border-destructive' : '!border-border/40',
+              className
+            )}
+          />
+        </div>
+
+        {error && (
+          <p className="text-destructive font-outfit mt-1 flex items-center gap-1 text-xs font-semibold">
+            <Info className="h-3.5 w-3.5" />
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+);
+PhoneInput.displayName = 'PhoneInput';
+
+export { PhoneInput };

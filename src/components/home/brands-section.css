@@ -1,0 +1,7 @@
+.brands-swiper {
+  padding: 0;
+}
+
+.brands-swiper .swiper-wrapper {
+  align-items: stretch;
+}

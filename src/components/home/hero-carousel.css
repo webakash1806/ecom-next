@@ -1,0 +1,21 @@
+.hero-swiper {
+  --swiper-pagination-color: #1f5f9f;
+  --swiper-pagination-bullet-inactive-color: #9ca3af;
+  --swiper-pagination-bullet-inactive-opacity: 0.6;
+  --swiper-pagination-bullet-size: 8px;
+}
+
+.hero-nav-disabled {
+  opacity: 0.38;
+  cursor: default;
+  pointer-events: none;
+  transform: translateY(-50%) scale(1);
+}
+
+.hero-swiper .swiper-pagination-bullet {
+  transition: transform 180ms ease;
+}
+
+.hero-swiper .swiper-pagination-bullet-active {
+  transform: scale(1.15);
+}

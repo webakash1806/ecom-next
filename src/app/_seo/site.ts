@@ -1,0 +1,88 @@
+// Server-only helpers for page metadata, structured data and the sitemap.
+// They read the same public backend API the browser uses; responses are cached
+// for an hour so a new product appears in titles/sitemap without a redeploy.
+export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || 'Printer Point';
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://printerpoint.co.in').replace(/\/+$/, '');
+
+const API_BASE_URL = (
+  process.env.API_BASE_URL_INTERNAL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  'http://localhost:3000/v1'
+).replace(/\/+$/, '');
+
+export const REVALIDATE_SECONDS = 3600;
+
+// `missing` is true only when the API answered 404. Any other failure (timeout, 5xx)
+// leaves it false, so an API outage never turns real pages into 404s.
+export const apiLookup = async <T>(path: string): Promise<{ data: T | null; missing: boolean }> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, { next: { revalidate: REVALIDATE_SECONDS } });
+    if (!res.ok) return { data: null, missing: res.status === 404 };
+    return { data: (await res.json()) as T, missing: false };
+  } catch {
+    return { data: null, missing: false };
+  }
+};
+
+export const apiGet = async <T>(path: string): Promise<T | null> => (await apiLookup<T>(path)).data;
+
+// Plain-text summary for <meta name="description">: strip tags, collapse spaces, ~160 chars.
+export const toDescription = (...candidates: (string | null | undefined)[]): string | undefined => {
+  for (const candidate of candidates) {
+    const text = (candidate ?? '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text) return text.length > 160 ? `${text.slice(0, 157).trimEnd()}...` : text;
+  }
+  return undefined;
+};
+
+export type ApiImage = { url: string; altText: string | null };
+
+export type ApiProduct = {
+  id: number;
+  name: string;
+  slug: string;
+  sku: string | null;
+  shortDescription: string | null;
+  description: string | null;
+  price: string | null;
+  regularPrice: string | null;
+  stockStatus: string;
+  averageRating: string;
+  ratingCount: number;
+  images: (ApiImage & { isPrimary: boolean })[];
+  brand?: { name: string; slug: string } | null;
+  currency?: string;
+};
+
+export type ApiCategoryDetails = {
+  category: { name: string; slug: string; description: string | null; imageUrl: string | null };
+};
+
+export type ApiBrand = {
+  name: string;
+  slug: string;
+  description: string | null;
+  imageUrl: string | null;
+  productCount: number;
+};
+
+export const getProduct = (slug: string) => apiLookup<ApiProduct>(`/products/${encodeURIComponent(slug)}`);
+
+export const getCategoryDetails = (slug: string) =>
+  apiLookup<ApiCategoryDetails>(`/categories/${encodeURIComponent(slug)}/details`);
+
+/** null when the brand list could not be loaded (not the same as "no brands"). */
+export const getBrands = async (): Promise<ApiBrand[] | null> =>
+  (await apiGet<{ results: ApiBrand[] }>('/brands'))?.results ?? null;
+
+/** A brand is missing only if the list loaded and the slug is not in it. */
+export const getBrand = async (slug: string) => {
+  const brands = await getBrands();
+  const brand = brands?.find((item) => item.slug === decodeURIComponent(slug)) ?? null;
+  return { data: brand, missing: brands !== null && brand === null };
+};

@@ -1,0 +1,37 @@
+.free-shipping-marquee {
+  overflow: hidden;
+  position: relative;
+}
+
+.free-shipping-marquee__track {
+  display: flex;
+  width: max-content;
+  animation: free-shipping-marquee 20s linear infinite;
+}
+
+.free-shipping-marquee__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 0.5rem 1.25rem;
+}
+
+@keyframes free-shipping-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .free-shipping-marquee__track {
+    animation: none;
+  }
+}

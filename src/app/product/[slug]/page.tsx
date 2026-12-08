@@ -1,0 +1,88 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { WithHomeLayout } from '@/app/_shell/RouteFallback';
+import { SITE_URL, getProduct, toDescription } from '@/app/_seo/site';
+import { getProductPath } from '@/helpers/catalog.helpers';
+import View from '@/views/ProductDetail';
+
+type Props = { params: Promise<{ slug: string }> };
+
+const primaryImage = (images: { url: string; isPrimary: boolean }[] = []) =>
+  (images.find((image) => image.isPrimary) ?? images[0])?.url;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const { data: product, missing } = await getProduct(slug);
+  if (missing) notFound();
+  if (!product) return { title: 'Product' };
+
+  const description = toDescription(product.shortDescription, product.description, product.name);
+  const image = primaryImage(product.images);
+  const path = getProductPath(product.slug);
+
+  return {
+    title: product.name,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'website',
+      title: product.name,
+      description,
+      url: path,
+      images: image ? [{ url: image, alt: product.name }] : undefined,
+    },
+    twitter: { card: 'summary_large_image', title: product.name, description, images: image ? [image] : undefined },
+  };
+}
+
+export default async function Page({ params }: Props) {
+  const { slug } = await params;
+  const { data: product, missing } = await getProduct(slug);
+  if (missing) notFound();
+
+  // schema.org Product so search results can show price and stock.
+  const jsonLd = product
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: product.name,
+        sku: product.sku ?? undefined,
+        description: toDescription(product.shortDescription, product.description),
+        image: product.images.map((image) => image.url),
+        brand: product.brand ? { '@type': 'Brand', name: product.brand.name } : undefined,
+        aggregateRating:
+          product.ratingCount > 0
+            ? { '@type': 'AggregateRating', ratingValue: product.averageRating, reviewCount: product.ratingCount }
+            : undefined,
+        offers: product.price
+          ? {
+              '@type': 'Offer',
+              url: `${SITE_URL}${getProductPath(product.slug)}`,
+              priceCurrency: product.currency || 'INR',
+              price: product.price,
+              availability:
+                product.stockStatus === 'instock'
+                  ? 'https://schema.org/InStock'
+                  : product.stockStatus === 'onbackorder'
+                    ? 'https://schema.org/BackOrder'
+                    : 'https://schema.org/OutOfStock',
+            }
+          : undefined,
+      }
+    : null;
+
+  return (
+    <>
+      {jsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+        />
+      ) : null}
+      <WithHomeLayout>
+        <View />
+      </WithHomeLayout>
+    </>
+  );
+}

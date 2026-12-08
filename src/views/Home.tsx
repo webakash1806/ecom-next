@@ -1,0 +1,89 @@
+'use client';
+
+import { lazy } from 'react';
+
+import CategoryBannerStrip from '@/components/home/CategoryBannerStrip';
+import DeferredHomeSection from '@/components/home/DeferredHomeSection';
+import HeroCarousel from '@/components/home/HeroCarousel';
+import HomeMarquee from '@/components/home/HomeMarquee';
+import { useBannersQuery } from '@/hooks/useCatalog.hooks';
+import { useGetMarqueeTextsQuery } from '@/store/api/settingsApi';
+
+const PrintersSection = lazy(() => import('@/components/home/PrintersSection'));
+const BrandsSection = lazy(() => import('@/components/home/BrandsSection'));
+const CategoriesSection = lazy(() => import('@/components/home/CategoriesSection'));
+const PrinterConsumablesSection = lazy(() => import('@/components/home/PrinterConsumablesSection'));
+const PrinterSparesSection = lazy(() => import('@/components/home/PrinterSparesSection'));
+const ProjectorsSection = lazy(() => import('@/components/home/ProjectorsSection'));
+const DealOfTheDaySection = lazy(() => import('@/components/home/DealOfTheDaySection'));
+const DeferredDocumentScannersSection = lazy(
+  () => import('@/components/home/DocumentScannersSection')
+);
+const BestSellingsSection = lazy(() => import('@/components/home/BestSellingsSection'));
+const HERO_BANNER_TYPE_SLUG = 'home-hero';
+const CATEGORY_BANNER_TYPE_SLUG = 'main-category';
+
+const Home = () => {
+  const heroBannersQuery = useBannersQuery(HERO_BANNER_TYPE_SLUG);
+  const categoryBannersQuery = useBannersQuery(CATEGORY_BANNER_TYPE_SLUG);
+  const marqueeTextsQuery = useGetMarqueeTextsQuery();
+  const heroBanners = heroBannersQuery.data?.results ?? [];
+  const isHeroBannersLoading =
+    (heroBannersQuery.isLoading || heroBannersQuery.isFetching) && !heroBannersQuery.data;
+  const isCategoryBannersLoading =
+    (categoryBannersQuery.isLoading || categoryBannersQuery.isFetching) &&
+    !categoryBannersQuery.data;
+  const categoryBanners = categoryBannersQuery.data?.results ?? [];
+
+  return (
+    <>
+      <HeroCarousel banners={heroBanners} isLoading={isHeroBannersLoading} />
+      <div className="max-w-8xl mx-auto flex w-full flex-col gap-4 px-1 pb-4 sm:px-2 md:gap-5 md:px-3 md:pb-5 lg:px-3">
+        <HomeMarquee marqueeTexts={marqueeTextsQuery.data?.marqueeTexts ?? []} />
+        <div className="w-full">
+          <CategoryBannerStrip banners={categoryBanners} isLoading={isCategoryBannersLoading} />
+        </div>
+        <div className="mx-auto flex w-full flex-col gap-4 md:gap-5">
+          <DeferredHomeSection
+            component={PrintersSection}
+            placeholderHeightClassName="min-h-[32rem]"
+          />
+          <DeferredHomeSection
+            component={BrandsSection}
+            placeholderHeightClassName="min-h-[16rem]"
+          />
+          <DeferredHomeSection
+            component={PrinterConsumablesSection}
+            placeholderHeightClassName="min-h-[32rem]"
+          />
+          <DeferredHomeSection
+            component={CategoriesSection}
+            placeholderHeightClassName="min-h-[18rem]"
+          />
+          <DeferredHomeSection
+            component={PrinterSparesSection}
+            placeholderHeightClassName="min-h-[32rem]"
+          />
+          <DeferredHomeSection
+            component={BestSellingsSection}
+            placeholderHeightClassName="min-h-[24rem]"
+          />
+          <DeferredHomeSection
+            component={ProjectorsSection}
+            placeholderHeightClassName="min-h-[32rem]"
+          />
+          <DeferredHomeSection
+            component={DealOfTheDaySection}
+            placeholderHeightClassName="min-h-[18rem]"
+          />
+          <DeferredHomeSection
+            component={DeferredDocumentScannersSection}
+            placeholderHeightClassName="min-h-[32rem]"
+          />
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default Home;
