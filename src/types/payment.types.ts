@@ -7,6 +7,7 @@ export const paymentGatewaySchema = z.enum([
   'paytm',
   'payuindia',
   'phonepe',
+  'cashfree',
 ]);
 export const paymentTransactionTypeSchema = z.enum(['full_payment', 'cod_token']);
 export const paymentGatewayConfigSchema = z.object({

@@ -18,11 +18,14 @@ const PaymentCallback = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [triggerVerifyPayment, verifyPaymentMutation] = useVerifyPaymentMutation();
-  const merchantOrderId = searchParams.get('merchantOrderId')?.trim() ?? '';
+  const gateway = searchParams.get('gateway') === 'cashfree' ? 'cashfree' : 'phonepe';
+  const gatewayLabel = gateway === 'cashfree' ? 'Cashfree' : 'PhonePe';
+  const reference =
+    searchParams.get(gateway === 'cashfree' ? 'order_id' : 'merchantOrderId')?.trim() ?? '';
   const hasAttemptedVerificationRef = useRef(false);
 
   const verificationState = useMemo<VerificationState>(() => {
-    if (!merchantOrderId) {
+    if (!reference) {
       return 'failed';
     }
 
@@ -36,7 +39,7 @@ const PaymentCallback = () => {
 
     return 'failed';
   }, [
-    merchantOrderId,
+    reference,
     verifyPaymentMutation.data?.success,
     verifyPaymentMutation.isLoading,
     verifyPaymentMutation.isSuccess,
@@ -44,28 +47,29 @@ const PaymentCallback = () => {
   ]);
 
   const message = useMemo(() => {
-    if (!merchantOrderId) {
-      return 'PhonePe callback is missing the merchant order reference.';
+    if (!reference) {
+      return `${gatewayLabel} callback is missing the order reference.`;
     }
 
     if (verifyPaymentMutation.isLoading || verifyPaymentMutation.isUninitialized) {
-      return 'Verifying your PhonePe payment...';
+      return `Verifying your ${gatewayLabel} payment...`;
     }
 
     if (verifyPaymentMutation.isError) {
       return (
         handleApiError(verifyPaymentMutation.error).message ||
-        'Unable to verify the PhonePe payment.'
+        `Unable to verify the ${gatewayLabel} payment.`
       );
     }
 
     if (verifyPaymentMutation.data?.success) {
-      return 'PhonePe payment verified successfully.';
+      return `${gatewayLabel} payment verified successfully.`;
     }
 
-    return 'PhonePe payment was not confirmed yet. Please retry in a moment.';
+    return `${gatewayLabel} payment was not confirmed yet. Please retry in a moment.`;
   }, [
-    merchantOrderId,
+    gatewayLabel,
+    reference,
     verifyPaymentMutation.data?.success,
     verifyPaymentMutation.error,
     verifyPaymentMutation.isError,
@@ -77,16 +81,16 @@ const PaymentCallback = () => {
     verificationState === 'loading' ? null : (verifyPaymentMutation.data?.orderId ?? null);
 
   useEffect(() => {
-    if (!merchantOrderId || hasAttemptedVerificationRef.current) {
+    if (!reference || hasAttemptedVerificationRef.current) {
       return;
     }
 
     hasAttemptedVerificationRef.current = true;
     void triggerVerifyPayment({
-      gateway: 'phonepe',
-      payload: { merchantOrderId },
+      gateway,
+      payload: gateway === 'cashfree' ? { order_id: reference } : { merchantOrderId: reference },
     });
-  }, [merchantOrderId, triggerVerifyPayment]);
+  }, [gateway, reference, triggerVerifyPayment]);
 
   return (
     <section className="bg-[#eef0f6] px-4 py-10 md:px-6 md:py-16">
@@ -123,9 +127,9 @@ const PaymentCallback = () => {
               {message}
             </p>
 
-            {merchantOrderId ? (
+            {reference ? (
               <p className="mt-4 rounded-full border border-[#d7dfed] bg-[#f8fbff] px-4 py-2 text-xs font-semibold tracking-[0.04em] text-[#34537a] md:text-sm">
-                Merchant Order ID: {merchantOrderId}
+                Payment reference: {reference}
               </p>
             ) : null}
 
@@ -139,11 +143,12 @@ const PaymentCallback = () => {
                   type="button"
                   onClick={() => {
                     void triggerVerifyPayment({
-                      gateway: 'phonepe',
-                      payload: { merchantOrderId },
+                      gateway,
+                      payload:
+                        gateway === 'cashfree' ? { order_id: reference } : { merchantOrderId: reference },
                     });
                   }}
-                  disabled={verifyPaymentMutation.isLoading || !merchantOrderId}
+                  disabled={verifyPaymentMutation.isLoading || !reference}
                 >
                   {verifyPaymentMutation.isLoading ? 'Retrying...' : 'Retry Verification'}
                 </Button>

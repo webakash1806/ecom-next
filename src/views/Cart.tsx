@@ -113,6 +113,7 @@ const PAYMENT_METHOD_LABELS: Record<PaymentGateway, string> = {
   paytm: 'Paytm',
   payuindia: 'PayU India',
   phonepe: 'PhonePe',
+  cashfree: 'Cashfree (UPI, Cards, Netbanking)',
 };
 
 const DIRECT_VERIFY_GATEWAYS: PaymentGateway[] = ['bacs'];
@@ -575,8 +576,17 @@ declare global {
   interface Window {
     Razorpay?: new (options: RazorpayCheckoutOptions) => { open: () => void };
     Paytm?: PaytmWindow;
+    Cashfree?: (options: { mode: 'sandbox' | 'production' }) => {
+      checkout: (options: { paymentSessionId: string; redirectTarget: '_modal' | '_self' }) => Promise<{
+        error?: { message?: string };
+        redirect?: boolean;
+        paymentDetails?: unknown;
+      }>;
+    };
   }
 }
+
+const CASHFREE_SDK_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -1303,6 +1313,66 @@ const Cart = () => {
     });
   };
 
+  const loadCashfreeScript = async (): Promise<boolean> => {
+    if (typeof window === 'undefined') return false;
+    if (window.Cashfree) return true;
+
+    const existingScript = document.querySelector<HTMLScriptElement>(`script[src="${CASHFREE_SDK_URL}"]`);
+    if (existingScript) {
+      return new Promise((resolve) => {
+        existingScript.addEventListener('load', () => resolve(Boolean(window.Cashfree)), { once: true });
+        existingScript.addEventListener('error', () => resolve(false), { once: true });
+      });
+    }
+
+    return new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = CASHFREE_SDK_URL;
+      script.async = true;
+      script.onload = () => resolve(Boolean(window.Cashfree));
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const handleCashfreePayment = async (
+    orderNumber: string,
+    paymentResponse: InitiatePaymentResponse,
+    paymentDescriptor: string = 'Payment'
+  ): Promise<void> => {
+    const loaded = await loadCashfreeScript();
+    if (!loaded || !window.Cashfree) {
+      throw new Error('Unable to load Cashfree checkout. Please try again.');
+    }
+
+    const paymentSessionId = getCheckoutString(paymentResponse.checkoutData, 'paymentSessionId');
+    const cfOrderId = getCheckoutString(paymentResponse.checkoutData, 'orderId');
+    const mode = getCheckoutString(paymentResponse.checkoutData, 'mode') === 'production' ? 'production' : 'sandbox';
+
+    if (!paymentSessionId || !cfOrderId) {
+      throw new Error('Cashfree checkout data is incomplete.');
+    }
+
+    const result = await window.Cashfree({ mode }).checkout({ paymentSessionId, redirectTarget: '_modal' });
+    if (result.error) {
+      throw new Error(result.error.message || 'Payment was cancelled.');
+    }
+
+    try {
+      await verifyPaymentMutation.mutateAsync({ gateway: 'cashfree', payload: { order_id: cfOrderId } });
+    } catch (error) {
+      // 409: Cashfree hasn't settled it yet (e.g. UPI still processing). The webhook will
+      // confirm it shortly, so don't show the buyer a failure.
+      if ((error as { status?: number })?.status === 409) {
+        setCheckoutMessage(`Order ${orderNumber} placed. Your payment is processing and will be confirmed shortly.`);
+        return;
+      }
+      throw error;
+    }
+
+    setCheckoutMessage(`${paymentDescriptor} verified for order ${orderNumber}.`);
+  };
+
   const loadPaytmScript = async (mid: string): Promise<boolean> => {
     if (typeof window === 'undefined') {
       return false;
@@ -1765,8 +1835,9 @@ const Cart = () => {
           type: 'cod_token',
         });
 
-        if (codTokenGateway === 'razorpay') {
-          await handleRazorpayPayment(order.orderNumber, initiateResult, codTokenPaymentDescriptor);
+        if (codTokenGateway === 'razorpay' || codTokenGateway === 'cashfree') {
+          const pay = codTokenGateway === 'razorpay' ? handleRazorpayPayment : handleCashfreePayment;
+          await pay(order.orderNumber, initiateResult, codTokenPaymentDescriptor);
           setOrderNote('');
           setCouponCode('');
           await cartQuery.refetch();
@@ -1833,8 +1904,9 @@ const Cart = () => {
         return;
       }
 
-      if (paymentMethod === 'razorpay') {
-        await handleRazorpayPayment(order.orderNumber, initiateResult);
+      if (paymentMethod === 'razorpay' || paymentMethod === 'cashfree') {
+        const pay = paymentMethod === 'razorpay' ? handleRazorpayPayment : handleCashfreePayment;
+        await pay(order.orderNumber, initiateResult);
         setOrderNote('');
         setCouponCode('');
         await cartQuery.refetch();
