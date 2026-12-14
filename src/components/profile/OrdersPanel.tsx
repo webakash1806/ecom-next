@@ -544,20 +544,23 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
   const [slipOrderId, setSlipOrderId] = React.useState<number | null>(null);
   const [slipError, setSlipError] = React.useState<string | null>(null);
 
-  const handleDownloadSlip = async (orderId: number, orderNumber?: string): Promise<void> => {
+  // Opened as a page, not saved as a .html file: iOS shows a downloaded .html in Quick
+  // Look, which never loads remote images. Print > Save as PDF still gives a copy.
+  const handleDownloadSlip = async (orderId: number): Promise<void> => {
     setSlipOrderId(orderId);
     setSlipError(null);
+    // Opened before the await: iOS only allows a new tab inside the tap itself. Null when
+    // blocked (e.g. the email-link path below, which has no tap) - then use this tab.
+    const tab = window.open('', '_blank');
     try {
       const blob = await downloadOrderInvoice(orderId).unwrap();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${orderNumber || `order-${orderId}`}-invoice.html`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(new Blob([blob], { type: 'text/html' }));
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
+      // The tab needs the URL until it has loaded; a minute is ample.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error) {
+      tab?.close();
       setSlipError(handleApiError(error).message);
     } finally {
       setSlipOrderId(null);
@@ -887,7 +890,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                           variant="outline"
                           size="xs"
                           disabled={slipOrderId === order.id}
-                          onClick={() => void handleDownloadSlip(order.id, order.orderNumber)}
+                          onClick={() => void handleDownloadSlip(order.id)}
                         >
                           {slipOrderId === order.id ? (
                             <Loader2 size={14} className="mr-1.5 animate-spin" />
@@ -1129,7 +1132,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                   size="xs"
                   disabled={slipOrderId === selectedOrder.id}
                   onClick={() =>
-                    void handleDownloadSlip(selectedOrder.id, selectedOrder.orderNumber)
+                    void handleDownloadSlip(selectedOrder.id)
                   }
                 >
                   <Download size={14} className="mr-1.5" />
