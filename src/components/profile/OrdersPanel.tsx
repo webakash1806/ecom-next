@@ -24,12 +24,14 @@ import {
   useCreateOrderActionRequestMutation,
   useMyActionRequestsQuery,
   useMyOrderByIdQuery,
+  useMyOrderTrackingQuery,
 } from '@/hooks/useOrders.hooks';
 import { useOrderTransactionsQuery, usePaymentBankDetailsQuery } from '@/hooks/usePayment.hooks';
 import { useDownloadMyOrderInvoiceMutation } from '@/store/api/orderApi';
 import type { CatalogProduct } from '@/types/catalog.types';
 import type { OrderActionType, OrderDetail, OrderStatus, OrderSummary } from '@/types/order.types';
 
+import ParcelPhotos from './ParcelPhotos';
 import { NoticeBanner, PanelShell } from './ProfileFormControls';
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-IN', {
@@ -521,6 +523,11 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
   const createOrderActionRequestMutation = useCreateOrderActionRequestMutation();
 
   const selectedOrder = orderDetailQuery.data;
+  // Only an order that has gone out has a shipment (and maybe parcel photos).
+  const hasShipped = ['shipped', 'delivered', 'completed', 'returned'].includes(
+    selectedOrder?.status ?? ''
+  );
+  const shipmentQuery = useMyOrderTrackingQuery(selectedOrderId ?? undefined, hasShipped);
   // An order on hold with an unsettled token owes money - show that row in red,
   // not the green reserved for a token that has actually been collected.
   const codTokenPaid =
@@ -1142,6 +1149,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
               <NoticeBanner tone="error" message={orderDetailError} />
             ) : selectedOrder ? (
               <>
+                {hasShipped ? <ParcelPhotos files={shipmentQuery.data?.parcelFiles} /> : null}
                 <div className="rounded-[10px] border border-[#e6edf4] bg-white p-4">
                   <div className="grid grid-cols-1 gap-3 border-b border-[#c9c9c9] py-3 md:grid-cols-2">
                     <div>

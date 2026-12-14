@@ -14,6 +14,7 @@ import { handleApiError } from '@/helpers/error.helpers';
 import { useMyOrderTrackingQuery } from '@/hooks/useOrders.hooks';
 import type { OrderStatus, OrderSummary } from '@/types/order.types';
 
+import ParcelPhotos from './ParcelPhotos';
 import { NoticeBanner, PanelShell } from './ProfileFormControls';
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('en-IN', {
@@ -299,7 +300,11 @@ const TrackOrderPanel: React.FC<TrackOrderPanelProps> = ({
                             Carrier
                           </p>
                           <p className="mt-1 text-[0.95rem] font-semibold text-[#2f343d]">
-                            {formatStatus(tracking.carrier)}
+                            {/* 'other' is a parcel booked outside the integrations; buyers see the courier. */}
+                            {tracking.courierName ||
+                              (tracking.carrier === 'other'
+                                ? 'Courier partner'
+                                : formatStatus(tracking.carrier))}
                           </p>
                         </div>
                         <div className="rounded-[10px] border border-[#e6edf4] bg-[#f8fafc] p-3">
@@ -321,6 +326,8 @@ const TrackOrderPanel: React.FC<TrackOrderPanelProps> = ({
                           </p>
                         </div>
                       </div>
+
+                      <ParcelPhotos files={tracking.parcelFiles} />
 
                       {tracking.trackingUrl ? (
                         <a

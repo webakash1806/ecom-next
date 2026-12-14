@@ -6,8 +6,17 @@ export const shipmentCheckpointSchema = z.object({
   timestamp: z.string().trim().min(1),
 });
 
+export const parcelFileSchema = z.object({
+  url: z.string().trim().min(1),
+  name: z.string(),
+  mimeType: z.string(),
+});
+export type ParcelFile = z.infer<typeof parcelFileSchema>;
+
 export const shipmentTrackingSchema = z.object({
+  parcelFiles: z.array(parcelFileSchema).optional().default([]),
   carrier: z.string().trim().min(1),
+  courierName: z.string().nullable().optional(),
   awb: z.string().trim().min(1),
   trackingUrl: z.string().nullable(),
   status: z.string().trim().min(1),

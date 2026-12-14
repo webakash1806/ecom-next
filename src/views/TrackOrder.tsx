@@ -159,7 +159,8 @@ const TrackOrder = () => {
                     Courier
                   </p>
                   <p className="mt-1 text-[0.95rem] font-semibold text-[#2f343d]">
-                    {data.courierName ?? titleCase(data.carrier ?? '')}
+                    {data.courierName ||
+                      (data.carrier === 'other' ? 'Courier partner' : titleCase(data.carrier ?? ''))}
                   </p>
                 </div>
                 <div className="rounded-[10px] border border-[#e6edf4] bg-[#f8fafc] p-3">

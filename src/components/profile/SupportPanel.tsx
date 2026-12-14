@@ -21,6 +21,7 @@ import {
   normalizeEmailInput,
 } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
+import { useMyOrdersQuery } from '@/hooks/useOrders.hooks';
 import {
   useCreateSupportTicketMutation,
   useMySupportTicketByIdQuery,
@@ -159,6 +160,10 @@ const SupportPanel: React.FC<SupportPanelProps> = ({
   const [countryCode, setCountryCode] = React.useState('+91');
   const [phone, setPhone] = React.useState('');
   const [orderId, setOrderId] = React.useState('');
+  // The buyer picks one of their own orders instead of typing an order number.
+  // 100 is the API's page cap: the most recent orders, which is what tickets are about.
+  const myOrdersQuery = useMyOrdersQuery({ page: 1, limit: 100 }, isAuthenticated);
+  const myOrders = myOrdersQuery.data?.results ?? [];
   const [supportType, setSupportType] = React.useState<LoggedInSupportType>('REQUEST_CANCELLATION');
   const [issueType, setIssueType] = React.useState('');
   const [comment, setComment] = React.useState('');
@@ -297,7 +302,7 @@ const SupportPanel: React.FC<SupportPanelProps> = ({
     if (!normalizedOrderId) {
       setNotice({
         tone: 'error',
-        message: 'Order ID is required.',
+        message: 'Select the order this ticket is about.',
       });
       return;
     }
@@ -415,23 +420,48 @@ const SupportPanel: React.FC<SupportPanelProps> = ({
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Input
-                    type="text"
-                    label="Order ID"
-                    required
+                  <label className="text-muted-foreground/80 text-xs font-semibold">
+                    Order ID *
+                  </label>
+                  <Select
                     value={orderId}
-                    onChange={(event) => setOrderId(event.target.value)}
-                    placeholder="e.g. #PP-2XXXXX"
-                    disabled={createTicketMutation.isPending}
-                  />
-                  <p className="text-[0.8rem] text-[#5f6b7c]">
-                    <Link
-                      to="/profile?tab=orders"
-                      className="text-[#24548b] underline underline-offset-2"
-                    >
-                      Click here to find your Order ID
-                    </Link>
-                  </p>
+                    onValueChange={setOrderId}
+                    disabled={
+                      createTicketMutation.isPending || myOrdersQuery.isLoading || !myOrders.length
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue
+                        placeholder={
+                          myOrdersQuery.isLoading
+                            ? 'Loading your orders...'
+                            : myOrders.length
+                              ? 'Select an order'
+                              : 'No orders found'
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {myOrders.map((order) => (
+                        <SelectItem key={order.id} value={order.orderNumber}>
+                          #{order.orderNumber.replace(/^#/, '')} ·{' '}
+                          {DATE_FORMATTER.format(new Date(order.createdAt))} · ₹
+                          {Number(order.total).toLocaleString('en-IN')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {!myOrdersQuery.isLoading && !myOrders.length ? (
+                    <p className="text-[0.8rem] text-[#5f6b7c]">
+                      A ticket is raised against one of your orders.{' '}
+                      <Link
+                        to="/profile?tab=orders"
+                        className="text-[#24548b] underline underline-offset-2"
+                      >
+                        View your orders
+                      </Link>
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="space-y-1.5">
