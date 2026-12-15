@@ -2,14 +2,14 @@
 
 // Everything App.tsx did around the routes in the Vite client: providers, the locked
 // light theme, scroll-to-top on navigation, the auth guard and the toaster.
-import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense, useEffect, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, usePathname } from 'react-router-dom';
 
 import { Toaster } from 'sonner';
 
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/config/constants';
 import { buildAuthSearch, getAuthenticatedUser } from '@/helpers/auth.helpers';
+import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { getApiErrorStatus, getAuthVerificationRequirement } from '@/helpers/error.helpers';
 import { useCurrentUserQuery } from '@/hooks/useAuth.hooks';
 import { applyGoogleTranslateDomPatch } from '@/lib/googleTranslateDomPatch';
@@ -32,13 +32,17 @@ const isAuthRequiredRoute = (pathname: string): boolean =>
 
 const ScrollToTop = () => {
   const { pathname, search } = useLocation();
+  // Stay where the buyer is when only the product option or the scroll-loaded page changes.
+  const scrollKey = pathname.startsWith('/product/')
+    ? pathname
+    : `${pathname}${search.replace(/[?&]page=\d+/, '')}`;
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [pathname, search]);
+  }, [scrollKey]);
 
   return null;
 };
@@ -47,7 +51,7 @@ const AuthRequiredRouteWrapper = ({ children }: { children: ReactNode }) => {
   // usePathname, not useLocation: reading search params here would force a Suspense
   // boundary around every page, which makes Next send 200 before a page can 404.
   // The query string is only needed inside the effect, so read it from window there.
-  const pathname = usePathname() ?? '/';
+  const pathname = usePathname();
   const navigate = useNavigate();
   const user = useAppSelector(selectUser);
   const shouldQueryCurrentUser = useMemo(
@@ -123,8 +127,8 @@ const ThemeAndPrefetch = () => {
     }
 
     const likelyRoutes = user
-      ? ['/product', '/on-sale', '/brands', '/categories', '/cart', '/profile']
-      : ['/product', '/on-sale', '/brands', '/categories', '/auth', '/cart'];
+      ? [SHOP_PATH, '/on-sale', '/brands', '/categories', '/cart', '/profile']
+      : [SHOP_PATH, '/on-sale', '/brands', '/categories', '/auth', '/cart'];
     const typedWindow = window as Window & {
       cancelIdleCallback?: (handle: number) => void;
       requestIdleCallback?: (callback: () => void) => number;

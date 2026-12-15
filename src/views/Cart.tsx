@@ -35,7 +35,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { getAuthPath } from '@/helpers/auth.helpers';
-import { getVariationLabel } from '@/helpers/catalog.helpers';
+import { SHOP_PATH, getVariationLabel } from '@/helpers/catalog.helpers';
 import { EMAIL_REGEX, getFullPhoneNumberError, normalizeEmail } from '@/helpers/contact.helpers';
 import {
   COUNTRY_DIAL_CODE_BY_NAME,
@@ -1832,7 +1832,7 @@ const Cart = () => {
           <p className="mt-2 text-sm text-slate-600">{checkoutStatusMessage}</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button asChild>
-              <Link to="/product">Continue shopping</Link>
+              <Link to={SHOP_PATH}>Continue shopping</Link>
             </Button>
             <Button asChild variant="outline">
               <Link to="/profile?tab=orders">View orders</Link>
@@ -2483,7 +2483,7 @@ const Cart = () => {
               </div>
               <div className="mt-2 border-t border-[#e5ebf4] pt-3 text-center">
                 <Link
-                  to="/product"
+                  to={SHOP_PATH}
                   className="text-sm font-semibold text-[#1e68ab] hover:underline"
                 >
                   Shop more

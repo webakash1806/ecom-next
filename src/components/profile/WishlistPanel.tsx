@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 
 import { Heart, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 
-const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 import { Button } from '@/components/ui/button';
+import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
 import { useToggleWishlistMutation, useWishlistQuery } from '@/hooks/useWishlist.hooks';
 
 import { NoticeBanner, PanelShell } from './ProfileFormControls';
+
+const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 
 const FALLBACK_IMAGE = productPlaceholderImage;
 const PAGE_SIZE = 8;
@@ -231,7 +233,7 @@ const WishlistPanel: React.FC<WishlistPanelProps> = ({ isAuthenticated }) => {
                   Save products here so you can find them quickly later.
                 </p>
                 <Button asChild className="mt-4">
-                  <Link to="/product">Browse products</Link>
+                  <Link to={SHOP_PATH}>Browse products</Link>
                 </Button>
               </div>
             )}

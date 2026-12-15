@@ -1,3 +1,5 @@
+import type { AttributePageType } from '@/helpers/catalog.helpers';
+
 // Server-only helpers for page metadata, structured data and the sitemap.
 // They read the same public backend API the browser uses; responses are cached
 // for an hour so a new product appears in titles/sitemap without a redeploy.
@@ -42,6 +44,17 @@ export const toDescription = (...candidates: (string | null | undefined)[]): str
 
 export type ApiImage = { url: string; altText: string | null };
 
+type ApiVariation = {
+  sku: string | null;
+  price: string | null;
+  regularPrice: string | null;
+  salePrice: string | null;
+  onSale: boolean;
+  stockStatus: string;
+  stockQuantity: number | null;
+  linkQuery?: string;
+};
+
 export type ApiProduct = {
   id: number;
   name: string;
@@ -55,6 +68,7 @@ export type ApiProduct = {
   averageRating: string;
   ratingCount: number;
   images: (ApiImage & { isPrimary: boolean })[];
+  variations?: ApiVariation[];
   brand?: { name: string; slug: string } | null;
   currency?: string;
 };
@@ -75,6 +89,15 @@ export const getProduct = (slug: string) => apiLookup<ApiProduct>(`/products/${e
 
 export const getCategoryDetails = (slug: string) =>
   apiLookup<ApiCategoryDetails>(`/categories/${encodeURIComponent(slug)}/details`);
+
+type ApiAttributePage = { slug: string; name: string };
+
+export const getAttributePage = (type: AttributePageType, slug: string) =>
+  apiLookup<ApiAttributePage>(`/products/attribute-pages/${type}/${encodeURIComponent(slug)}`);
+
+/** null when the list could not be loaded. */
+export const getAttributePages = async (type: AttributePageType): Promise<ApiAttributePage[] | null> =>
+  (await apiGet<{ results: ApiAttributePage[] }>(`/products/attribute-pages/${type}`))?.results ?? null;
 
 /** null when the brand list could not be loaded (not the same as "no brands"). */
 export const getBrands = async (): Promise<ApiBrand[] | null> =>

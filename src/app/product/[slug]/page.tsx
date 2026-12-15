@@ -4,9 +4,13 @@ import { notFound } from 'next/navigation';
 import { WithHomeLayout } from '@/app/_shell/RouteFallback';
 import { SITE_URL, getProduct, toDescription } from '@/app/_seo/site';
 import { getProductPath } from '@/helpers/catalog.helpers';
+import { pickVariation } from '@/helpers/variation-link.helpers';
 import View from '@/views/ProductDetail';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 const primaryImage = (images: { url: string; isPrimary: boolean }[] = []) =>
   (images.find((image) => image.isPrimary) ?? images[0])?.url;
@@ -36,10 +40,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const { slug } = await params;
   const { data: product, missing } = await getProduct(slug);
   if (missing) notFound();
+
+  // The option the page will show, so the price Google reads is the one the buyer sees.
+  const query = new URLSearchParams(
+    Object.entries(await searchParams).flatMap(([key, value]) =>
+      typeof value === 'string' ? [[key, value]] : []
+    )
+  );
+  const variation = pickVariation(product?.variations ?? [], query.toString());
+  const offer = variation ?? product;
+  const offerPrice = variation
+    ? ((variation.onSale ? variation.salePrice : null) ?? variation.price ?? variation.regularPrice)
+    : product?.price;
+  const linkQuery = variation?.linkQuery ? `?${variation.linkQuery}` : '';
 
   // schema.org Product so search results can show price and stock.
   const jsonLd = product
@@ -47,7 +64,7 @@ export default async function Page({ params }: Props) {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: product.name,
-        sku: product.sku ?? undefined,
+        sku: offer?.sku ?? product.sku ?? undefined,
         description: toDescription(product.shortDescription, product.description),
         image: product.images.map((image) => image.url),
         brand: product.brand ? { '@type': 'Brand', name: product.brand.name } : undefined,
@@ -55,16 +72,16 @@ export default async function Page({ params }: Props) {
           product.ratingCount > 0
             ? { '@type': 'AggregateRating', ratingValue: product.averageRating, reviewCount: product.ratingCount }
             : undefined,
-        offers: product.price
+        offers: offerPrice
           ? {
               '@type': 'Offer',
-              url: `${SITE_URL}${getProductPath(product.slug)}`,
+              url: `${SITE_URL}${getProductPath(product.slug)}/${linkQuery}`,
               priceCurrency: product.currency || 'INR',
-              price: product.price,
+              price: offerPrice,
               availability:
-                product.stockStatus === 'instock'
+                offer?.stockStatus === 'instock'
                   ? 'https://schema.org/InStock'
-                  : product.stockStatus === 'onbackorder'
+                  : offer?.stockStatus === 'onbackorder'
                     ? 'https://schema.org/BackOrder'
                     : 'https://schema.org/OutOfStock',
             }

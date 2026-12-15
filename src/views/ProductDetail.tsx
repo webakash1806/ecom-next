@@ -2,7 +2,7 @@
 
 import { type MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { FaFacebook, FaPinterest, FaWhatsapp, FaXTwitter } from 'react-icons/fa6';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   FacebookShareButton,
   PinterestShareButton,
@@ -32,18 +32,24 @@ import 'swiper/css/navigation';
 import { Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 
-const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 import {
   formatPriceLabel,
   getProductDisplayPrice,
   getProductImageUrl,
 } from '@/components/shop/shop-product.helpers';
+import { getAuthPath } from '@/helpers/auth.helpers';
 import {
+  SHOP_PATH,
   getBrandProductsPath,
   getCategoryProductsPath,
   getVariationLabel,
 } from '@/helpers/catalog.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
+import {
+  isStockAvailable,
+  pickVariation,
+  withVariationLink,
+} from '@/helpers/variation-link.helpers';
 import { useAddCartItemMutation, useCartQuery } from '@/hooks/useCart.hooks';
 import { useBrandsQuery, useProductBySlugQuery, useProductsQuery } from '@/hooks/useCatalog.hooks';
 import {
@@ -55,7 +61,8 @@ import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import type { CatalogProductDetail, CatalogProductVariation } from '@/types/catalog.types';
 import type { ProductQuestionStatus } from '@/types/productQuestions.types';
-import { getAuthPath } from '@/helpers/auth.helpers';
+
+const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 
 const FALLBACK_PRODUCT_IMAGE = productPlaceholderImage;
 
@@ -90,14 +97,6 @@ const getDiscountPercent = (
 };
 
 const normalizeStockStatus = (status: string): string => status.trim().toLowerCase();
-
-const isStockAvailable = (status: string, stockQuantity: number | null): boolean => {
-  if (status === 'instock' || status === 'onbackorder') {
-    return true;
-  }
-
-  return (stockQuantity ?? 0) > 0;
-};
 
 const getStockStatusLabel = (status: string, stockQuantity: number | null): string => {
   const normalizedStatus = normalizeStockStatus(status);
@@ -200,6 +199,7 @@ const toQuestionStatusLabel = (status: ProductQuestionStatus): string =>
 const ProductDetail = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { search } = useLocation();
   const user = useAppSelector(selectUser);
   const { data: product, isError, isLoading } = useProductBySlugQuery(slug);
   const cartQuery = useCartQuery(Boolean(user));
@@ -302,24 +302,13 @@ const ProductDetail = () => {
   }, [product]);
 
   const selectedVariation = useMemo(() => {
-    if (!product || product.variations.length === 0) {
-      return null;
-    }
-
-    const defaultVariation =
-      product.variations.find((variation) =>
-        isStockAvailable(normalizeStockStatus(variation.stockStatus), variation.stockQuantity)
-      ) ?? product.variations[0];
-
-    if (selectedVariationId === null) {
-      return defaultVariation;
-    }
+    const variations = product?.variations ?? [];
 
     return (
-      product.variations.find((variation) => variation.id === selectedVariationId) ??
-      defaultVariation
+      variations.find((variation) => variation.id === selectedVariationId) ??
+      pickVariation(variations, search)
     );
-  }, [product, selectedVariationId]);
+  }, [product, search, selectedVariationId]);
 
   const selectedImage = (() => {
     if (images.length === 0) {
@@ -710,7 +699,7 @@ const ProductDetail = () => {
               <ChevronRight size={16} />
             </li>
             <li>
-              <Link to="/product" className="hover:text-[#1b4f89]">
+              <Link to={SHOP_PATH} className="hover:text-[#1b4f89]">
                 Products
               </Link>
             </li>
@@ -971,6 +960,12 @@ const ProductDetail = () => {
                         type="button"
                         onClick={() => {
                           setSelectedVariationId(variation.id);
+                          // replaceState, not navigate: no reload and no extra Back step.
+                          window.history.replaceState(
+                            null,
+                            '',
+                            `${window.location.pathname}${withVariationLink(search, variation.linkQuery)}`
+                          );
                           setSelectedImageId(null);
                           setQuantityInput('1');
                           setQuantityError(null);

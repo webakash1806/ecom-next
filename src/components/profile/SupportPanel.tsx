@@ -21,6 +21,7 @@ import {
   normalizeEmailInput,
 } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
+import { getPolicyPagePath } from '@/helpers/policy.helpers';
 import { useMyOrdersQuery } from '@/hooks/useOrders.hooks';
 import {
   useCreateSupportTicketMutation,
@@ -127,15 +128,21 @@ const getPolicyForSupportType = (
 ): { label: string; path: string } => {
   switch (supportType) {
     case 'REQUEST_CANCELLATION':
-      return { label: 'Order Cancellation Policy', path: '/order-cancellation-policy' };
+      return {
+        label: 'Order Cancellation Policy',
+        path: getPolicyPagePath('order-cancellation-policy'),
+      };
     case 'RETURN_REPLACEMENT':
-      return { label: 'Return Policy', path: '/return-policy' };
+      return { label: 'Return Policy', path: getPolicyPagePath('return-policy') };
     case 'SHIPMENT_LOGISTIC':
       return { label: 'Shipping Policy', path: '/shipping-policy' };
     case 'TECHNICAL_INSTALLATION':
       return { label: 'Terms & Conditions', path: '/terms-of-service' };
     default:
-      return { label: 'Order Cancellation Policy', path: '/order-cancellation-policy' };
+      return {
+        label: 'Order Cancellation Policy',
+        path: getPolicyPagePath('order-cancellation-policy'),
+      };
   }
 };
 

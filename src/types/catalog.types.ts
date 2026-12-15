@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { AttributePageType } from '@/helpers/catalog.helpers';
+
 export const catalogSortByValues = [
   'price:asc',
   'price:desc',
@@ -103,6 +105,7 @@ export const productVariationSchema = z.object({
   imageUrl: z.string().nullable().optional().default(null),
   images: productImageSchema.array().optional().default([]),
   attributes: productVariationAttributeSchema.array(),
+  linkQuery: z.string().optional().default(''),
 });
 
 export const productReviewSchema = z.object({
@@ -253,6 +256,8 @@ export interface CatalogProductsParams {
   brandId?: number;
   search?: string;
   condition?: string;
+  attribute?: AttributePageType;
+  term?: string;
   inStock?: boolean;
   onSale?: boolean;
   minPrice?: number;

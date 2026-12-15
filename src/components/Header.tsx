@@ -17,7 +17,6 @@ import {
   X,
 } from 'lucide-react';
 
-const logoAsset = '/assets/logo.png';
 import PrefetchLink from '@/components/PrefetchLink';
 import { getProductDisplayPrice, getProductImageUrl } from '@/components/shop/shop-product.helpers';
 import { SHOP_DEFAULT_SORT, SHOP_PAGE_SIZE } from '@/components/shop/shop.constants';
@@ -30,7 +29,8 @@ import {
   SelectLabel,
   SelectTrigger,
 } from '@/components/ui/select';
-import { getAuthenticatedFirstName, getAuthPath } from '@/helpers/auth.helpers';
+import { getAuthPath, getAuthenticatedFirstName } from '@/helpers/auth.helpers';
+import { SHOP_PATH, getProductPath } from '@/helpers/catalog.helpers';
 import { debounce } from '@/helpers/timing.helpers';
 import { useCartQuery } from '@/hooks/useCart.hooks';
 import { useProductsQuery } from '@/hooks/useCatalog.hooks';
@@ -45,6 +45,8 @@ import { dealOfTheDayApi } from '@/store/api/dealOfTheDayApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { setCurrency } from '@/store/slices/currencySlice';
+
+const logoAsset = '/assets/logo.png';
 
 const CategoryTreeDropdown = lazy(() => import('@/components/header/CategoryTreeDropdown'));
 
@@ -66,12 +68,12 @@ type GoogleTranslateWindow = Window & {
 
 const navLinks = [
   { label: 'Home', to: '/' },
-  { label: 'Shop', to: '/product' },
+  { label: 'Shop', to: SHOP_PATH },
   { label: 'Categories', to: '/categories' },
   { label: 'Brands', to: '/brands' },
   { label: 'Contact', to: '/contact' },
   { label: 'On Sale', to: '/on-sale' },
-  { label: 'New Arrivals', to: '/product?sortBy=createdAt:desc' },
+  { label: 'New Arrivals', to: `${SHOP_PATH}?sortBy=createdAt:desc` },
   { label: 'Deal Of The Day', to: '/deal-of-the-day' },
 ];
 
@@ -135,7 +137,7 @@ const Header: React.FC = () => {
   } = useCountryCurrencySelector(user?.preferredCurrency);
   const firstName = getAuthenticatedFirstName(user);
   const currentProductSearch = useMemo(() => {
-    if (pathname !== '/product') {
+    if (pathname !== SHOP_PATH) {
       return '';
     }
 
@@ -155,7 +157,7 @@ const Header: React.FC = () => {
   useEffect(() => {
     const searchParams = new URLSearchParams(search);
     const hasSearchParam = searchParams.has('search');
-    const isShopPage = pathname === '/product' || pathname === '/product/';
+    const isShopPage = pathname === SHOP_PATH;
 
     if (isShopPage && hasSearchParam) {
       const searchTerm = searchParams.get('search') || '';
@@ -345,7 +347,7 @@ const Header: React.FC = () => {
   };
 
   const normalizeProductListingPageForCurrencyChange = () => {
-    if (pathname !== '/product') {
+    if (pathname !== SHOP_PATH) {
       return;
     }
 
@@ -359,7 +361,7 @@ const Header: React.FC = () => {
 
     navigate(
       {
-        pathname: '/product',
+        pathname: SHOP_PATH,
         search: searchParams.toString(),
       },
       { replace: true }
@@ -444,9 +446,9 @@ const Header: React.FC = () => {
     headerPrefetchCacheRef.current.add(normalizedHref);
     void prefetchRouteByHref(normalizedHref);
 
-    const pathnameForPrefetch = parsedUrl.pathname;
+    const pathnameForPrefetch = parsedUrl.pathname.replace(/(.)\/+$/, '$1');
 
-    if (pathnameForPrefetch === '/product') {
+    if (pathnameForPrefetch === SHOP_PATH) {
       const searchTerm = parsedUrl.searchParams.get('search')?.trim();
       const condition =
         parsedUrl.searchParams.get('condition')?.trim() ??
@@ -559,7 +561,7 @@ const Header: React.FC = () => {
           {headerSearchResults.map((product) => (
             <li key={product.id}>
               <PrefetchLink
-                to={`/product/${product.slug}`}
+                to={getProductPath(product.slug)}
                 onClick={handleSearchResultSelect}
                 className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-slate-50"
               >
@@ -581,7 +583,7 @@ const Header: React.FC = () => {
             headerSearchQuery.data.totalResults > headerSearchResults.length && (
               <li className="border-t border-slate-100">
                 <PrefetchLink
-                  to={`/product?search=${encodeURIComponent(normalizedSearch)}`}
+                  to={`${SHOP_PATH}?search=${encodeURIComponent(normalizedSearch)}`}
                   onClick={handleSearchResultSelect}
                   className="text-primary block w-full px-3 py-3 text-center text-sm font-semibold transition-colors hover:bg-slate-50"
                 >

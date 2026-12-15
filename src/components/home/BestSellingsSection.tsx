@@ -8,6 +8,7 @@ import {
   getProductImageUrl,
   getProductRating,
 } from '@/components/shop/shop-product.helpers';
+import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { useProductsQuery } from '@/hooks/useCatalog.hooks';
 
 import ProductCarousel, { type ProductCarouselItem } from './ProductCarousel';
@@ -50,7 +51,7 @@ const BestSellingsSection = () => {
           New arrivals
         </h2>
         <PrefetchLink
-          to="/product?sortBy=createdAt:desc"
+          to={`${SHOP_PATH}?sortBy=createdAt:desc`}
           className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-indigo-100 px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-indigo-200"
         >
           View all

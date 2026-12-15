@@ -5,7 +5,7 @@ import View from '@/views/Shop';
 export const metadata: Metadata = {
   title: 'Shop',
   description: 'Shop printers, ink and toner cartridges, spares and office supplies.',
-  alternates: { canonical: '/product' },
+  alternates: { canonical: '/shop' },
 };
 
 export default function Page() {

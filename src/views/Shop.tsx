@@ -21,6 +21,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import type { AttributePageType } from '@/helpers/catalog.helpers';
 import { useBrandsQuery, useCategoriesTreeQuery, useProductsQuery } from '@/hooks/useCatalog.hooks';
 import type { CatalogCategoryNode, CatalogSortBy } from '@/types/catalog.types';
 
@@ -46,7 +47,12 @@ const findCategoryIdBySlug = (
   return undefined;
 };
 
-const Shop = () => {
+type ShopProps = {
+  /** Set on the model, product-code and compatible-brand pages. */
+  fixedFilter?: { attribute: AttributePageType; term: string; title: string };
+};
+
+const Shop = ({ fixedFilter }: ShopProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
@@ -82,6 +88,7 @@ const Shop = () => {
       page: searchState.page,
       limit: SHOP_PAGE_SIZE,
       sortBy: searchState.sortBy,
+      ...(fixedFilter ? { attribute: fixedFilter.attribute, term: fixedFilter.term } : {}),
       ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
       ...(searchState.brand ? { brand: searchState.brand } : {}),
       ...(searchState.brandId ? { brandId: searchState.brandId } : {}),
@@ -92,6 +99,7 @@ const Shop = () => {
       ...(searchState.maxPrice !== undefined ? { maxPrice: searchState.maxPrice } : {}),
     }),
     [
+      fixedFilter,
       searchState.brand,
       searchState.brandId,
       searchState.condition,
@@ -294,9 +302,14 @@ const Shop = () => {
                 </Link>
               </li>
               <li>/</li>
-              <li className="font-medium text-slate-700">Products</li>
+              <li className="font-medium text-slate-700">{fixedFilter?.title ?? 'Products'}</li>
             </ol>
           </nav>
+          {fixedFilter ? (
+            <h1 className="mt-2 text-xl font-semibold text-slate-900 md:text-2xl">
+              {fixedFilter.title}
+            </h1>
+          ) : null}
         </div>
 
         <div className="mb-3 lg:hidden">

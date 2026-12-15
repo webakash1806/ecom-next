@@ -32,17 +32,23 @@ const policyPageMeta: Record<PolicyPageSlug, { title: string; summary: string }>
 };
 
 const supportedPolicyPageSlugs = new Set<PolicyPageSlug>(policyPageSlugValues);
-const policyPagePaths = policyPageSlugValues.map((slug) => `/${slug}`);
-const supportedPolicyPagePaths = new Set<string>(policyPagePaths);
+// Two pages had other names on the old site, and Google has those addresses.
+const policyPagePathOverrides: Partial<Record<PolicyPageSlug, string>> = {
+  'return-policy': '/returns-policy',
+  'order-cancellation-policy': '/cancellation-policy',
+};
 
 export const isPolicyPageSlug = (value: string): value is PolicyPageSlug => {
   return supportedPolicyPageSlugs.has(value as PolicyPageSlug);
 };
 
-export const getPolicyPagePath = (slug: PolicyPageSlug): string => `/${slug}`;
+export const getPolicyPagePath = (slug: PolicyPageSlug): string =>
+  policyPagePathOverrides[slug] ?? `/${slug}`;
 
-export const isPolicyPagePath = (pathname: string): boolean => {
-  return supportedPolicyPagePaths.has(pathname);
-};
+export const getPolicySlugByPath = (pathname: string): PolicyPageSlug | undefined =>
+  policyPageSlugValues.find((slug) => getPolicyPagePath(slug) === pathname);
+
+export const isPolicyPagePath = (pathname: string): boolean =>
+  getPolicySlugByPath(pathname) !== undefined;
 
 export const getPolicyPageMeta = (slug: PolicyPageSlug) => policyPageMeta[slug];

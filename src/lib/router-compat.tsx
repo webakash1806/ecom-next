@@ -7,7 +7,7 @@
 import NextLink from 'next/link';
 import {
   useParams as useNextParams,
-  usePathname,
+  usePathname as useNextPathname,
   useRouter,
   useSearchParams as useNextSearchParams,
 } from 'next/navigation';
@@ -41,8 +41,12 @@ export const useNavigate = () => {
   );
 };
 
+// Addresses end in "/" (trailingSlash in next.config.ts). Page code compares paths such as
+// '/shop', so it gets them without it; Link and the router put it back.
+export const usePathname = (): string => (useNextPathname() ?? '/').replace(/(.)\/+$/, '$1');
+
 export const useLocation = () => {
-  const pathname = usePathname() ?? '/';
+  const pathname = usePathname();
   const params = useNextSearchParams();
   const qs = params?.toString() ?? '';
   return useMemo(
@@ -72,7 +76,7 @@ const toSearchParams = (init: SearchInit): URLSearchParams => {
 
 export const useSearchParams = (): [URLSearchParams, SetSearchParams] => {
   const nextParams = useNextSearchParams();
-  const pathname = usePathname() ?? '/';
+  const pathname = usePathname();
   const router = useRouter();
   const qs = nextParams?.toString() ?? '';
   const searchParams = useMemo(() => new URLSearchParams(qs), [qs]);

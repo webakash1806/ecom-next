@@ -6,10 +6,41 @@ import type { NextConfig } from 'next';
 // next/navigation so the page code stays exactly as it is in the Vite client.
 const routerShim = path.resolve(__dirname, 'src/lib/router-compat.tsx');
 
+// Pages live at the addresses the old WordPress site used, because Google has indexed
+// those. These are the few addresses that had to move. Query strings carry over.
+const permanentRedirects: Record<string, string> = {
+  // This site's own earlier addresses
+  '/product': '/shop/',
+  '/categories/:slug': '/product-category/:slug/',
+  '/brands/:slug': '/shop/brand/:slug/',
+  '/about': '/about-us/',
+  '/return-policy': '/returns-policy/',
+  '/order-cancellation-policy': '/cancellation-policy/',
+  // Old-site pages that have a different home here
+  '/brand/:slug': '/shop/brand/:slug/',
+  '/ts-shipment-tracking': '/track-order/',
+  '/parcel-panel': '/track-order/',
+  '/wishlist': '/profile/?tab=wishlist',
+  '/latest-offer': '/on-sale/',
+  '/sitemap.xml': '/sitemap_index.xml',
+  '/product_brand-sitemap.xml': '/brand-sitemap.xml',
+  // Old numbered list pages: lists here load more on scroll
+  '/:list(shop|shop/brand/[^/]+|compatible-model/[^/]+|product-code/[^/]+|compatible-brand/[^/]+)/page/:n(\\d+)':
+    '/:list/',
+  '/product-category/:path*/page/:n(\\d+)': '/product-category/:path*/',
+};
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
   images: { unoptimized: true },
+  trailingSlash: true, // the old site's addresses all end in "/"
+  redirects: async () =>
+    Object.entries(permanentRedirects).map(([source, destination]) => ({ source, destination, permanent: true })),
+  // All sitemap files come from one route: src/app/sitemaps/[file]/route.ts
+  rewrites: async () => [
+    { source: '/:file(sitemap_index\\.xml|[\\w-]+-sitemap\\d*\\.xml)', destination: '/sitemaps/:file' },
+  ],
   turbopack: {
     resolveAlias: { 'react-router-dom': './src/lib/router-compat.tsx' },
   },

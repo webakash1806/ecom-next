@@ -1,6 +1,6 @@
 'use client';
 
-import { Link, useParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import { ChevronLeft, ChevronRight, FileText, Grid2x2 } from 'lucide-react';
 import 'swiper/css';
@@ -8,12 +8,17 @@ import 'swiper/css/navigation';
 import { A11y, Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 
-const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
-import { getBannerRedirectPath, getCategoryPath } from '@/helpers/catalog.helpers';
+import {
+  getBannerRedirectPath,
+  getCategoryPath,
+  getCategoryProductsPath,
+} from '@/helpers/catalog.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
 import { useCategoryPageQuery } from '@/hooks/useCatalog.hooks';
 import type { CatalogCategory, CatalogCategoryChild } from '@/types/catalog.types';
+
+const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 
 const CATEGORY_PRODUCTS_LIMIT = 12;
 
@@ -55,8 +60,7 @@ const SubcategoryCarouselCard = ({
   );
 };
 
-const CategoryDetail = () => {
-  const { slug } = useParams<{ slug: string }>();
+const CategoryDetail = ({ slug }: { slug?: string }) => {
   const categoryPageQuery = useCategoryPageQuery(slug, CATEGORY_PRODUCTS_LIMIT);
 
   if (!slug) {
@@ -170,7 +174,7 @@ const CategoryDetail = () => {
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
-              to={`/product?categoryId=${category.id}`}
+              to={getCategoryProductsPath(category.id)}
               className="inline-flex items-center gap-2 rounded-xl bg-[#155da0] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#104e89]"
             >
               Browse All Products
@@ -311,7 +315,7 @@ const CategoryDetail = () => {
           </div>
           {products.totalResults > products.results.length ? (
             <Link
-              to={`/product?categoryId=${category.id}`}
+              to={getCategoryProductsPath(category.id)}
               className="inline-flex items-center gap-2 rounded-xl border border-[#cfd9e6] bg-white px-4 py-2 text-sm font-semibold text-[#1b4f89] transition hover:border-[#aebed3] hover:bg-[#f6f9fc]"
             >
               View Full Catalog

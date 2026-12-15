@@ -4,10 +4,11 @@ import { useLocation } from 'react-router-dom';
 import { Heart, Home, Search, ShoppingBag, User } from 'lucide-react';
 
 import PrefetchLink from '@/components/PrefetchLink';
+import { getAuthPath } from '@/helpers/auth.helpers';
+import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { useCartQuery } from '@/hooks/useCart.hooks';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
-import { getAuthPath } from '@/helpers/auth.helpers';
 
 const BottomNav: React.FC = () => {
   const location = useLocation();
@@ -19,7 +20,7 @@ const BottomNav: React.FC = () => {
 
   const navItems = [
     { label: 'Home', icon: Home, to: '/' },
-    { label: 'Product', icon: Search, to: '/product' },
+    { label: 'Product', icon: Search, to: SHOP_PATH },
     { label: 'Wishlist', icon: Heart, to: '/profile?tab=wishlist' },
     { label: 'Cart', icon: ShoppingBag, to: '/cart', badge: cartItemCount },
     {

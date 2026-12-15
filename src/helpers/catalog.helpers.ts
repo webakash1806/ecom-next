@@ -1,3 +1,4 @@
+import oldCategoryParents from '@/data/old-category-parents.json';
 import type { PublicBanner } from '@/types/banner.types';
 import type { CatalogBrand, CatalogProductVariation } from '@/types/catalog.types';
 
@@ -9,22 +10,42 @@ const includesAnyTerm = (value: string, terms: readonly string[]): boolean => {
   return terms.some((term) => normalizedValue.includes(term));
 };
 
-export const getCategoryPath = (slug: string): string =>
-  `/categories/${encodeURIComponent(slug.trim())}`;
+export const SHOP_PATH = '/shop';
 
-export const getBrandPath = (slug: string): string => `/brands/${encodeURIComponent(slug.trim())}`;
+// Google has the old site's category addresses, which include a parent the current
+// category tree no longer has. Categories not in the list have no parent in the address.
+const categoryParents: Record<string, string | undefined> = oldCategoryParents;
+
+export const getCategoryPath = (slug: string): string => {
+  const trimmedSlug = slug.trim();
+  return ['/product-category', categoryParents[trimmedSlug], encodeURIComponent(trimmedSlug)]
+    .filter(Boolean)
+    .join('/');
+};
+
+export const getBrandPath = (slug: string): string =>
+  `/shop/brand/${encodeURIComponent(slug.trim())}`;
+
+export type AttributePageType = 'compatible-model' | 'product-code' | 'compatible-brand';
+
+export const getAttributePagePath = (type: AttributePageType, slug: string): string =>
+  `/${type}/${encodeURIComponent(slug)}`;
 
 export const getCategoryProductsPath = (categoryId: number): string =>
-  `/product?categoryId=${categoryId}`;
+  `${SHOP_PATH}?categoryId=${categoryId}`;
 
 export const getCategoryProductsPathBySlug = (categorySlug: string): string =>
-  `/product?category=${encodeURIComponent(categorySlug.trim())}`;
+  `${SHOP_PATH}?category=${encodeURIComponent(categorySlug.trim())}`;
 
 export const getBrandProductsPath = (brand: string): string =>
-  `/product?brand=${encodeURIComponent(brand.trim())}`;
+  `${SHOP_PATH}?brand=${encodeURIComponent(brand.trim())}`;
 
-export const getProductPath = (slug: string): string =>
-  `/product/${encodeURIComponent(slug.trim())}`;
+export const getProductPath = (slug: string): string => {
+  const trimmedSlug = slug.trim();
+  // A few imported slugs are saved already encoded ("44%e2%80%b3"); don't encode those twice.
+  const isEncoded = /%[0-9a-f]{2}/i.test(trimmedSlug);
+  return `/product/${isEncoded ? trimmedSlug : encodeURIComponent(trimmedSlug)}`;
+};
 
 export const getBannerRedirectPath = (
   banner: Pick<PublicBanner, 'redirectType' | 'redirectSlug'>

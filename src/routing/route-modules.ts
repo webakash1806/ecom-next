@@ -1,5 +1,6 @@
 import { type ComponentType, type LazyExoticComponent, lazy } from 'react';
 
+import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { isPolicyPagePath } from '@/helpers/policy.helpers';
 
 type RouteComponent = ComponentType<object>;
@@ -90,7 +91,7 @@ const preloadByPathname = (pathname: string) => {
     return routeComponents.Home.preload();
   }
 
-  if (pathname === '/about') {
+  if (pathname === '/about-us') {
     return undefined;
   }
 
@@ -98,7 +99,7 @@ const preloadByPathname = (pathname: string) => {
     return routeComponents.Brands.preload();
   }
 
-  if (pathname.startsWith('/brands/')) {
+  if (pathname.startsWith('/shop/brand/')) {
     return routeComponents.BrandDetail.preload();
   }
 
@@ -106,7 +107,7 @@ const preloadByPathname = (pathname: string) => {
     return routeComponents.Categories.preload();
   }
 
-  if (pathname.startsWith('/categories/')) {
+  if (pathname.startsWith('/product-category/')) {
     return routeComponents.CategoryDetail.preload();
   }
 
@@ -130,7 +131,7 @@ const preloadByPathname = (pathname: string) => {
     return routeComponents.OnSale.preload();
   }
 
-  if (pathname === '/product') {
+  if (pathname === SHOP_PATH) {
     return routeComponents.Shop.preload();
   }
 
@@ -171,7 +172,7 @@ const preloadByPathname = (pathname: string) => {
 
 export const prefetchRouteByHref = (href: string): Promise<unknown> | undefined => {
   const normalizedHref = normalizeHref(href);
-  const [pathname] = normalizedHref.split('?');
+  const pathname = normalizedHref.split('?')[0].replace(/(.)\/+$/, '$1');
 
   if (!pathname) {
     return undefined;

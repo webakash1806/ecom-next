@@ -2,23 +2,25 @@ import React, { useState } from 'react';
 
 import { Mail, User } from 'lucide-react';
 
-const logo = '/assets/logo.png';
-const payment = '/assets/payment.webp';
 import PrefetchLink from '@/components/PrefetchLink';
+import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
 import { getPolicyPageMeta, getPolicyPagePath } from '@/helpers/policy.helpers';
 import { useSubscribeNewsletterMutation } from '@/store/api/newsletterApi';
 import { policyPageSlugValues } from '@/types/settings.types';
 
+const logo = '/assets/logo.png';
+const payment = '/assets/payment.webp';
+
 const quickLinks = [
   { label: 'Home', to: '/' },
-  { label: 'Shop', to: '/product' },
+  { label: 'Shop', to: SHOP_PATH },
   { label: 'Categories', to: '/categories' },
   { label: 'Brands', to: '/brands' },
   { label: 'Contact', to: '/contact' },
   { label: 'On Sale', to: '/on-sale' },
-  { label: 'New Arrivals', to: '/product?sortBy=createdAt:desc' },
+  { label: 'New Arrivals', to: `${SHOP_PATH}?sortBy=createdAt:desc` },
   { label: 'Deal Of The Day', to: '/deal-of-the-day' },
 ];
 

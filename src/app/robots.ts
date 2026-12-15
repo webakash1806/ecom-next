@@ -16,9 +16,9 @@ export default function robots(): MetadataRoute.Robots {
         '/send-otp',
         '/order-confirmation/',
         '/payment/',
-        '/track-order/',
+        '/track-order/*/', // single orders; the tracking page itself stays open
       ],
     },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap_index.xml`,
   };
 }
