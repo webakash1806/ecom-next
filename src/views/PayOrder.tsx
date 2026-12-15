@@ -125,8 +125,8 @@ const PayOrder = () => {
   if (!user) {
     return card(
       <>
-        <h1 className="text-xl font-semibold text-[#223654]">Pay for order #{orderNumber}</h1>
-        <p className="mt-2 text-sm text-[#5f6b7c]">Sign in to the account you ordered with to complete the payment.</p>
+        <h1 className="text-center text-xl font-semibold text-[#223654]">Pay for order #{orderNumber}</h1>
+        <p className="mt-2 text-center text-sm text-[#5f6b7c]">Sign in to the account you ordered with to complete the payment.</p>
         <Button
           type="button"
           className="mt-5 w-full"
@@ -150,8 +150,8 @@ const PayOrder = () => {
   if (!order) {
     return card(
       <>
-        <h1 className="text-xl font-semibold text-[#223654]">Nothing to pay for order #{orderNumber}</h1>
-        <p className="mt-2 text-sm text-[#5f6b7c]">
+        <h1 className="text-center text-xl font-semibold text-[#223654]">Nothing to pay for order #{orderNumber}</h1>
+        <p className="mt-2 text-center text-sm text-[#5f6b7c]">
           This order is already paid or cancelled, or it was placed from a different account.
         </p>
         <Button asChild variant="outline" className="mt-5 w-full">
@@ -163,8 +163,8 @@ const PayOrder = () => {
 
   return card(
     <>
-      <h1 className="text-xl font-semibold text-[#223654]">Pay for order #{bareOrderNumber(order.orderNumber)}</h1>
-      <p className="mt-1 text-sm text-[#5f6b7c]">
+      <h1 className="text-center text-xl font-semibold text-[#223654]">Pay for order #{bareOrderNumber(order.orderNumber)}</h1>
+      <p className="mt-1 text-center text-sm text-[#5f6b7c]">
         {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}
         {isCodToken ? ' · COD advance token' : ''}
       </p>

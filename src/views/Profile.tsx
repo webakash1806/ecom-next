@@ -91,6 +91,10 @@ const isTab = (value: string | null): value is Tab => {
   return Boolean(value && VALID_TABS.includes(value as Tab));
 };
 
+// Orders per scroll batch, and the most the my-orders API returns in one call.
+const ORDERS_BATCH = 20;
+const ORDERS_MAX_LIMIT = 100;
+
 const Profile: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -103,11 +107,18 @@ const Profile: React.FC = () => {
   const [ordersPage, setOrdersPage] = React.useState(1);
   const [ordersStatus, setOrdersStatus] = React.useState<OrderStatus | 'all'>('all');
   const addressesQuery = useMyAddressesQuery(isAddressesTab && Boolean(user));
+  // My Orders loads on scroll: always page 1 with a limit that grows a batch at a time, so
+  // every refetch (after cancel, refresh, ...) returns the whole visible list fresh.
+  // ponytail: capped by the API's max limit (100 orders); page-accumulate if customers exceed it.
+  // Track Order picks from a dropdown of every order (most recent 100), unfiltered.
+  const ordersLimit = isOrdersTab
+    ? Math.min(ORDERS_BATCH * ordersPage, ORDERS_MAX_LIMIT)
+    : ORDERS_MAX_LIMIT;
   const ordersQuery = useMyOrdersQuery(
     {
-      page: ordersPage,
-      limit: 20,
-      ...(ordersStatus !== 'all' ? { status: ordersStatus } : {}),
+      page: 1,
+      limit: ordersLimit,
+      ...(isOrdersTab && ordersStatus !== 'all' ? { status: ordersStatus } : {}),
     },
     (isOrdersTab || isTrackTab) && Boolean(user)
   );
@@ -197,12 +208,17 @@ const Profile: React.FC = () => {
     setAddressFieldErrors({});
   }, [editingAddressId, user]);
 
+  // Start the scroll-loaded order list from the top whenever the tab changes.
   React.useEffect(() => {
-    const totalPages = Math.max(1, ordersQuery.data?.totalPages ?? 1);
-    if (ordersPage > totalPages) {
-      setOrdersPage(totalPages);
-    }
-  }, [ordersPage, ordersQuery.data?.totalPages]);
+    setOrdersPage(1);
+  }, [activeTab]);
+
+  const ordersTotal = ordersQuery.data?.totalResults ?? 0;
+  const ordersHasMore =
+    isOrdersTab && orders.length < ordersTotal && ordersLimit < ORDERS_MAX_LIMIT;
+  const handleLoadMoreOrders = React.useCallback(() => {
+    setOrdersPage((page) => page + 1);
+  }, []);
 
   const setActiveTab = (tab: Tab) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -219,10 +235,6 @@ const Profile: React.FC = () => {
   const handleOrdersStatusChange = (status: OrderStatus | 'all') => {
     setOrdersStatus(status);
     setOrdersPage(1);
-  };
-
-  const handleOrdersPageChange = (page: number) => {
-    setOrdersPage(page);
   };
 
   const updateField = (field: keyof ProfileFormState, value: string) => {
@@ -1009,13 +1021,13 @@ const Profile: React.FC = () => {
               ) : activeTab === 'orders' ? (
                 <OrdersPanel
                   orders={orders}
-                  currentPage={ordersQuery.data?.page ?? ordersPage}
                   selectedStatus={ordersStatus}
-                  totalPages={ordersQuery.data?.totalPages ?? 1}
-                  totalResults={ordersQuery.data?.totalResults ?? 0}
+                  totalResults={ordersTotal}
                   isLoading={ordersLoading}
+                  hasMore={ordersHasMore}
+                  isFetchingMore={ordersQuery.isFetching && ordersPage > 1}
                   errorMessage={ordersError}
-                  onPageChange={handleOrdersPageChange}
+                  onLoadMore={handleLoadMoreOrders}
                   onRefresh={() => {
                     void ordersQuery.refetch();
                   }}
@@ -1052,17 +1064,11 @@ const Profile: React.FC = () => {
               ) : activeTab === 'track' ? (
                 <TrackOrderPanel
                   orders={orders}
-                  currentPage={ordersQuery.data?.page ?? ordersPage}
-                  selectedStatus={ordersStatus}
-                  totalPages={ordersQuery.data?.totalPages ?? 1}
-                  totalResults={ordersQuery.data?.totalResults ?? 0}
                   isLoading={ordersLoading}
                   errorMessage={ordersError}
-                  onPageChange={handleOrdersPageChange}
                   onRefresh={() => {
                     void ordersQuery.refetch();
                   }}
-                  onStatusChange={handleOrdersStatusChange}
                 />
               ) : activeTab === 'wishlist' ? (
                 <WishlistPanel isAuthenticated={Boolean(user)} />

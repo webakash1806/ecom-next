@@ -446,26 +446,27 @@ const ReplacementProductPicker: React.FC<ReplacementProductPickerProps> = ({
 
 interface OrdersPanelProps {
   orders: OrderSummary[];
-  currentPage: number;
   selectedStatus: OrderStatus | 'all';
-  totalPages: number;
   totalResults: number;
   isLoading: boolean;
+  /** More orders exist beyond those loaded; the list asks for them on scroll. */
+  hasMore: boolean;
+  isFetchingMore: boolean;
   errorMessage: string | null;
-  onPageChange: (page: number) => void;
+  onLoadMore: () => void;
   onRefresh: () => void;
   onStatusChange: (status: OrderStatus | 'all') => void;
 }
 
 const OrdersPanel: React.FC<OrdersPanelProps> = ({
   orders,
-  currentPage,
   selectedStatus,
-  totalPages,
   totalResults,
   isLoading,
+  hasMore,
+  isFetchingMore,
   errorMessage,
-  onPageChange,
+  onLoadMore,
   onRefresh,
   onStatusChange,
 }) => {
@@ -546,6 +547,27 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
 
   // Opened as a page, not saved as a .html file: iOS shows a downloaded .html in Quick
   // Look, which never loads remote images. Print > Save as PDF still gives a copy.
+  // Load the next batch when the bottom of the list comes into view. Native
+  // IntersectionObserver - fires on window scroll, no scroll listener needed.
+  const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node || !hasMore || isFetchingMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) onLoadMore();
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, isFetchingMore, onLoadMore, orders.length]);
+
+  // Same page the "Pay now" link in the payment-pending email opens (views/PayOrder).
+  // It strips any leading "#" from the order number itself.
+  const goToPayNow = (orderNumber: string) =>
+    navigate(`/checkout/payment/${encodeURIComponent(orderNumber)}`);
+
   const handleDownloadSlip = async (orderId: number): Promise<void> => {
     setSlipOrderId(orderId);
     setSlipError(null);
@@ -808,9 +830,6 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
               <p className="text-[0.9rem] text-[#7e8795]">
                 {totalResults === 1 ? '1 order found' : `${totalResults} orders found`}
               </p>
-              <p className="mt-1 text-[0.82rem] text-[#98a1ad]">
-                Page {currentPage} of {Math.max(totalPages, 1)}
-              </p>
             </div>
             <div className="flex items-center gap-2">
               <Select
@@ -874,6 +893,11 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                         {formatStatus(order.status)}
                       </span>
                       <div className="mt-3 flex flex-wrap justify-end gap-2">
+                        {order.status === 'pending' ? (
+                          <Button type="button" size="xs" onClick={() => goToPayNow(order.orderNumber)}>
+                            Pay Now
+                          </Button>
+                        ) : null}
                         <Button
                           type="button"
                           variant="outline"
@@ -952,31 +976,18 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                 </article>
               ))}
 
-              {totalPages > 1 ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#e6edf4] bg-white px-4 py-3">
-                  <p className="text-[0.88rem] text-[#5f6b7c]">
-                    Page {currentPage} of {totalPages}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      disabled={currentPage <= 1}
-                      onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-                    >
-                      Previous
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-                    >
-                      Next
-                    </Button>
-                  </div>
+              {/* Sentinel: when it scrolls into view, the next batch of orders loads. */}
+              {hasMore ? (
+                <div
+                  ref={loadMoreRef}
+                  className="flex items-center justify-center py-4 text-[0.88rem] text-[#5f6b7c]"
+                >
+                  {isFetchingMore ? (
+                    <>
+                      <Loader2 size={16} className="mr-2 animate-spin" />
+                      Loading more orders...
+                    </>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -1126,18 +1137,27 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                 </p>
               </div>
               {selectedOrder ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  disabled={slipOrderId === selectedOrder.id}
-                  onClick={() =>
-                    void handleDownloadSlip(selectedOrder.id)
-                  }
-                >
-                  <Download size={14} className="mr-1.5" />
-                  Download Order Slip
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {selectedOrder.status === 'pending' ? (
+                    <Button
+                      type="button"
+                      size="xs"
+                      onClick={() => goToPayNow(selectedOrder.orderNumber)}
+                    >
+                      Pay Now
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    disabled={slipOrderId === selectedOrder.id}
+                    onClick={() => void handleDownloadSlip(selectedOrder.id)}
+                  >
+                    <Download size={14} className="mr-1.5" />
+                    Download Order Slip
+                  </Button>
+                </div>
               ) : null}
             </div>
           </div>
