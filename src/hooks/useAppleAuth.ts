@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { env } from '@/config/env';
 import { createOauthState } from '@/helpers/oauth.helpers';
+import { useLoginMethods } from '@/hooks/useLoginMethods';
 
 type AppleAuthResponse = {
   authorization?: {
@@ -81,14 +81,15 @@ export const useAppleAuth = () => {
   // Apple login, so the button is hidden rather than shown disabled beside a
   // message about env vars that means nothing to a shopper. A genuine failure
   // once configured (the SDK blocked, init rejected) still fills initError.
-  const isConfigured = Boolean(env.VITE_APPLE_CLIENT_ID && env.VITE_APPLE_REDIRECT_URI);
+  const { clientId: appleClientId, redirectUri: appleRedirectUri } = useLoginMethods().apple;
+  const isConfigured = Boolean(appleClientId && appleRedirectUri);
   const [isReady, setIsReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    const clientId = env.VITE_APPLE_CLIENT_ID;
-    const redirectURI = env.VITE_APPLE_REDIRECT_URI;
+    const clientId = appleClientId;
+    const redirectURI = appleRedirectUri;
 
     if (!clientId || !redirectURI) {
       return () => {
@@ -109,7 +110,7 @@ export const useAppleAuth = () => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [appleClientId, appleRedirectUri]);
 
   const requestAuthCode = async ({
     onSuccess,
@@ -118,8 +119,8 @@ export const useAppleAuth = () => {
     onSuccess: (code: string) => void;
     onError?: (message: string) => void;
   }) => {
-    const clientId = env.VITE_APPLE_CLIENT_ID;
-    const redirectURI = env.VITE_APPLE_REDIRECT_URI;
+    const clientId = appleClientId;
+    const redirectURI = appleRedirectUri;
     if (!clientId || !redirectURI) {
       const message = 'Apple login is not available right now.';
       setInitError(message);

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FaApple, FaFacebook } from 'react-icons/fa6';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -20,6 +20,7 @@ import { useAppleAuth } from '@/hooks/useAppleAuth';
 import { useLoginMutation, useSendLoginOtpMutation } from '@/hooks/useAuth.hooks';
 import { useFacebookAuth } from '@/hooks/useFacebookAuth';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
+import { useLoginMethods } from '@/hooks/useLoginMethods';
 import { cn } from '@/lib/utils';
 import type { LoginSchema } from '@/schemas/auth.schema';
 import type { AuthUser } from '@/types/auth.types';
@@ -124,10 +125,20 @@ export const LoginForm = ({ onToggleForm }: LoginFormProps) => {
     requestAuthCode: requestFacebookAuthCode,
   } = useFacebookAuth();
 
-  // The OTP/password toggle is always offered; the social buttons only when
-  // this deployment has keys for them.
+  // Methods the admin switched off are hidden here and refused by the API.
+  const loginMethods = useLoginMethods();
+  const receiversFor = (mode: LoginMode): PasswordReceiver[] =>
+    (['email', 'phone'] as const).filter((r) => loginMethods.methods[`${r}_${mode}`]);
+  const otherMode: LoginMode = loginMode === 'password' ? 'otp' : 'password';
+  const canToggleMode = receiversFor(otherMode).length > 0;
+  const hasBasicLogin = receiversFor('password').length + receiversFor('otp').length > 0;
+  const activeReceivers = receiversFor(loginMode);
+
+  // The OTP/password toggle only when the other mode is on; the social buttons only when
+  // they are on and have keys.
   const signInOptionCount =
-    1 + [isGoogleConfigured, isAppleConfigured, isFacebookConfigured].filter(Boolean).length;
+    (canToggleMode ? 1 : 0) +
+    [isGoogleConfigured, isAppleConfigured, isFacebookConfigured].filter(Boolean).length;
   const loginMutation = useLoginMutation();
   const sendOtpMutation = useSendLoginOtpMutation();
   const isPending = loginMutation.isPending;
@@ -464,16 +475,30 @@ export const LoginForm = ({ onToggleForm }: LoginFormProps) => {
     setValue('otp', '', { shouldValidate: false, shouldDirty: true });
     setValue('captcha', '', { shouldValidate: false, shouldDirty: true });
     setOtpSent(false);
+    const firstReceiver = receiversFor(nextMode)[0] ?? 'email';
     if (nextMode === 'otp') {
-      setOtpReceiver('email');
+      setOtpReceiver(firstReceiver);
     } else {
-      setPasswordReceiver('email');
+      setPasswordReceiver(firstReceiver);
     }
     clearErrors(['identifier', 'password', 'otp']);
     setSubmitError(null);
     setOtpStatusMessage(null);
     refreshCaptcha();
   };
+
+  // Open on the admin's default method once it is known. Only once, so it never undoes a
+  // switch the shopper already made.
+  const appliedDefault = useRef(false);
+  useEffect(() => {
+    if (!loginMethods.isLoaded || appliedDefault.current) return;
+    appliedDefault.current = true;
+    const [receiver, mode] = loginMethods.defaultMethod.split('_') as [PasswordReceiver, LoginMode];
+    setLoginMode(mode);
+    setValue('loginMode', mode, { shouldValidate: false });
+    if (mode === 'otp') setOtpReceiver(receiver);
+    else setPasswordReceiver(receiver);
+  }, [loginMethods.isLoaded, loginMethods.defaultMethod, setValue]);
 
   const handleReloadCaptcha = () => {
     refreshCaptcha();
@@ -492,232 +517,257 @@ export const LoginForm = ({ onToggleForm }: LoginFormProps) => {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate className="space-y-3">
-        <input type="hidden" {...register('loginMode')} />
+      {hasBasicLogin && (
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate className="space-y-3">
+          <input type="hidden" {...register('loginMode')} />
 
-        {loginMode === 'password' && (
-          <div className="space-y-2">
-            <Label className="text-muted-foreground/70 text-[0.65rem] font-bold tracking-[0.15em] uppercase">
-              Sign in with
-            </Label>
-            <Tabs
-              value={passwordReceiver}
-              onValueChange={(v) => handlePasswordReceiverChange(v as PasswordReceiver)}
-              className="w-full"
-            >
-              <TabsList className="bg-muted/40 grid h-9 w-full grid-cols-2 rounded-lg p-1 sm:h-10">
-                <TabsTrigger
-                  value="email"
-                  className="data-[state=active]:bg-background data-[state=active]:text-foreground gap-2 rounded text-[0.95rem] font-semibold transition-all data-[state=active]:shadow-sm"
+          {loginMode === 'password' && (
+            <div className="space-y-2">
+              <Label className="text-muted-foreground/70 text-[0.65rem] font-bold tracking-[0.15em] uppercase">
+                Sign in with
+              </Label>
+              <Tabs
+                value={passwordReceiver}
+                onValueChange={(v) => handlePasswordReceiverChange(v as PasswordReceiver)}
+                className="w-full"
+              >
+                <TabsList
+                  className={cn(
+                    'bg-muted/40 grid h-9 w-full rounded-lg p-1 sm:h-10',
+                    activeReceivers.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
+                  )}
                 >
-                  <Mail size={16} />
-                  Email
-                </TabsTrigger>
-                <TabsTrigger
-                  value="phone"
-                  className="data-[state=active]:bg-background data-[state=active]:text-foreground gap-2 rounded text-[0.95rem] font-semibold transition-all data-[state=active]:shadow-sm"
+                  {activeReceivers.includes('email') && (
+                    <TabsTrigger
+                      value="email"
+                      className="data-[state=active]:bg-background data-[state=active]:text-foreground gap-2 rounded text-[0.95rem] font-semibold transition-all data-[state=active]:shadow-sm"
+                    >
+                      <Mail size={16} />
+                      Email
+                    </TabsTrigger>
+                  )}
+                  {activeReceivers.includes('phone') && (
+                    <TabsTrigger
+                      value="phone"
+                      className="data-[state=active]:bg-background data-[state=active]:text-foreground gap-2 rounded text-[0.95rem] font-semibold transition-all data-[state=active]:shadow-sm"
+                    >
+                      <Smartphone size={16} />
+                      Phone Number
+                    </TabsTrigger>
+                  )}
+                </TabsList>
+              </Tabs>
+            </div>
+          )}
+
+          {loginMode === 'otp' && (
+            <div className="space-y-2">
+              <Label className="text-muted-foreground/70 text-[0.65rem] font-bold tracking-[0.15em] uppercase">
+                Receive OTP On
+              </Label>
+              <Tabs
+                value={otpReceiver}
+                onValueChange={(v) => handleOtpReceiverChange(v as OtpReceiver)}
+                className="w-full"
+              >
+                <TabsList
+                  className={cn(
+                    'bg-muted/40 grid h-9 w-full rounded-lg p-1 sm:h-10',
+                    activeReceivers.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
+                  )}
                 >
-                  <Smartphone size={16} />
-                  Phone Number
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-        )}
+                  {activeReceivers.includes('email') && (
+                    <TabsTrigger
+                      value="email"
+                      className="data-[state=active]:bg-background data-[state=active]:text-foreground gap-2 rounded text-[0.95rem] font-semibold transition-all data-[state=active]:shadow-sm"
+                    >
+                      <Mail size={16} />
+                      Email
+                    </TabsTrigger>
+                  )}
+                  {activeReceivers.includes('phone') && (
+                    <TabsTrigger
+                      value="phone"
+                      className="data-[state=active]:bg-background data-[state=active]:text-foreground gap-2 rounded text-[0.95rem] font-semibold transition-all data-[state=active]:shadow-sm"
+                    >
+                      <Smartphone size={16} />
+                      Phone Number
+                    </TabsTrigger>
+                  )}
+                </TabsList>
+              </Tabs>
+            </div>
+          )}
 
-        {loginMode === 'otp' && (
-          <div className="space-y-2">
-            <Label className="text-muted-foreground/70 text-[0.65rem] font-bold tracking-[0.15em] uppercase">
-              Receive OTP On
-            </Label>
-            <Tabs
-              value={otpReceiver}
-              onValueChange={(v) => handleOtpReceiverChange(v as OtpReceiver)}
-              className="w-full"
-            >
-              <TabsList className="bg-muted/40 grid h-9 w-full grid-cols-2 rounded-lg p-1 sm:h-10">
-                <TabsTrigger
-                  value="email"
-                  className="data-[state=active]:bg-background data-[state=active]:text-foreground gap-2 rounded text-[0.95rem] font-semibold transition-all data-[state=active]:shadow-sm"
-                >
-                  <Mail size={16} />
-                  Email
-                </TabsTrigger>
-                <TabsTrigger
-                  value="phone"
-                  className="data-[state=active]:bg-background data-[state=active]:text-foreground gap-2 rounded text-[0.95rem] font-semibold transition-all data-[state=active]:shadow-sm"
-                >
-                  <Smartphone size={16} />
-                  Phone Number
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-        )}
-
-        {(loginMode === 'otp' && otpReceiver === 'phone') ||
-        (loginMode === 'password' && passwordReceiver === 'phone') ? (
-          <Suspense fallback={<PhoneInputFallback />}>
-            <Controller
-              name="identifier"
-              control={control}
-              render={({ field }) => (
-                <PhoneInput
-                  label="Phone Number"
-                  required
-                  value={field.value || ''}
-                  onChange={(phone) => {
-                    field.onChange(phone);
-                    setIdentifierPhoneError(null);
-                    if (loginMode === 'otp' && otpSent) {
-                      setOtpSent(false);
-                      setValue('otp', '', { shouldValidate: false, shouldDirty: true });
-                      setValue('captcha', '', { shouldValidate: false, shouldDirty: true });
-                      clearErrors(['otp', 'captcha']);
-                      setSubmitError(null);
-                      setOtpStatusMessage(null);
-                    }
-                  }}
-                  placeholder="Enter phone number with country code"
-                  error={identifierPhoneError || errors.identifier?.message}
-                  labelClassName="text-muted-foreground/80 font-semibold text-xs"
-                />
-              )}
-            />
-          </Suspense>
-        ) : (
-          <Input
-            type="email"
-            label="Email"
-            required
-            placeholder="Enter email"
-            {...identifierRegistration}
-            onChange={(event) => {
-              identifierRegistration.onChange(event);
-              if (loginMode === 'otp' && otpSent) {
-                setOtpSent(false);
-                setValue('otp', '', { shouldValidate: false, shouldDirty: true });
-                setValue('captcha', '', { shouldValidate: false, shouldDirty: true });
-                clearErrors(['otp', 'captcha']);
-                setSubmitError(null);
-                setOtpStatusMessage(null);
-              }
-            }}
-            error={errors.identifier?.message}
-            className=""
-            labelClassName="text-muted-foreground/80 font-semibold text-xs"
-          />
-        )}
-
-        {loginMode === 'otp' && (
-          <Button
-            type="button"
-            onClick={handleSendOtp}
-            disabled={isSendingOtp || isPending}
-            className="w-full"
-          >
-            {isSendingOtp ? 'Sending OTP...' : otpSent ? 'Resend OTP' : 'Send OTP'}
-          </Button>
-        )}
-
-        {loginMode === 'password' ? (
-          <Input
-            type="password"
-            label="Password"
-            required
-            placeholder="Enter password"
-            {...register('password')}
-            error={errors.password?.message}
-            className=""
-            labelClassName="text-muted-foreground/80 font-semibold text-xs"
-          />
-        ) : otpSent ? (
-          <div className="space-y-1.5">
+          {(loginMode === 'otp' && otpReceiver === 'phone') ||
+          (loginMode === 'password' && passwordReceiver === 'phone') ? (
+            <Suspense fallback={<PhoneInputFallback />}>
+              <Controller
+                name="identifier"
+                control={control}
+                render={({ field }) => (
+                  <PhoneInput
+                    label="Phone Number"
+                    required
+                    value={field.value || ''}
+                    onChange={(phone) => {
+                      field.onChange(phone);
+                      setIdentifierPhoneError(null);
+                      if (loginMode === 'otp' && otpSent) {
+                        setOtpSent(false);
+                        setValue('otp', '', { shouldValidate: false, shouldDirty: true });
+                        setValue('captcha', '', { shouldValidate: false, shouldDirty: true });
+                        clearErrors(['otp', 'captcha']);
+                        setSubmitError(null);
+                        setOtpStatusMessage(null);
+                      }
+                    }}
+                    placeholder="Enter phone number with country code"
+                    error={identifierPhoneError || errors.identifier?.message}
+                    labelClassName="text-muted-foreground/80 font-semibold text-xs"
+                  />
+                )}
+              />
+            </Suspense>
+          ) : (
             <Input
-              label="Enter OTP"
+              type="email"
+              label="Email"
               required
-              placeholder="6-digit code"
-              {...register('otp')}
-              error={errors.otp?.message}
+              placeholder="Enter email"
+              {...identifierRegistration}
+              onChange={(event) => {
+                identifierRegistration.onChange(event);
+                if (loginMode === 'otp' && otpSent) {
+                  setOtpSent(false);
+                  setValue('otp', '', { shouldValidate: false, shouldDirty: true });
+                  setValue('captcha', '', { shouldValidate: false, shouldDirty: true });
+                  clearErrors(['otp', 'captcha']);
+                  setSubmitError(null);
+                  setOtpStatusMessage(null);
+                }
+              }}
+              error={errors.identifier?.message}
               className=""
               labelClassName="text-muted-foreground/80 font-semibold text-xs"
             />
-            <p className="text-muted-foreground text-xs font-medium">
-              Not recieving code? Contact : +91 7009902737
-            </p>
-          </div>
-        ) : null}
+          )}
 
-        {loginMode === 'password' && (
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-1 sm:flex-nowrap">
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="rememberMe"
-                className="text-primary focus:ring-primary/20 border-border/60 h-4 w-4 cursor-pointer rounded-[4px] transition-colors"
-                defaultChecked
-              />
-              <label
-                htmlFor="rememberMe"
-                className="text-muted-foreground/90 cursor-pointer text-sm font-medium whitespace-nowrap"
-              >
-                Remember me
-              </label>
-            </div>
-            <Link
-              to="/forgot-password"
-              title="Forgot password?"
-              className="text-muted-foreground/80 hover:text-primary text-sm font-medium whitespace-nowrap transition-colors"
+          {loginMode === 'otp' && (
+            <Button
+              type="button"
+              onClick={handleSendOtp}
+              disabled={isSendingOtp || isPending}
+              className="w-full"
             >
-              Forgot Password?
-            </Link>
-          </div>
-        )}
+              {isSendingOtp ? 'Sending OTP...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+            </Button>
+          )}
 
-        {(loginMode === 'password' || otpSent) && (
-          <CaptchaInput
-            code={formatCaptchaCode(captchaCode)}
-            value={captchaValue}
-            onChange={(value) =>
-              setValue('captcha', value.toUpperCase(), { shouldValidate: false, shouldDirty: true })
-            }
-            onRefresh={handleReloadCaptcha}
-            error={errors.captcha?.message}
-            inputId="login-captcha"
-          />
-        )}
+          {loginMode === 'password' ? (
+            <Input
+              type="password"
+              label="Password"
+              required
+              placeholder="Enter password"
+              {...register('password')}
+              error={errors.password?.message}
+              className=""
+              labelClassName="text-muted-foreground/80 font-semibold text-xs"
+            />
+          ) : otpSent ? (
+            <div className="space-y-1.5">
+              <Input
+                label="Enter OTP"
+                required
+                placeholder="6-digit code"
+                {...register('otp')}
+                error={errors.otp?.message}
+                className=""
+                labelClassName="text-muted-foreground/80 font-semibold text-xs"
+              />
+              <p className="text-muted-foreground text-xs font-medium">
+                Not recieving code? Contact : +91 7009902737
+              </p>
+            </div>
+          ) : null}
 
-        {(submitError || googleInitError || appleInitError || facebookInitError) && (
-          <p
-            className="text-destructive bg-destructive/10 border-destructive/20 rounded-xl border p-3 text-sm font-medium"
-            role="alert"
-          >
-            {submitError || googleInitError || appleInitError || facebookInitError}
-          </p>
-        )}
-        {otpStatusMessage && (
-          <p
-            className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm font-medium text-emerald-600"
-            role="status"
-          >
-            {otpStatusMessage}
-          </p>
-        )}
+          {loginMode === 'password' && (
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-1 sm:flex-nowrap">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="rememberMe"
+                  className="text-primary focus:ring-primary/20 border-border/60 h-4 w-4 cursor-pointer rounded-[4px] transition-colors"
+                  defaultChecked
+                />
+                <label
+                  htmlFor="rememberMe"
+                  className="text-muted-foreground/90 cursor-pointer text-sm font-medium whitespace-nowrap"
+                >
+                  Remember me
+                </label>
+              </div>
+              <Link
+                to="/forgot-password"
+                title="Forgot password?"
+                className="text-muted-foreground/80 hover:text-primary text-sm font-medium whitespace-nowrap transition-colors"
+              >
+                Forgot Password?
+              </Link>
+            </div>
+          )}
 
-        {(loginMode === 'password' || otpSent) && (
-          <Button type="submit" disabled={isPending} className="mt-2 w-full">
-            {isPending ? 'Logging In...' : 'Log In'}
-          </Button>
-        )}
-      </form>
+          {(loginMode === 'password' || otpSent) && (
+            <CaptchaInput
+              code={formatCaptchaCode(captchaCode)}
+              value={captchaValue}
+              onChange={(value) =>
+                setValue('captcha', value.toUpperCase(), {
+                  shouldValidate: false,
+                  shouldDirty: true,
+                })
+              }
+              onRefresh={handleReloadCaptcha}
+              error={errors.captcha?.message}
+              inputId="login-captcha"
+            />
+          )}
 
-      <div className="my-6 flex items-center gap-4">
-        <div className="bg-border/40 h-px flex-1" />
-        <span className="text-muted-foreground/60 text-[0.65rem] font-bold tracking-[0.15em] uppercase">
-          Or login with
-        </span>
-        <div className="bg-border/40 h-px flex-1" />
-      </div>
+          {(submitError || googleInitError || appleInitError || facebookInitError) && (
+            <p
+              className="text-destructive bg-destructive/10 border-destructive/20 rounded-xl border p-3 text-sm font-medium"
+              role="alert"
+            >
+              {submitError || googleInitError || appleInitError || facebookInitError}
+            </p>
+          )}
+          {otpStatusMessage && (
+            <p
+              className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm font-medium text-emerald-600"
+              role="status"
+            >
+              {otpStatusMessage}
+            </p>
+          )}
+
+          {(loginMode === 'password' || otpSent) && (
+            <Button type="submit" disabled={isPending} className="mt-2 w-full">
+              {isPending ? 'Logging In...' : 'Log In'}
+            </Button>
+          )}
+        </form>
+      )}
+
+      {hasBasicLogin && signInOptionCount > 0 && (
+        <div className="my-6 flex items-center gap-4">
+          <div className="bg-border/40 h-px flex-1" />
+          <span className="text-muted-foreground/60 text-[0.65rem] font-bold tracking-[0.15em] uppercase">
+            Or login with
+          </span>
+          <div className="bg-border/40 h-px flex-1" />
+        </div>
+      )}
 
       <div
         className={cn(
@@ -728,7 +778,7 @@ export const LoginForm = ({ onToggleForm }: LoginFormProps) => {
           signInOptionCount >= 4 && 'xl:grid-cols-4'
         )}
       >
-        {loginMode === 'password' ? (
+        {!canToggleMode ? null : loginMode === 'password' ? (
           <Button
             variant="outline"
             className="flex w-full items-center gap-2"

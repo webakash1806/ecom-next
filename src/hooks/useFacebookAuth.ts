@@ -1,5 +1,5 @@
-import { env } from '@/config/env';
 import { createOauthState, openOAuthPopup } from '@/helpers/oauth.helpers';
+import { useLoginMethods } from '@/hooks/useLoginMethods';
 
 const FACEBOOK_GRAPH_VERSION = 'v21.0';
 
@@ -7,7 +7,8 @@ export const useFacebookAuth = () => {
   // Unconfigured is not an error - it means this deployment does not offer
   // Facebook login, so the button is hidden rather than shown broken beside a
   // message about env vars that means nothing to a shopper.
-  const isConfigured = Boolean(env.VITE_FACEBOOK_APP_ID && env.VITE_FACEBOOK_REDIRECT_URI);
+  const { clientId: facebookAppId, redirectUri: facebookRedirectUri } = useLoginMethods().facebook;
+  const isConfigured = Boolean(facebookAppId && facebookRedirectUri);
   const isReady = isConfigured;
   const initError: string | null = null;
 
@@ -18,8 +19,8 @@ export const useFacebookAuth = () => {
     onSuccess: (code: string) => void;
     onError?: (message: string) => void;
   }) => {
-    const appId = env.VITE_FACEBOOK_APP_ID;
-    const redirectURI = env.VITE_FACEBOOK_REDIRECT_URI;
+    const appId = facebookAppId;
+    const redirectURI = facebookRedirectUri;
 
     if (!appId || !redirectURI) {
       const message = 'Facebook login is not available right now.';

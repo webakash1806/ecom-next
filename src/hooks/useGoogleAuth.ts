@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { env } from '@/config/env';
+import { useLoginMethods } from '@/hooks/useLoginMethods';
 
 type GoogleCodeResponse = {
   code?: string;
@@ -76,7 +76,8 @@ const loadGoogleScript = (): Promise<void> => {
 export const useGoogleAuth = () => {
   // Unconfigured means this deployment does not offer Google login - the button
   // is hidden rather than shown broken. Only a genuine failure fills initError.
-  const isConfigured = Boolean(env.VITE_GOOGLE_CLIENT_ID);
+  const googleClientId = useLoginMethods().google.clientId;
+  const isConfigured = Boolean(googleClientId);
   const [isReady, setIsReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
 
@@ -100,7 +101,7 @@ export const useGoogleAuth = () => {
 
   const requestAuthCode = useCallback(
     (handlers: { onSuccess: (code: string) => void; onError?: (message: string) => void }) => {
-      const clientId = env.VITE_GOOGLE_CLIENT_ID;
+      const clientId = googleClientId;
       if (!clientId) {
         const message = 'Google login is not available right now.';
         setInitError(message);
@@ -137,7 +138,7 @@ export const useGoogleAuth = () => {
 
       codeClient.requestCode();
     },
-    []
+    [googleClientId]
   );
 
   return {
