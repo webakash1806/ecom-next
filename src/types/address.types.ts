@@ -19,11 +19,16 @@ export const userAddressSchema = z.object({
   addressType: addressTypeSchema,
   addressLocation: addressLocationSchema,
   userId: z.number().int().nonnegative(),
+  // Not editable in the address form; carried so a saved billing address keeps them.
+  email: z.string().optional(),
+  company: z.string().optional(),
 });
 
 export const addressPayloadSchema = userAddressSchema.omit({
   id: true,
   userId: true,
+  email: true,
+  company: true,
 });
 
 export const backendAddressPayloadSchema = z.object({
@@ -172,6 +177,8 @@ export const toUserAddress = (
     addressType: backendAddress.type,
     addressLocation: backendAddress.location,
     userId: backendAddress.userId,
+    email: backendAddress.email || undefined,
+    company: backendAddress.company || undefined,
   };
 };
 

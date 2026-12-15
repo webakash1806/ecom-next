@@ -19,8 +19,6 @@ import {
   Truck,
 } from 'lucide-react';
 
-const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
-import { PAYMENT_METHOD_LABELS, usePaymentLauncher } from '@/hooks/usePaymentLauncher';
 import AddressFormDrawer from '@/components/profile/AddressFormDrawer';
 import { COUNTRY_OPTIONS } from '@/components/profile/profile.constants';
 import type { UserAddress } from '@/components/profile/profile.types';
@@ -36,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { getAuthPath } from '@/helpers/auth.helpers';
 import { getVariationLabel } from '@/helpers/catalog.helpers';
 import { EMAIL_REGEX, getFullPhoneNumberError, normalizeEmail } from '@/helpers/contact.helpers';
 import {
@@ -61,6 +60,7 @@ import {
 } from '@/hooks/useCheckout.hooks';
 import { useLazyLocationLookupQuery } from '@/hooks/useLocation.hooks';
 import { usePaymentBankDetailsQuery, usePaymentGatewaysQuery } from '@/hooks/usePayment.hooks';
+import { PAYMENT_METHOD_LABELS, usePaymentLauncher } from '@/hooks/usePaymentLauncher';
 import { useQuoteCartMutation } from '@/store/api/cartApi';
 import { useGetSiteSettingsQuery } from '@/store/api/settingsApi';
 import { useAppSelector } from '@/store/hooks';
@@ -77,7 +77,8 @@ import {
   isSupportedPaymentGateway,
 } from '@/types/payment.types';
 import type { CartQuote, CartQuotePayload } from '@/types/quote.types';
-import { getAuthPath } from '@/helpers/auth.helpers';
+
+const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 
 /** Inline address accepted by POST /cart/quote. */
 type QuoteAddressInput = NonNullable<CartQuotePayload['shippingAddress']>;
@@ -379,6 +380,22 @@ const toCheckoutAddressPayload = (draft: CheckoutAddressDraft): PlaceOrderAddres
   return payload;
 };
 
+/** A saved address as an order's billing address. The account email covers a blank one. */
+const savedAddressToPayload = (address: UserAddress, accountEmail: string): PlaceOrderAddress =>
+  toCheckoutAddressPayload({
+    firstName: address.name,
+    lastName: '',
+    company: address.company ?? '',
+    address1: address.address,
+    city: address.city,
+    state: address.state,
+    postcode: address.zip,
+    country: address.country,
+    countryCode: address.countryCode,
+    phone: address.phoneNumber,
+    email: address.email || accountEmail,
+  });
+
 const validateCheckoutAddress = (
   draft: CheckoutAddressDraft,
   label: string
@@ -490,7 +507,6 @@ const CheckoutSelect = ({
   );
 };
 
-
 const Cart = () => {
   const navigate = useNavigate();
   const user = useAppSelector(selectUser);
@@ -556,6 +572,8 @@ const Cart = () => {
   );
   const [billingAddressErrors, setBillingAddressErrors] = useState<CheckoutAddressFieldErrors>({});
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
+  const [billingMode, setBillingMode] = useState<CheckoutAddressMode>('saved');
+  const [selectedBillingAddressId, setSelectedBillingAddressId] = useState<string>('');
   const [checkoutProcessing, setCheckoutProcessing] = useState(false);
   const [orderNote, setOrderNote] = useState<string>('');
   const [couponCode, setCouponCode] = useState<string>('');
@@ -623,9 +641,19 @@ const Cart = () => {
   const defaultAddressId = addressesQuery.data?.[0]?.id;
   const hasSavedAddresses = addresses.length > 0;
   const effectiveAddressMode: CheckoutAddressMode = hasSavedAddresses ? addressMode : 'manual';
+  const effectiveBillingMode: CheckoutAddressMode = hasSavedAddresses ? billingMode : 'manual';
+  const selectedBillingAddress =
+    addresses.find((address) => String(address.id) === selectedBillingAddressId) ?? null;
+  const shippingCountry =
+    effectiveAddressMode === 'saved'
+      ? (addresses.find((address) => String(address.id) === selectedAddressId)?.country ?? '')
+      : shippingAddress.country;
+  // Decides domestic vs international bank details.
   const effectiveBillingCountry = billingSameAsShipping
-    ? shippingAddress.country
-    : billingAddress.country;
+    ? shippingCountry
+    : effectiveBillingMode === 'saved'
+      ? (selectedBillingAddress?.country ?? shippingCountry)
+      : billingAddress.country;
   const paymentBankDetailsType = useMemo<PaymentBankDetailType>(() => {
     const country = getCheckoutCountryCode(effectiveBillingCountry);
     return country && country !== 'IN' ? 'international' : 'domestic';
@@ -1191,6 +1219,46 @@ const Cart = () => {
     }
   }, [enabledPaymentMethodOptions, paymentMethod]);
 
+  /**
+   * The order's separate billing address. `undefined` means "same as shipping" (the API
+   * copies it); `null` means it is missing or invalid and checkout must stop.
+   */
+  const resolveBillingAddress = async (): Promise<PlaceOrderAddress | null | undefined> => {
+    if (billingSameAsShipping) {
+      return undefined;
+    }
+
+    if (effectiveBillingMode === 'saved') {
+      if (!selectedBillingAddress) {
+        setActionError('Select a billing address before checkout.');
+        return null;
+      }
+      if (!selectedBillingAddress.address.trim() || !selectedBillingAddress.city.trim()) {
+        setActionError(
+          'The selected billing address is incomplete. Choose another one or enter it manually.'
+        );
+        return null;
+      }
+      return savedAddressToPayload(selectedBillingAddress, user?.email ?? '');
+    }
+
+    let draft = billingAddress;
+    if (draft.postcode.trim()) {
+      const resolved = await lookupCheckoutAddress('billing', draft);
+      if (resolved) {
+        draft = resolved;
+        setBillingAddress(resolved);
+      }
+    }
+
+    const errors = validateCheckoutAddress(draft, 'Billing');
+    setBillingAddressErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      focusCheckoutField(errors, checkoutFieldRefs.current.billing);
+      return null;
+    }
+    return toCheckoutAddressPayload(draft);
+  };
 
   const handleProceedToCheckout = async () => {
     setActionError(null);
@@ -1270,9 +1338,15 @@ const Cart = () => {
         return;
       }
 
+      const billingPayload = await resolveBillingAddress();
+      if (billingPayload === null) {
+        return;
+      }
+
       checkoutPayload = {
         paymentMethod,
         addressId: numericAddressId,
+        ...(billingPayload ? { billingAddress: billingPayload } : {}),
         shippingOptionId: selectedShippingOption.optionId,
         selectedCartItemIds: effectiveSelectedCartItemIds,
         ...(paymentMethod === 'cod' ? { codTokenPayment: codTokenPaymentChoice } : {}),
@@ -1301,25 +1375,9 @@ const Cart = () => {
         return;
       }
 
-      if (!billingSameAsShipping) {
-        let billingDraftForValidation = billingAddress;
-        if (billingAddress.postcode.trim()) {
-          const resolvedBillingAddress = await lookupCheckoutAddress('billing', billingAddress);
-          if (resolvedBillingAddress) {
-            billingDraftForValidation = resolvedBillingAddress;
-            setBillingAddress(resolvedBillingAddress);
-          }
-        }
-
-        const billingValidationErrors = validateCheckoutAddress(
-          billingDraftForValidation,
-          'Billing'
-        );
-        setBillingAddressErrors(billingValidationErrors);
-        if (Object.keys(billingValidationErrors).length > 0) {
-          focusCheckoutField(billingValidationErrors, checkoutFieldRefs.current.billing);
-          return;
-        }
+      const billingPayload = await resolveBillingAddress();
+      if (billingPayload === null) {
+        return;
       }
 
       checkoutPayload = {
@@ -1327,9 +1385,7 @@ const Cart = () => {
         shippingOptionId: selectedShippingOption.optionId,
         selectedCartItemIds: effectiveSelectedCartItemIds,
         shippingAddress: toCheckoutAddressPayload(shippingAddress),
-        ...(billingSameAsShipping
-          ? {}
-          : { billingAddress: toCheckoutAddressPayload(billingAddress) }),
+        ...(billingPayload ? { billingAddress: billingPayload } : {}),
         ...(paymentMethod === 'cod' ? { codTokenPayment: codTokenPaymentChoice } : {}),
         ...(orderNote.trim() ? { customerNote: orderNote.trim() } : {}),
         ...(cartQuery.data?.coupon?.code ? { couponCode: cartQuery.data.coupon.code } : {}),
@@ -1416,7 +1472,8 @@ const Cart = () => {
         });
 
         if (codTokenGateway === 'razorpay' || codTokenGateway === 'cashfree') {
-          const pay = codTokenGateway === 'razorpay' ? handleRazorpayPayment : handleCashfreePayment;
+          const pay =
+            codTokenGateway === 'razorpay' ? handleRazorpayPayment : handleCashfreePayment;
           await pay(order.orderNumber, initiateResult, codTokenPaymentDescriptor);
           setOrderNote('');
           setCouponCode('');
@@ -1705,7 +1762,11 @@ const Cart = () => {
           <p className="mt-2 text-sm text-slate-600">
             Please sign in to view and manage your cart.
           </p>
-          <Button type="button" onClick={() => navigate(getAuthPath('login', '/cart'))} className="mt-4">
+          <Button
+            type="button"
+            onClick={() => navigate(getAuthPath('login', '/cart'))}
+            className="mt-4"
+          >
             Sign in
           </Button>
         </div>
@@ -2757,229 +2818,294 @@ const Cart = () => {
                       ) : null}
                     </div>
                   </div>
-
-                  <label className="flex items-center gap-2 text-sm font-medium text-[#223654]">
-                    <input
-                      type="checkbox"
-                      checked={billingSameAsShipping}
-                      onChange={(event) => {
-                        setBillingSameAsShipping(event.target.checked);
-                        setActionError(null);
-                        if (event.target.checked) {
-                          setBillingAddressErrors({});
-                        }
-                      }}
-                      className="h-4 w-4 rounded border-[#b8c5da] text-[#1e68ab] focus:ring-[#1e68ab]"
-                    />
-                    Billing address is the same as shipping
-                  </label>
-
-                  {!billingSameAsShipping ? (
-                    <div className="space-y-4 border-t border-[#e5ebf4] pt-4">
-                      <div>
-                        <h2 className="text-sm font-semibold text-[#223654] md:text-base">
-                          Billing Address
-                        </h2>
-                        <p className="mt-1 text-xs text-[#5a6d88] md:text-sm">
-                          Enter a separate billing address for this order.
-                        </p>
-                      </div>
-
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div>
-                          <Input
-                            label="First Name"
-                            value={billingAddress.firstName}
-                            onChange={(event) =>
-                              updateBillingAddressField('firstName', event.target.value)
-                            }
-                            error={billingAddressErrors.firstName}
-                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
-                            required
-                            nativeRequired
-                            ref={setCheckoutFieldRef('billing', 'firstName')}
-                          />
-                        </div>
-                        <div>
-                          <Input
-                            label="Last Name"
-                            value={billingAddress.lastName}
-                            onChange={(event) =>
-                              updateBillingAddressField('lastName', event.target.value)
-                            }
-                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
-                          />
-                        </div>
-                        <div>
-                          <PhoneInput
-                            label="Phone"
-                            value={billingFullPhoneNumber}
-                            onChange={updateBillingPhoneField}
-                            placeholder="Enter phone number with country code"
-                            defaultCountry={getCountryIso2(billingAddress.country) ?? 'in'}
-                            country={getCountryIso2(billingAddress.country) ?? 'in'}
-                            error={billingAddressErrors.phone}
-                            className="!rounded-md"
-                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                            required
-                            ref={setCheckoutFieldRef('billing', 'phone')}
-                          />
-                        </div>
-                        <div>
-                          <Input
-                            label="Email"
-                            type="email"
-                            value={billingAddress.email}
-                            onChange={(event) =>
-                              updateBillingAddressField('email', event.target.value)
-                            }
-                            error={billingAddressErrors.email}
-                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
-                            required
-                            nativeRequired
-                            ref={setCheckoutFieldRef('billing', 'email')}
-                          />
-                        </div>
-                        <div className="md:col-span-2">
-                          <Input
-                            label="Company"
-                            value={billingAddress.company}
-                            onChange={(event) =>
-                              updateBillingAddressField('company', event.target.value)
-                            }
-                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
-                          />
-                        </div>
-                        <div className="md:col-span-2">
-                          <Input
-                            label="Address Line 1"
-                            value={billingAddress.address1}
-                            onChange={(event) =>
-                              updateBillingAddressField('address1', event.target.value)
-                            }
-                            error={billingAddressErrors.address1}
-                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
-                            required
-                            nativeRequired
-                            ref={setCheckoutFieldRef('billing', 'address1')}
-                          />
-                        </div>
-                        <Input
-                          label="Postal Code"
-                          value={billingAddress.postcode}
-                          onChange={(event) => {
-                            const normalizedPostalCode = event.target.value.toUpperCase();
-                            updateBillingAddressField('postcode', normalizedPostalCode);
-                            queuePostalLookup('billing', {
-                              ...billingAddress,
-                              postcode: normalizedPostalCode,
-                            });
-                          }}
-                          onBlur={(event) => {
-                            const normalizedPostalCode = event.target.value.trim().toUpperCase();
-                            updateBillingAddressField('postcode', normalizedPostalCode);
-                            queuePostalLookup(
-                              'billing',
-                              {
-                                ...billingAddress,
-                                postcode: normalizedPostalCode,
-                              },
-                              true
-                            );
-                          }}
-                          error={billingAddressErrors.postcode}
-                          labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                          className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
-                          required
-                          nativeRequired
-                          ref={setCheckoutFieldRef('billing', 'postcode')}
-                          suffix={
-                            addressLookupLoading === 'billing' ? (
-                              <Loader2 className="h-4 w-4 animate-spin text-[#657084]" />
-                            ) : undefined
-                          }
-                        />
-                        <Input
-                          label="City"
-                          value={billingAddress.city}
-                          onChange={(event) =>
-                            updateBillingAddressField('city', event.target.value)
-                          }
-                          error={billingAddressErrors.city}
-                          labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                          className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
-                          required
-                          nativeRequired
-                          ref={setCheckoutFieldRef('billing', 'city')}
-                        />
-                        <Input
-                          label="State"
-                          value={billingAddress.state}
-                          readOnly
-                          error={billingAddressErrors.state}
-                          labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                          className="!rounded-md !border-[#d7dfed] !bg-[#f5f7fb] !px-3 !py-2 !text-sm !text-[#324a6f]"
-                          required
-                          nativeRequired
-                          ref={setCheckoutFieldRef('billing', 'state')}
-                        />
-                        <div className="space-y-1.5">
-                          <label
-                            className={cn(
-                              'mb-1.5 block text-xs font-semibold text-[#223654]',
-                              billingAddressErrors.country && 'text-destructive'
-                            )}
-                          >
-                            Country <span className="text-destructive">*</span>
-                          </label>
-                          <Select
-                            value={billingAddress.country || undefined}
-                            onValueChange={(value) => {
-                              updateBillingCountryField(value);
-                              if (billingAddress.postcode.trim()) {
-                                queuePostalLookup('billing', {
-                                  ...billingAddress,
-                                  country: value,
-                                  countryCode:
-                                    COUNTRY_DIAL_CODE_BY_NAME[value] ?? billingAddress.countryCode,
-                                });
-                              }
-                            }}
-                          >
-                            <SelectTrigger
-                              ref={setCheckoutFieldRef('billing', 'country')}
-                              className={cn(
-                                '!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f]',
-                                billingAddressErrors.country && '!border-destructive'
-                              )}
-                            >
-                              <SelectValue placeholder="Select country" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {COUNTRY_OPTIONS.map((option) => (
-                                <SelectItem key={option.value} value={option.value}>
-                                  {option.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          {billingAddressErrors.country ? (
-                            <p className="text-destructive mt-1 flex items-center gap-1 text-xs font-semibold">
-                              <Info className="h-3.5 w-3.5" />
-                              {billingAddressErrors.country}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                    </div>
-                  ) : null}
                 </div>
               )}
+
+              <div className="mt-3 space-y-4 rounded-[14px] border border-[#d7dfed] bg-white p-4">
+                <label className="flex items-center gap-2 text-sm font-medium text-[#223654]">
+                  <input
+                    type="checkbox"
+                    checked={billingSameAsShipping}
+                    onChange={(event) => {
+                      setBillingSameAsShipping(event.target.checked);
+                      setActionError(null);
+                      if (event.target.checked) {
+                        setBillingAddressErrors({});
+                      }
+                    }}
+                    className="h-4 w-4 rounded border-[#b8c5da] text-[#1e68ab] focus:ring-[#1e68ab]"
+                  />
+                  Billing address is the same as shipping
+                </label>
+
+                {!billingSameAsShipping ? (
+                  <div className="space-y-4 border-t border-[#e5ebf4] pt-4">
+                    <div>
+                      <h2 className="text-sm font-semibold text-[#223654] md:text-base">
+                        Billing Address
+                      </h2>
+                      <p className="mt-1 text-xs text-[#5a6d88] md:text-sm">
+                        Used on the invoice for this order.
+                      </p>
+                    </div>
+
+                    {hasSavedAddresses ? (
+                      <div className="inline-flex rounded-full border border-[#d7dfed] bg-[#f8fbff] p-1">
+                        {(['saved', 'manual'] as const).map((mode) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            aria-pressed={effectiveBillingMode === mode}
+                            onClick={() => {
+                              setBillingMode(mode);
+                              setActionError(null);
+                            }}
+                            className={`rounded-full px-4 py-2 text-xs font-semibold transition md:text-sm ${
+                              effectiveBillingMode === mode
+                                ? 'bg-[#1f67a9] text-white'
+                                : 'text-[#315173]'
+                            }`}
+                          >
+                            {mode === 'saved' ? 'Saved address' : 'Enter manually'}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    {effectiveBillingMode === 'saved' ? (
+                      <div className="space-y-3">
+                        <Select
+                          value={selectedBillingAddress ? selectedBillingAddressId : ''}
+                          onValueChange={(value) => {
+                            setSelectedBillingAddressId(value);
+                            setActionError(null);
+                          }}
+                        >
+                          <SelectTrigger
+                            aria-label="Billing address"
+                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f]"
+                          >
+                            <SelectValue placeholder="Select a billing address" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {addresses.map((address) => (
+                              <SelectItem key={address.id} value={String(address.id)}>
+                                {address.name} - {address.city} {address.zip}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {selectedBillingAddress ? (
+                          <p className="text-sm leading-relaxed text-[#475569]">
+                            {selectedBillingAddress.address}
+                            <br />
+                            {selectedBillingAddress.city}, {selectedBillingAddress.state}{' '}
+                            {selectedBillingAddress.zip}, {selectedBillingAddress.country}
+                            <br />
+                            {selectedBillingAddress.countryCode}{' '}
+                            {selectedBillingAddress.phoneNumber}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <div>
+                            <Input
+                              label="First Name"
+                              value={billingAddress.firstName}
+                              onChange={(event) =>
+                                updateBillingAddressField('firstName', event.target.value)
+                              }
+                              error={billingAddressErrors.firstName}
+                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
+                              required
+                              nativeRequired
+                              ref={setCheckoutFieldRef('billing', 'firstName')}
+                            />
+                          </div>
+                          <div>
+                            <Input
+                              label="Last Name"
+                              value={billingAddress.lastName}
+                              onChange={(event) =>
+                                updateBillingAddressField('lastName', event.target.value)
+                              }
+                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
+                            />
+                          </div>
+                          <div>
+                            <PhoneInput
+                              label="Phone"
+                              value={billingFullPhoneNumber}
+                              onChange={updateBillingPhoneField}
+                              placeholder="Enter phone number with country code"
+                              defaultCountry={getCountryIso2(billingAddress.country) ?? 'in'}
+                              country={getCountryIso2(billingAddress.country) ?? 'in'}
+                              error={billingAddressErrors.phone}
+                              className="!rounded-md"
+                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                              required
+                              ref={setCheckoutFieldRef('billing', 'phone')}
+                            />
+                          </div>
+                          <div>
+                            <Input
+                              label="Email"
+                              type="email"
+                              value={billingAddress.email}
+                              onChange={(event) =>
+                                updateBillingAddressField('email', event.target.value)
+                              }
+                              error={billingAddressErrors.email}
+                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
+                              required
+                              nativeRequired
+                              ref={setCheckoutFieldRef('billing', 'email')}
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <Input
+                              label="Company"
+                              value={billingAddress.company}
+                              onChange={(event) =>
+                                updateBillingAddressField('company', event.target.value)
+                              }
+                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <Input
+                              label="Address Line 1"
+                              value={billingAddress.address1}
+                              onChange={(event) =>
+                                updateBillingAddressField('address1', event.target.value)
+                              }
+                              error={billingAddressErrors.address1}
+                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
+                              required
+                              nativeRequired
+                              ref={setCheckoutFieldRef('billing', 'address1')}
+                            />
+                          </div>
+                          <Input
+                            label="Postal Code"
+                            value={billingAddress.postcode}
+                            onChange={(event) => {
+                              const normalizedPostalCode = event.target.value.toUpperCase();
+                              updateBillingAddressField('postcode', normalizedPostalCode);
+                              queuePostalLookup('billing', {
+                                ...billingAddress,
+                                postcode: normalizedPostalCode,
+                              });
+                            }}
+                            onBlur={(event) => {
+                              const normalizedPostalCode = event.target.value.trim().toUpperCase();
+                              updateBillingAddressField('postcode', normalizedPostalCode);
+                              queuePostalLookup(
+                                'billing',
+                                {
+                                  ...billingAddress,
+                                  postcode: normalizedPostalCode,
+                                },
+                                true
+                              );
+                            }}
+                            error={billingAddressErrors.postcode}
+                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
+                            required
+                            nativeRequired
+                            ref={setCheckoutFieldRef('billing', 'postcode')}
+                            suffix={
+                              addressLookupLoading === 'billing' ? (
+                                <Loader2 className="h-4 w-4 animate-spin text-[#657084]" />
+                              ) : undefined
+                            }
+                          />
+                          <Input
+                            label="City"
+                            value={billingAddress.city}
+                            onChange={(event) =>
+                              updateBillingAddressField('city', event.target.value)
+                            }
+                            error={billingAddressErrors.city}
+                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
+                            required
+                            nativeRequired
+                            ref={setCheckoutFieldRef('billing', 'city')}
+                          />
+                          <Input
+                            label="State"
+                            value={billingAddress.state}
+                            readOnly
+                            error={billingAddressErrors.state}
+                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
+                            className="!rounded-md !border-[#d7dfed] !bg-[#f5f7fb] !px-3 !py-2 !text-sm !text-[#324a6f]"
+                            required
+                            nativeRequired
+                            ref={setCheckoutFieldRef('billing', 'state')}
+                          />
+                          <div className="space-y-1.5">
+                            <label
+                              className={cn(
+                                'mb-1.5 block text-xs font-semibold text-[#223654]',
+                                billingAddressErrors.country && 'text-destructive'
+                              )}
+                            >
+                              Country <span className="text-destructive">*</span>
+                            </label>
+                            <Select
+                              value={billingAddress.country || undefined}
+                              onValueChange={(value) => {
+                                updateBillingCountryField(value);
+                                if (billingAddress.postcode.trim()) {
+                                  queuePostalLookup('billing', {
+                                    ...billingAddress,
+                                    country: value,
+                                    countryCode:
+                                      COUNTRY_DIAL_CODE_BY_NAME[value] ??
+                                      billingAddress.countryCode,
+                                  });
+                                }
+                              }}
+                            >
+                              <SelectTrigger
+                                ref={setCheckoutFieldRef('billing', 'country')}
+                                className={cn(
+                                  '!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f]',
+                                  billingAddressErrors.country && '!border-destructive'
+                                )}
+                              >
+                                <SelectValue placeholder="Select country" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {COUNTRY_OPTIONS.map((option) => (
+                                  <SelectItem key={option.value} value={option.value}>
+                                    {option.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {billingAddressErrors.country ? (
+                              <p className="text-destructive mt-1 flex items-center gap-1 text-xs font-semibold">
+                                <Info className="h-3.5 w-3.5" />
+                                {billingAddressErrors.country}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : null}
+              </div>
             </div>
 
             <div className="mt-4">
