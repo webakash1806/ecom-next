@@ -202,10 +202,6 @@ export const getAuthVerificationRequirement = (
   return null;
 };
 
-export const isAuthVerificationRequiredError = (error: unknown): boolean => {
-  return getAuthVerificationRequirement(error) !== null;
-};
-
 export const getAuthErrorMessage = (context: AuthErrorContext, error: unknown): string => {
   const parsedError = handleApiError(error);
   const verificationRequirement = getAuthVerificationRequirement(error);

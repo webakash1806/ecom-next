@@ -20,8 +20,8 @@ import {
   buildVerifyEmailOtpRequest,
   buildVerifyPhoneOtpRequest,
 } from '@/api/auth.api';
-import { clearAuthSession, setAuthenticatedUser } from '@/helpers/auth.helpers';
-import { getApiErrorStatus, isAuthVerificationRequiredError } from '@/helpers/error.helpers';
+import { clearAuthSession, getAuthenticatedUser, setAuthenticatedUser } from '@/helpers/auth.helpers';
+import { getApiErrorStatus, getAuthVerificationRequirement } from '@/helpers/error.helpers';
 import type { ApiMessageResponse } from '@/schemas/api-response.schema';
 import type {
   ForgotPasswordSchema,
@@ -55,10 +55,22 @@ export const authApi = appApi.injectEndpoints({
           applyUserSession(dispatch, data);
         } catch (error) {
           const status = getApiErrorStatus(error);
-          const shouldClearSession =
-            status === 401 || (status === 403 && !isAuthVerificationRequiredError(error));
+          const requirement = getAuthVerificationRequirement(error);
 
-          if (shouldClearSession) {
+          if (requirement) {
+            // The cached user may still say "verified". Correct it, or /auth trusts the stale
+            // flag and bounces back to the protected page, which redirects here again forever.
+            const cachedUser = getAuthenticatedUser();
+            if (cachedUser) {
+              applyUserSession(dispatch, {
+                ...cachedUser,
+                [requirement === 'email' ? 'isEmailVerified' : 'isPhoneVerified']: false,
+              });
+            }
+            return;
+          }
+
+          if (status === 401 || status === 403) {
             clearUserSession(dispatch);
           }
         }
