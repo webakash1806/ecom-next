@@ -99,6 +99,23 @@ export const getAttributePage = (type: AttributePageType, slug: string) =>
 export const getAttributePages = async (type: AttributePageType): Promise<ApiAttributePage[] | null> =>
   (await apiGet<{ results: ApiAttributePage[] }>(`/products/attribute-pages/${type}`))?.results ?? null;
 
+/**
+ * Logo uploaded in the admin's Company Details; null means the built-in one. Every page waits
+ * for this, so it gives up quickly, and it is re-read each minute so a new logo shows soon.
+ */
+export const getStoreLogo = async (): Promise<string | null> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/settings`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) return null;
+    return ((await res.json()) as { company?: { logo?: string } }).company?.logo || null;
+  } catch {
+    return null;
+  }
+};
+
 /** null when the brand list could not be loaded (not the same as "no brands"). */
 export const getBrands = async (): Promise<ApiBrand[] | null> =>
   (await apiGet<{ results: ApiBrand[] }>('/brands'))?.results ?? null;

@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Mail, User } from 'lucide-react';
 
 import PrefetchLink from '@/components/PrefetchLink';
+import StoreLogo from '@/components/StoreLogo';
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
@@ -10,7 +11,6 @@ import { getPolicyPageMeta, getPolicyPagePath } from '@/helpers/policy.helpers';
 import { useSubscribeNewsletterMutation } from '@/store/api/newsletterApi';
 import { policyPageSlugValues } from '@/types/settings.types';
 
-const logo = '/assets/logo.png';
 const payment = '/assets/payment.webp';
 
 const quickLinks = [
@@ -122,7 +122,7 @@ const Footer: React.FC = () => {
           <div className="grid gap-9 md:grid-cols-12 md:gap-8">
             <div className="md:col-span-3">
               <PrefetchLink to="/" className="inline-block">
-                <img src={logo} alt="Printer Point" className="h-16 w-auto object-contain" />
+                <StoreLogo className="h-16 w-auto object-contain" />
               </PrefetchLink>
               <h3 className="mt-6 text-base font-semibold uppercase md:text-lg">
                 Download Our App

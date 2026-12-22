@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 
 import PrefetchLink from '@/components/PrefetchLink';
+import StoreLogo from '@/components/StoreLogo';
 import { getProductDisplayPrice, getProductImageUrl } from '@/components/shop/shop-product.helpers';
 import { SHOP_DEFAULT_SORT, SHOP_PAGE_SIZE } from '@/components/shop/shop.constants';
 import { Input } from '@/components/ui/input';
@@ -35,7 +36,6 @@ import { debounce } from '@/helpers/timing.helpers';
 import { useCartQuery } from '@/hooks/useCart.hooks';
 import { useProductsQuery } from '@/hooks/useCatalog.hooks';
 import { useCountryCurrencySelector } from '@/hooks/useCountryCurrency.hooks';
-import { useLogo } from '@/hooks/useLogo';
 import { useUpdateMyDetailsMutation } from '@/hooks/useUser.hooks';
 import { useWishlistQuery } from '@/hooks/useWishlist.hooks';
 import { prefetchRouteByHref } from '@/routing/route-modules';
@@ -46,7 +46,6 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { setCurrency } from '@/store/slices/currencySlice';
 
-const logoAsset = '/assets/logo.png';
 
 const CategoryTreeDropdown = lazy(() => import('@/components/header/CategoryTreeDropdown'));
 
@@ -118,7 +117,6 @@ const Header: React.FC = () => {
   const user = useAppSelector(selectUser);
   const cartQuery = useCartQuery(Boolean(user));
   const wishlistQuery = useWishlistQuery({ page: 1, limit: 1 }, Boolean(user));
-  const logo = useLogo();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
@@ -757,15 +755,7 @@ const Header: React.FC = () => {
           </button>
 
           <PrefetchLink to="/" className="shrink-0">
-            <img
-              src={logo || logoAsset}
-              alt="Logo"
-              className="h-10 w-auto object-contain lg:h-14 lg:h-16"
-              onError={(event) => {
-                const img = event.currentTarget;
-                img.src = logoAsset;
-              }}
-            />
+            <StoreLogo className="h-10 w-auto max-w-[40vw] object-contain lg:h-16 lg:max-w-60" />
           </PrefetchLink>
 
           <div ref={desktopSearchContainerRef} className="relative hidden flex-1 lg:block">

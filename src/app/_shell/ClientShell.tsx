@@ -7,6 +7,7 @@ import { useLocation, useNavigate, usePathname } from 'react-router-dom';
 
 import { Toaster } from 'sonner';
 
+import { StoreLogoContext } from '@/components/StoreLogo';
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/config/constants';
 import { buildAuthSearch, getAuthenticatedUser } from '@/helpers/auth.helpers';
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
@@ -156,14 +157,16 @@ const ThemeAndPrefetch = () => {
   return null;
 };
 
-export const ClientShell = ({ children }: { children: ReactNode }) => (
+export const ClientShell = ({ children, logo }: { children: ReactNode; logo: string | null }) => (
   <AppProviders>
     <ThemeAndPrefetch />
     {/* ScrollToTop reads search params, which needs its own Suspense boundary in Next. */}
     <Suspense fallback={null}>
       <ScrollToTop />
     </Suspense>
-    <AuthRequiredRouteWrapper>{children}</AuthRequiredRouteWrapper>
+    <StoreLogoContext.Provider value={logo}>
+      <AuthRequiredRouteWrapper>{children}</AuthRequiredRouteWrapper>
+    </StoreLogoContext.Provider>
     <Toaster position="top-center" richColors />
   </AppProviders>
 );

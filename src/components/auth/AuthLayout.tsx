@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Printer } from 'lucide-react';
 
-const logo = '/assets/logo.png';
 import PrefetchLink from '@/components/PrefetchLink';
+import StoreLogo from '@/components/StoreLogo';
 import { cn } from '@/lib/utils';
 
 interface AuthLayoutProps {
@@ -116,11 +116,7 @@ const AuthLayout = ({
                 to="/"
                 className="inline-flex items-center transition-all hover:scale-[1.05]"
               >
-                <img
-                  src={logo}
-                  alt="Printer Point"
-                  className="h-16 w-auto object-contain drop-shadow-2xl"
-                />
+                <StoreLogo className="h-16 w-auto object-contain drop-shadow-2xl" />
               </PrefetchLink>
             </div>
 
@@ -201,7 +197,7 @@ const AuthLayout = ({
             {/* Mobile Header: Navigation (Left) + Logo (Right) */}
             <div className="mb-3 flex items-center justify-center pt-2 lg:hidden">
               <PrefetchLink to="/" className="flex items-center">
-                <img src={logo} alt="Printer Point" className="h-11 w-auto object-contain" />
+                <StoreLogo className="h-11 w-auto object-contain" />
               </PrefetchLink>
             </div>
 
