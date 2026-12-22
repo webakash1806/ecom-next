@@ -31,8 +31,8 @@ import { useDownloadMyOrderInvoiceMutation } from '@/store/api/orderApi';
 import type { CatalogProduct } from '@/types/catalog.types';
 import type { OrderActionType, OrderDetail, OrderStatus, OrderSummary } from '@/types/order.types';
 
-import ParcelPhotos from './ParcelPhotos';
 import { NoticeBanner, PanelShell } from './ProfileFormControls';
+import ShipmentDetails from './ShipmentDetails';
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-IN', {
   day: '2-digit',
@@ -1099,6 +1099,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                       void orderDetailQuery.refetch();
                       void transactionsQuery.refetch();
                       void detailActionRequestsQuery.refetch();
+                      if (hasShipped) void shipmentQuery.refetch();
                     }
                   }}
                   disabled={
@@ -1172,7 +1173,14 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
               <NoticeBanner tone="error" message={orderDetailError} />
             ) : selectedOrder ? (
               <>
-                {hasShipped ? <ParcelPhotos files={shipmentQuery.data?.parcelFiles} /> : null}
+                {hasShipped ? (
+                  <section className="overflow-hidden rounded-[10px] border border-[#e6edf4] bg-white">
+                    <h3 className="px-5 py-3 text-[0.95rem] font-semibold text-[#303642]">
+                      Shipment
+                    </h3>
+                    <ShipmentDetails query={shipmentQuery} />
+                  </section>
+                ) : null}
                 <div className="rounded-[10px] border border-[#e6edf4] bg-white p-4">
                   <div className="grid grid-cols-1 gap-3 border-b border-[#c9c9c9] py-3 md:grid-cols-2">
                     <div>
