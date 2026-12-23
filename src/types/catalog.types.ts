@@ -68,14 +68,19 @@ export const categoryNodeSchema: z.ZodType<CatalogCategoryNode> = z.lazy(() =>
   })
 );
 
+/** Every copy with its width, up to the original, so the browser picks one for the screen. */
+const imageSrcSetSchema = z.string().nullable().optional();
+
 export const productPrimaryImageSchema = z.object({
   url: z.string().trim().min(1),
+  srcSet: imageSrcSetSchema,
   altText: z.string().nullable(),
 });
 
 export const productImageSchema = z.object({
   id: z.number().int().positive(),
   url: z.string().trim().min(1),
+  srcSet: imageSrcSetSchema,
   altText: z.string().nullable(),
   isPrimary: z.boolean(),
   sortOrder: z.number().int(),
@@ -94,6 +99,7 @@ export const productVariationAttributeSchema = z.object({
 
 export const productVariationSchema = z.object({
   id: z.number().int().positive(),
+  feedId: z.string().optional(),
   sku: z.string().nullable(),
   price: z.string().nullable(),
   regularPrice: z.string().nullable(),
@@ -119,12 +125,15 @@ export const productReviewSchema = z.object({
 
 export const catalogProductDetailSchema = z.object({
   id: z.number().int().positive(),
+  /** This product's ID in the Google feed; the ad tags must send the same one. */
+  feedId: z.string().optional(),
   name: z.string().trim().min(1),
   slug: z.string().trim().min(1),
   sku: z.string().nullable(),
   type: z.string().trim().min(1),
   status: z.string().trim().min(1),
   brandId: z.number().int().positive().nullable(),
+  brand: z.object({ name: z.string() }).nullable().optional(),
   shortDescription: z.string().nullable(),
   description: z.string().nullable(),
   price: z.string().nullable(),
@@ -157,6 +166,7 @@ export const catalogProductDetailSchema = z.object({
 
 export const catalogProductSchema = z.object({
   id: z.number().int().positive(),
+  feedId: z.string().optional(),
   name: z.string().trim().min(1),
   slug: z.string().trim().min(1),
   type: z.string().trim().min(1).optional().default('simple'),

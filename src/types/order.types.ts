@@ -22,6 +22,8 @@ export const placeOrderPayloadSchema = z
     addressId: z.number().int().positive().optional(),
     shippingAddress: placeOrderAddressSchema.optional(),
     billingAddress: placeOrderAddressSchema.optional(),
+    /** The buyer's own GST number. Separate, as billingAddress is left out when same as shipping. */
+    billingGstin: z.string().max(15).optional(),
     shippingOptionId: z.number().int().positive().optional(),
     couponCode: z.string().trim().min(1).max(100).optional(),
     codTokenPayment: z.enum(['online', 'offline']).optional(),
@@ -161,6 +163,7 @@ export const orderDetailSchema = z.object({
   customerNote: z.string().nullable(),
   coupon: orderCouponSchema.nullable(),
   billingAddress: billingAddressSnapshotSchema,
+  billingGstin: z.string().nullable().optional(),
   shippingAddress: shippingAddressSnapshotSchema,
   items: z.array(orderDetailItemSchema),
   itemCount: z.number().int().nonnegative(),

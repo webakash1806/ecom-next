@@ -14,6 +14,7 @@ import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { getApiErrorStatus, getAuthVerificationRequirement } from '@/helpers/error.helpers';
 import { useCurrentUserQuery } from '@/hooks/useAuth.hooks';
 import { applyGoogleTranslateDomPatch } from '@/lib/googleTranslateDomPatch';
+import { trackClick, trackSearch } from '@/lib/tracking';
 import { AppProviders } from '@/providers/AppProviders';
 import { prefetchLikelyRoutes } from '@/routing/route-modules';
 import { useAppSelector } from '@/store/hooks';
@@ -44,6 +45,26 @@ const ScrollToTop = () => {
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [scrollKey]);
+
+  return null;
+};
+
+/** Clicks and searches from anywhere in the shop; cart, sign-in and the rest come from the store. */
+const TrackingEvents = () => {
+  const searchWords = new URLSearchParams(useLocation().search).get('search')?.trim();
+
+  useEffect(() => {
+    // Capture: product cards stop their button clicks from travelling up the page.
+    document.addEventListener('click', trackClick, true);
+    return () => document.removeEventListener('click', trackClick, true);
+  }, []);
+
+  useEffect(() => {
+    if (!searchWords) return;
+    // The address follows the typing, so wait until the buyer stops.
+    const timer = window.setTimeout(() => trackSearch(searchWords), 1500);
+    return () => window.clearTimeout(timer);
+  }, [searchWords]);
 
   return null;
 };
@@ -160,9 +181,10 @@ const ThemeAndPrefetch = () => {
 export const ClientShell = ({ children, logo }: { children: ReactNode; logo: string | null }) => (
   <AppProviders>
     <ThemeAndPrefetch />
-    {/* ScrollToTop reads search params, which needs its own Suspense boundary in Next. */}
+    {/* These read search params, which needs their own Suspense boundary in Next. */}
     <Suspense fallback={null}>
       <ScrollToTop />
+      <TrackingEvents />
     </Suspense>
     <StoreLogoContext.Provider value={logo}>
       <AuthRequiredRouteWrapper>{children}</AuthRequiredRouteWrapper>

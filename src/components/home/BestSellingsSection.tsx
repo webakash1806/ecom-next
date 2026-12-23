@@ -37,6 +37,7 @@ const BestSellingsSection = () => {
       reviewCount: product.ratingCount,
       discountPercent: getProductDiscountPercent(product) ?? 0,
       imageUrl: getProductImageUrl(product),
+      imageSrcSet: product.primaryImage?.srcSet,
       productId: product.id,
       productSlug: product.slug,
       productType: product.type,

@@ -4,16 +4,27 @@ import type { ReactNode } from 'react';
 import '@/index.css';
 
 import { ClientShell } from './_shell/ClientShell';
-import { SITE_NAME, SITE_URL, getStoreLogo } from './_seo/site';
+import { TagManager } from './_shell/TagManager';
+import { SITE_NAME, SITE_URL, getShopSettings } from './_seo/site';
+import { buildTrackingScript } from './_seo/trackingScript';
 
 const FAVICON =
   'https://printerpoint.co.in/sandeep/storage/app/public/company/2025-03-25-67e2f27eb7a12.webp';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
-  icons: { icon: { url: FAVICON, type: 'image/webp' } },
-  openGraph: { siteName: SITE_NAME, type: 'website' },
+export const generateMetadata = async (): Promise<Metadata> => {
+  const { tracking } = await getShopSettings();
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+    icons: { icon: { url: FAVICON, type: 'image/webp' } },
+    openGraph: { siteName: SITE_NAME, type: 'website' },
+    verification: {
+      ...(tracking?.googleVerification ? { google: tracking.googleVerification } : {}),
+      ...(tracking?.metaVerification
+        ? { other: { 'facebook-domain-verification': tracking.metaVerification } }
+        : {}),
+    },
+  };
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
@@ -24,10 +35,15 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const logo = await getStoreLogo();
+  const { logo, tracking } = await getShopSettings();
 
   return (
     <html lang="en" suppressHydrationWarning>
+      {tracking?.gtmId ? (
+        <head>
+          <TagManager code={buildTrackingScript(tracking)} />
+        </head>
+      ) : null}
       <body>
         <ClientShell logo={logo}>{children}</ClientShell>
       </body>

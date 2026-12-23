@@ -564,6 +564,8 @@ const Header: React.FC = () => {
                 className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-slate-50"
               >
                 <img
+                  sizes="44px"
+                  srcSet={product.primaryImage?.srcSet ?? undefined}
                   src={getProductImageUrl(product)}
                   alt={product.primaryImage?.altText || product.name}
                   className="h-11 w-11 rounded-md border border-slate-200 object-cover"

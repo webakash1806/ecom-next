@@ -30,6 +30,13 @@ const permanentRedirects: Record<string, string> = {
   '/product-category/:path*/page/:n(\\d+)': '/product-category/:path*/',
 };
 
+const apiBaseUrl = (
+  process.env.API_BASE_URL_INTERNAL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  'http://localhost:3000/v1'
+).replace(/\/+$/, '');
+const googleFeed = `${apiBaseUrl}/google-feed.xml`;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
@@ -40,6 +47,9 @@ const nextConfig: NextConfig = {
   // All sitemap files come from one route: src/app/sitemaps/[file]/route.ts
   rewrites: async () => [
     { source: '/:file(sitemap_index\\.xml|[\\w-]+-sitemap\\d*\\.xml)', destination: '/sitemaps/:file' },
+    { source: '/google-feed.xml', destination: googleFeed },
+    // The old site's feed address. Remove once Merchant Center uses the one above.
+    { source: '/woocommerce_gpf/google', destination: googleFeed },
   ],
   turbopack: {
     resolveAlias: { 'react-router-dom': './src/lib/router-compat.tsx' },

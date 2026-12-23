@@ -1,5 +1,6 @@
 'use client';
 
+import { trackCart } from '../lib/tracking';
 import { cn } from '../lib/utils';
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
@@ -112,6 +113,9 @@ const DIRECT_VERIFY_GATEWAYS: PaymentGateway[] = ['bacs'];
 
 const getOrderThankYouPath = (orderId: number): string =>
   `/profile?tab=orders&orderId=${encodeURIComponent(String(orderId))}&thankYou=1`;
+
+// Same rule as the server: 2 state digits, the 10-character PAN, then entity, Z and checksum.
+const GSTIN_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 type CheckoutAddressMode = 'saved' | 'manual';
 type CodTokenPaymentChoice = 'online' | 'offline';
@@ -572,6 +576,9 @@ const Cart = () => {
   );
   const [billingAddressErrors, setBillingAddressErrors] = useState<CheckoutAddressFieldErrors>({});
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
+  const [billingGstin, setBillingGstin] = useState('');
+  const [billingGstinError, setBillingGstinError] = useState('');
+  const billingGstinRef = useRef<HTMLInputElement>(null);
   const [billingMode, setBillingMode] = useState<CheckoutAddressMode>('saved');
   const [selectedBillingAddressId, setSelectedBillingAddressId] = useState<string>('');
   const [checkoutProcessing, setCheckoutProcessing] = useState(false);
@@ -637,6 +644,18 @@ const Cart = () => {
     () => (cart?.items ?? []).filter((item) => selectedCartItemIdSet.has(item.id)),
     [cart?.items, selectedCartItemIdSet]
   );
+  const trackedRef = useRef({ view: false, start: false, submit: false });
+  useEffect(() => {
+    if (!cart?.items.length || trackedRef.current.view) return;
+    trackedRef.current.view = true;
+    trackCart('view_cart', cart.items, cart.currency);
+  }, [cart]);
+  /** Cart, address and payment share this page, so checkout starts at the first touch of either. */
+  const trackCheckoutStart = () => {
+    if (!cart || !selectedCartItems.length || trackedRef.current.start) return;
+    trackedRef.current.start = true;
+    trackCart('begin_checkout', selectedCartItems, cart.currency);
+  };
   const addresses = useMemo(() => addressesQuery.data ?? [], [addressesQuery.data]);
   const defaultAddressId = addressesQuery.data?.[0]?.id;
   const hasSavedAddresses = addresses.length > 0;
@@ -1313,12 +1332,19 @@ const Cart = () => {
       return;
     }
 
+    if (billingGstin && !GSTIN_PATTERN.test(billingGstin)) {
+      setBillingGstinError('Enter a valid 15-character GST number, or leave it blank.');
+      billingGstinRef.current?.focus();
+      return;
+    }
+
     let checkoutPayload: {
       paymentMethod: PaymentGateway;
       customerNote?: string;
       addressId?: number;
       shippingAddress?: PlaceOrderAddress;
       billingAddress?: PlaceOrderAddress;
+      billingGstin?: string;
       shippingOptionId?: number;
       couponCode?: string;
       expectedTotal?: number;
@@ -1347,6 +1373,7 @@ const Cart = () => {
         paymentMethod,
         addressId: numericAddressId,
         ...(billingPayload ? { billingAddress: billingPayload } : {}),
+        ...(billingGstin ? { billingGstin } : {}),
         shippingOptionId: selectedShippingOption.optionId,
         selectedCartItemIds: effectiveSelectedCartItemIds,
         ...(paymentMethod === 'cod' ? { codTokenPayment: codTokenPaymentChoice } : {}),
@@ -1386,6 +1413,7 @@ const Cart = () => {
         selectedCartItemIds: effectiveSelectedCartItemIds,
         shippingAddress: toCheckoutAddressPayload(shippingAddress),
         ...(billingPayload ? { billingAddress: billingPayload } : {}),
+        ...(billingGstin ? { billingGstin } : {}),
         ...(paymentMethod === 'cod' ? { codTokenPayment: codTokenPaymentChoice } : {}),
         ...(orderNote.trim() ? { customerNote: orderNote.trim() } : {}),
         ...(cartQuery.data?.coupon?.code ? { couponCode: cartQuery.data.coupon.code } : {}),
@@ -1400,6 +1428,16 @@ const Cart = () => {
     }
 
     setCheckoutProcessing(true);
+    trackCheckoutStart();
+    if (cart && !trackedRef.current.submit) {
+      trackedRef.current.submit = true;
+      trackCart('add_shipping_info', selectedCartItems, cart.currency, {
+        shipping_tier: selectedShippingOption.title,
+      });
+      trackCart('add_payment_info', selectedCartItems, cart.currency, {
+        payment_type: paymentMethod,
+      });
+    }
 
     try {
       const order = await placeOrderMutation.mutateAsync(checkoutPayload);
@@ -1973,7 +2011,11 @@ const Cart = () => {
   const paymentMethodSelectionDisabled =
     paymentMethodsAreLoading || Boolean(paymentGatewaysErrorMessage) || !hasAvailablePaymentMethod;
   const paymentMethodSection = (
-    <div className="mt-4">
+    <div
+      className="mt-4"
+      onClickCapture={trackCheckoutStart}
+      onFocusCapture={trackCheckoutStart}
+    >
       <label className="mb-2 block text-sm font-semibold text-[#223654]">Payment Method</label>
       {paymentMethodsAreLoading ? (
         <p className="mb-2 text-sm text-[#5a6d88]">Loading available payment methods...</p>
@@ -2491,7 +2533,11 @@ const Cart = () => {
               </div>
             </div>
 
-            <div className="mt-4">
+            <div
+              className="mt-4"
+              onClickCapture={trackCheckoutStart}
+              onFocusCapture={trackCheckoutStart}
+            >
               <label className="mb-2 block text-sm font-semibold text-[#223654]">
                 Delivery Address
               </label>
@@ -2837,6 +2883,19 @@ const Cart = () => {
                   />
                   Billing address is the same as shipping
                 </label>
+
+                <Input
+                  label="GST Number (optional)"
+                  value={billingGstin}
+                  onChange={(event) => {
+                    setBillingGstin(event.target.value.toUpperCase().replace(/\s/g, ''));
+                    setBillingGstinError('');
+                  }}
+                  error={billingGstinError}
+                  placeholder="For a business invoice"
+                  autoComplete="off"
+                  ref={billingGstinRef}
+                />
 
                 {!billingSameAsShipping ? (
                   <div className="space-y-4 border-t border-[#e5ebf4] pt-4">

@@ -57,6 +57,7 @@ import {
   useProductQuestionsQuery,
 } from '@/hooks/useProductQuestions.hooks';
 import { useToggleWishlistMutation, useWishlistProductState } from '@/hooks/useWishlist.hooks';
+import { useTrackProductView } from '@/lib/tracking';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import type { CatalogProductDetail, CatalogProductVariation } from '@/types/catalog.types';
@@ -242,8 +243,18 @@ const ProductDetail = () => {
       return [];
     }
 
-    const galleryImages: Array<{ id: number; url: string; altText: string | null }> = [];
+    const galleryImages: Array<{
+      id: number;
+      url: string;
+      srcSet?: string | null;
+      altText: string | null;
+    }> = [];
     const seenUrls = new Set<string>();
+    const srcSetByUrl = new Map(
+      [...product.images, ...product.variations.flatMap((variation) => variation.images)].map(
+        (image) => [image.url, image.srcSet]
+      )
+    );
 
     const pushUniqueImage = (id: number, url: string | null, altText: string | null) => {
       const trimmedUrl = (url ?? '').trim();
@@ -255,6 +266,7 @@ const ProductDetail = () => {
       galleryImages.push({
         id,
         url: trimmedUrl,
+        srcSet: srcSetByUrl.get(trimmedUrl),
         altText,
       });
     };
@@ -309,6 +321,7 @@ const ProductDetail = () => {
       pickVariation(variations, search)
     );
   }, [product, search, selectedVariationId]);
+  useTrackProductView(product, selectedVariation);
 
   const selectedImage = (() => {
     if (images.length === 0) {
@@ -823,6 +836,8 @@ const ProductDetail = () => {
                   <Camera size={18} />
                 </button>
                 <img
+                  sizes="(min-width: 1280px) 480px, 100vw"
+                  srcSet={selectedImage?.srcSet ?? undefined}
                   src={selectedImage?.url ?? FALLBACK_PRODUCT_IMAGE}
                   alt={selectedImage?.altText ?? product.name}
                   className="h-full w-full object-contain"
@@ -842,6 +857,8 @@ const ProductDetail = () => {
                       }`}
                     >
                       <img
+                        sizes="80px"
+                        srcSet={image.srcSet ?? undefined}
                         src={image.url}
                         alt={image.altText ?? `${product.name} ${index + 1}`}
                         className="h-12 w-full object-contain"
@@ -1283,6 +1300,8 @@ const ProductDetail = () => {
                         className="flex items-center gap-4"
                       >
                         <img
+                          sizes="64px"
+                          srcSet={relatedProduct.primaryImage?.srcSet ?? undefined}
                           src={getProductImageUrl(relatedProduct)}
                           alt={relatedProduct.name}
                           className="h-16 w-16 shrink-0 object-contain"

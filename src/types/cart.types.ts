@@ -8,6 +8,7 @@ const cartCouponSchema = z.object({
 
 const cartProductRefSchema = z.object({
   id: z.number().int().positive(),
+  feedId: z.string().optional(),
   name: z.string().trim().min(1),
   slug: z.string().trim().min(1),
   price: z.string().nullable().optional().default(null),
@@ -28,6 +29,7 @@ const cartProductRefSchema = z.object({
 const cartVariationRefSchema = z
   .object({
     id: z.number().int().positive(),
+    feedId: z.string().optional(),
     sku: z.string().nullable(),
     price: z.string().nullable().optional().default(null),
     regularPrice: z.string().nullable().optional().default(null),

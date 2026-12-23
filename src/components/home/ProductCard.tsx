@@ -14,6 +14,7 @@ import { getAuthPath } from '@/helpers/auth.helpers';
 type ProductCardProps = {
   discountPercent?: number;
   imageUrl: string;
+  imageSrcSet?: string | null;
   isAddingToCart?: boolean;
   isBuyingNow?: boolean;
   isOnSale?: boolean;
@@ -34,6 +35,7 @@ type ProductCardProps = {
 const ProductCard = ({
   discountPercent = 0,
   imageUrl,
+  imageSrcSet,
   isAddingToCart,
   isBuyingNow,
   isOnSale = false,
@@ -144,6 +146,7 @@ const ProductCard = ({
 
   return (
     <article
+      data-product-id={productId}
       role={shouldUseNativeLink ? undefined : isInteractive ? 'button' : undefined}
       tabIndex={shouldUseNativeLink ? undefined : isInteractive ? 0 : undefined}
       onClick={shouldUseNativeLink ? undefined : isInteractive ? handleCardClick : undefined}
@@ -167,6 +170,8 @@ const ProductCard = ({
         <Link to={productHref!} className="block" aria-label={`Open ${title}`}>
           <div className="relative overflow-hidden rounded-md border border-slate-200 bg-white">
             <img
+              sizes="auto, 240px"
+              srcSet={imageSrcSet ?? undefined}
               src={imageUrl}
               alt={title}
               loading="lazy"
@@ -182,6 +187,8 @@ const ProductCard = ({
       ) : (
         <div className="relative overflow-hidden rounded-md border border-slate-200 bg-white">
           <img
+            sizes="auto, 240px"
+            srcSet={imageSrcSet ?? undefined}
             src={imageUrl}
             alt={title}
             loading="lazy"
@@ -197,6 +204,7 @@ const ProductCard = ({
       <div className="absolute top-3 right-3 z-20 flex translate-y-1.5 items-center gap-1.5 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 max-md:translate-y-0 max-md:opacity-100">
         <button
           type="button"
+          data-open-product
           aria-label={`View ${title}`}
           disabled={!isInteractive}
           onClick={(event) => {
@@ -260,6 +268,7 @@ const ProductCard = ({
             {isVariableProduct ? (
               <button
                 type="button"
+                data-open-product
                 disabled={!isInteractive}
                 onClick={(event) => {
                   event.stopPropagation();

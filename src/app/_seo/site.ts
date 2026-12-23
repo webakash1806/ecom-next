@@ -1,5 +1,7 @@
 import type { AttributePageType } from '@/helpers/catalog.helpers';
 
+import type { TrackingIds } from './trackingScript';
+
 // Server-only helpers for page metadata, structured data and the sitemap.
 // They read the same public backend API the browser uses; responses are cached
 // for an hour so a new product appears in titles/sitemap without a redeploy.
@@ -100,19 +102,27 @@ export const getAttributePages = async (type: AttributePageType): Promise<ApiAtt
   (await apiGet<{ results: ApiAttributePage[] }>(`/products/attribute-pages/${type}`))?.results ?? null;
 
 /**
- * Logo uploaded in the admin's Company Details; null means the built-in one. Every page waits
- * for this, so it gives up quickly, and it is re-read each minute so a new logo shows soon.
+ * What every page needs from the admin's settings: the logo from Company Details (null means the
+ * built-in one) and the tag IDs from Events & Tracking (null means off). Every page waits for
+ * this, so it gives up quickly, and it is re-read each minute so a change shows soon.
  */
-export const getStoreLogo = async (): Promise<string | null> => {
+export const getShopSettings = async (): Promise<{
+  logo: string | null;
+  tracking: TrackingIds | null;
+}> => {
   try {
     const res = await fetch(`${API_BASE_URL}/settings`, {
       next: { revalidate: 60 },
       signal: AbortSignal.timeout(2000),
     });
-    if (!res.ok) return null;
-    return ((await res.json()) as { company?: { logo?: string } }).company?.logo || null;
+    if (!res.ok) return { logo: null, tracking: null };
+    const settings = (await res.json()) as {
+      company?: { logo?: string };
+      tracking?: TrackingIds | null;
+    };
+    return { logo: settings.company?.logo || null, tracking: settings.tracking ?? null };
   } catch {
-    return null;
+    return { logo: null, tracking: null };
   }
 };
 

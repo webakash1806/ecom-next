@@ -1198,6 +1198,11 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                       <p className="mt-1 text-[0.85rem] leading-6 whitespace-pre-wrap text-[#2f343d]">
                         {formatAddress(selectedOrder.billingAddress)}
                       </p>
+                      {selectedOrder.billingGstin ? (
+                        <p className="text-[0.85rem] leading-6 text-[#2f343d]">
+                          GSTIN: {selectedOrder.billingGstin}
+                        </p>
+                      ) : null}
                       <p className="mt-2 text-[0.82rem] leading-6 text-[#5f6b7c]">
                         {[
                           formatContact('Phone', selectedOrder.billingAddress.phone),

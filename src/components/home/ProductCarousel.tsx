@@ -1,8 +1,12 @@
+import { useMemo } from 'react';
+
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import { A11y, Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
+
+import { useTrackProductList } from '@/lib/tracking';
 
 import ProductCard from './ProductCard';
 import { parseProductIdFromCarouselItemId } from './product-carousel.helpers';
@@ -11,6 +15,7 @@ export type ProductCarouselItem = {
   discountPercent?: number;
   id: string;
   imageUrl: string;
+  imageSrcSet?: string | null;
   isAddingToCart?: boolean;
   isBuyingNow?: boolean;
   isOnSale?: boolean;
@@ -51,9 +56,14 @@ const ProductCarousel = ({
 }: ProductCarouselProps) => {
   const prevClass = `${navKey}-nav-prev`;
   const nextClass = `${navKey}-nav-next`;
+  const productIds = useMemo(
+    () => products.map((item) => item.productId ?? parseProductIdFromCarouselItemId(item.id)),
+    [products]
+  );
+  useTrackProductList(navKey, productIds);
 
   return (
-    <div className="relative [&_.swiper-button-disabled]:!pointer-events-auto [&_.swiper-button-disabled]:cursor-not-allowed [&_.swiper-button-disabled]:opacity-40 [&_.swiper-button-lock]:hidden">
+    <div data-product-list={navKey} className="relative [&_.swiper-button-disabled]:!pointer-events-auto [&_.swiper-button-disabled]:cursor-not-allowed [&_.swiper-button-disabled]:opacity-40 [&_.swiper-button-lock]:hidden">
       <Swiper
         modules={[Navigation, A11y]}
         watchOverflow
@@ -114,6 +124,7 @@ const ProductCarousel = ({
                 rating={product.rating}
                 reviewCount={product.reviewCount}
                 imageUrl={product.imageUrl}
+                imageSrcSet={product.imageSrcSet}
                 productId={resolvedProductId}
                 productSlug={product.productSlug}
                 productType={product.productType}

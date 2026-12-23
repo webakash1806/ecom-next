@@ -1,4 +1,8 @@
+import { useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
+
 import ProductCard from '@/components/home/ProductCard';
+import { useTrackProductList } from '@/lib/tracking';
 import type { CatalogProduct } from '@/types/catalog.types';
 
 import {
@@ -27,6 +31,11 @@ const ShopProductGrid = ({
   products,
 }: ShopProductGridProps) => {
   const resolvedGridClassName = gridClassName ?? DEFAULT_GRID_CLASS;
+  const { pathname, search } = useLocation();
+  // The page's own address names the list, e.g. "/product-category/toner".
+  const listName = new URLSearchParams(search).has('search') ? 'Search results' : pathname;
+  const productIds = useMemo(() => products.map((product) => product.id), [products]);
+  useTrackProductList(listName, productIds);
 
   if (isLoading) {
     return (
@@ -64,7 +73,7 @@ const ShopProductGrid = ({
 
   return (
     <section>
-      <div className={resolvedGridClassName}>
+      <div data-product-list={listName} className={resolvedGridClassName}>
         {products.map((product) => (
           <ProductCard
             key={product.id}
@@ -75,6 +84,7 @@ const ShopProductGrid = ({
             rating={getProductRating(product)}
             reviewCount={product.ratingCount}
             imageUrl={getProductImageUrl(product)}
+            imageSrcSet={product.primaryImage?.srcSet}
             discountPercent={getProductDiscountPercent(product)}
             productId={product.id}
             productSlug={product.slug}
