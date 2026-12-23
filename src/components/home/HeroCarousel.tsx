@@ -18,6 +18,7 @@ const HeroCarousel = ({ banners = [], isLoading = false }: HeroCarouselProps) =>
   const slides = banners.map((banner, index) => ({
     id: `banner-${banner.id}`,
     imageUrl: banner.imageUrl,
+    imageSrcSet: banner.imageSrcSet,
     alt: `Homepage banner ${index + 1}`,
   }));
 
@@ -49,6 +50,8 @@ const HeroCarousel = ({ banners = [], isLoading = false }: HeroCarouselProps) =>
           <SwiperSlide key={slide.id}>
             <div className="block aspect-[1200/300] w-full overflow-hidden">
               <img
+                sizes="100vw"
+                srcSet={slide.imageSrcSet ?? undefined}
                 src={slide.imageUrl}
                 alt={slide.alt}
                 loading={index === 0 ? 'eager' : 'lazy'}

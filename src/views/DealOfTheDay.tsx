@@ -115,6 +115,8 @@ const DealOfTheDay: React.FC = () => {
                       className={`${DEAL_IMAGE_ASPECT_CLASS} overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm`}
                     >
                       <img
+                        sizes="auto, 480px"
+                        srcSet={deal.imageSrcSet ?? undefined}
                         src={deal.imageUrl}
                         alt={`Deal of the day ${index + 1}`}
                         className="h-full w-full rounded-lg object-cover"

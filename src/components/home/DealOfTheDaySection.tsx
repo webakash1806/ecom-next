@@ -78,6 +78,8 @@ const DealOfTheDaySection = () => {
                   className={`${DEAL_IMAGE_ASPECT_CLASS} overflow-hidden rounded-lg border border-white/10 bg-black/30 shadow-sm`}
                 >
                   <img
+                    sizes="auto, 480px"
+                    srcSet={deal.imageSrcSet ?? undefined}
                     src={deal.imageUrl}
                     alt={`Deal of the day ${index + 1}`}
                     loading="lazy"

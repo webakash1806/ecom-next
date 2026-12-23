@@ -17,6 +17,7 @@ const CategoryBannerStrip = ({ banners = [], isLoading = false }: CategoryBanner
   const resolvedBanners = banners.map((banner, index) => ({
     id: `category-banner-${banner.id}`,
     imageUrl: banner.imageUrl,
+    imageSrcSet: banner.imageSrcSet,
     to: getBannerRedirectPath(banner),
     alt: `Category banner ${index + 1}`,
   }));
@@ -76,6 +77,8 @@ const CategoryBannerStrip = ({ banners = [], isLoading = false }: CategoryBanner
               <PrefetchLink to={banner.to} className="block">
                 <article className="aspect-[675/300] overflow-hidden rounded-lg border border-slate-200 bg-white">
                   <img
+                    sizes="auto, 480px"
+                    srcSet={banner.imageSrcSet ?? undefined}
                     src={banner.imageUrl}
                     alt={banner.alt}
                     loading="lazy"

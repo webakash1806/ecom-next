@@ -24,6 +24,8 @@ const CategoryCard = ({ category }: CategoryCardProps) => {
         <div className="aspect-square w-full overflow-hidden rounded-md bg-slate-100">
           {showImage ? (
             <img
+              sizes="auto, 200px"
+              srcSet={category.imageSrcSet ?? undefined}
               src={category.imageUrl as string}
               alt={category.name}
               loading="lazy"

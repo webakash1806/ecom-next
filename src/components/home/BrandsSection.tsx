@@ -8,6 +8,7 @@ import PrefetchLink from '@/components/PrefetchLink';
 import { getBrandLogoUrl } from '@/config/brandLogos';
 import { getBrandProductsPath } from '@/helpers/catalog.helpers';
 import { useBrandsQuery } from '@/hooks/useCatalog.hooks';
+import type { CatalogBrand } from '@/types/catalog.types';
 
 import './brands-section.css';
 
@@ -16,11 +17,20 @@ const BrandsSection = () => {
   const brands = data?.results ?? [];
   const isBrandsLoading = isLoading || isFetching;
 
-  const renderBrandCard = (brandName: string, imageUrl?: string | null) => {
+  const renderBrandCard = ({ name: brandName, imageUrl, imageSrcSet }: CatalogBrand) => {
     const logoUrl = imageUrl ?? getBrandLogoUrl(brandName);
 
     if (logoUrl) {
-      return <img src={logoUrl} alt={brandName} loading="lazy" className="object-contain" />;
+      return (
+        <img
+          sizes="auto, 200px"
+          srcSet={imageSrcSet ?? undefined}
+          src={logoUrl}
+          alt={brandName}
+          loading="lazy"
+          className="object-contain"
+        />
+      );
     }
 
     return (
@@ -81,7 +91,7 @@ const BrandsSection = () => {
                 <SwiperSlide key={brand.name}>
                   <PrefetchLink to={getBrandProductsPath(brand.name)}>
                     <article className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-[10px] border border-[#aeb0b5] bg-white">
-                      {renderBrandCard(brand.name, brand.imageUrl)}
+                      {renderBrandCard(brand)}
                     </article>
                   </PrefetchLink>
                 </SwiperSlide>

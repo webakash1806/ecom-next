@@ -18,6 +18,8 @@ const BrandCard = ({ brand }: BrandCardProps) => {
       className="group block h-full overflow-hidden rounded-[5px] border border-[#e5e5e5] bg-white p-2.5 text-center text-[13px] [filter:drop-shadow(0_0_15px_rgba(20,85,172,0.05))]"
     >
       <img
+        sizes="70px"
+        srcSet={brand.imageSrcSet ?? undefined}
         src={logoUrl}
         alt={brand.name}
         loading="lazy"
@@ -25,6 +27,7 @@ const BrandCard = ({ brand }: BrandCardProps) => {
         onError={(event) => {
           const image = event.currentTarget;
           if (image.src !== BRAND_PLACEHOLDER_IMAGE_URL) {
+            image.removeAttribute('srcset');
             image.src = BRAND_PLACEHOLDER_IMAGE_URL;
           }
         }}

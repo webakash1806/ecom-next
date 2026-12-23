@@ -35,6 +35,8 @@ const SubcategoryCarouselCard = ({
         <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-white">
           {category.imageUrl ? (
             <img
+              sizes="auto, 240px"
+              srcSet={category.imageSrcSet ?? undefined}
               src={categoryImage}
               alt={category.name}
               loading="lazy"
@@ -210,6 +212,8 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
                       className="block aspect-[675/300] overflow-hidden rounded-[20px] bg-white"
                     >
                       <img
+                        sizes="auto, 675px"
+                        srcSet={banner.imageSrcSet ?? undefined}
                         src={banner.imageUrl}
                         alt={`${category.name} banner ${index + 1}`}
                         loading="lazy"
@@ -238,6 +242,8 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
           ) : category.imageUrl ? (
             <div className="aspect-[675/300] overflow-hidden rounded-[20px] bg-white">
               <img
+                sizes="auto, 675px"
+                srcSet={category.imageSrcSet ?? undefined}
                 src={category.imageUrl}
                 alt={category.name}
                 loading="lazy"

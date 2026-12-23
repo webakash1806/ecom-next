@@ -1614,6 +1614,8 @@ const ProductDetail = () => {
                   <SwiperSlide key={`${image.id}-${index}`}>
                     <div className="flex h-full w-full items-center justify-center overflow-hidden">
                       <img
+                        sizes="100vw"
+                        srcSet={image.srcSet ?? undefined}
                         src={image.url}
                         alt={image.altText ?? `${product.name} ${index + 1}`}
                         className="h-full w-full object-contain"

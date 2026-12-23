@@ -21,13 +21,19 @@ type CategoryTreeItemProps = {
 
 const getCategoryRoute = (categoryId: number) => getCategoryProductsPath(categoryId);
 
-const CategoryThumb = ({ imageUrl, name }: { imageUrl: string | null; name: string }) => {
+const CategoryThumb = ({
+  category: { imageUrl, imageSrcSet, name },
+}: {
+  category: CatalogCategoryNode;
+}) => {
   const [hasImageError, setHasImageError] = useState(false);
   const showImage = Boolean(imageUrl && !hasImageError);
 
   if (showImage) {
     return (
       <img
+        sizes="24px"
+        srcSet={imageSrcSet ?? undefined}
         src={imageUrl as string}
         alt={name}
         loading="lazy"
@@ -84,7 +90,7 @@ const DesktopCategoryListItem = ({
           isActive ? 'bg-white' : 'hover:bg-white/80'
         }`}
       >
-        {showThumb ? <CategoryThumb imageUrl={category.imageUrl} name={category.name} /> : null}
+        {showThumb ? <CategoryThumb category={category} /> : null}
         <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-slate-700">
           {category.name} ({category.productCount})
         </span>
@@ -206,7 +212,7 @@ const CategoryTreeItem = ({
           onClick={onNavigate}
           className="flex min-w-0 flex-1 items-center gap-3"
         >
-          <CategoryThumb imageUrl={category.imageUrl} name={category.name} />
+          <CategoryThumb category={category} />
           <span className="truncate text-[17px] font-semibold text-slate-700">
             {category.name} ({category.productCount})
           </span>

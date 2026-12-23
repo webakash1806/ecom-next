@@ -60,6 +60,8 @@ const CategoryCard = ({ backgroundClassName, borderClassName, category }: Catego
         {category.imageUrl ? (
           <>
             <img
+              sizes="48px"
+              srcSet={category.imageSrcSet ?? undefined}
               src={category.imageUrl}
               alt=""
               aria-hidden
@@ -75,6 +77,8 @@ const CategoryCard = ({ backgroundClassName, borderClassName, category }: Catego
           >
             {category.imageUrl ? (
               <img
+                sizes="auto, 240px"
+                srcSet={category.imageSrcSet ?? undefined}
                 src={category.imageUrl}
                 alt={category.name}
                 loading="lazy"
@@ -148,7 +152,8 @@ const CategoryShowcaseSection = ({
 
   const showCategoryLoader =
     (categoryPageQuery.isLoading || categoryPageQuery.isFetching) && !categoryPageQuery.data;
-  const heroImage = heroBanner?.imageUrl ?? category?.imageUrl ?? null;
+  const heroSource = heroBanner ?? category;
+  const heroImage = heroSource?.imageUrl ?? null;
   const categoryRoute = category?.id
     ? getCategoryProductsPath(category.id)
     : getCategoryProductsPathBySlug(categorySlug);
@@ -184,6 +189,8 @@ const CategoryShowcaseSection = ({
               className="block aspect-[675/300] w-full min-w-0 self-start overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm"
             >
               <img
+                sizes="auto, 675px"
+                srcSet={heroSource?.imageSrcSet ?? undefined}
                 src={heroImage}
                 alt={heroImageAlt}
                 loading="lazy"

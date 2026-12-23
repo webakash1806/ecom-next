@@ -29,6 +29,7 @@ const mapRootNodesToFlatCategories = (categories: CatalogCategoryNode[]): Catalo
       description: category.description,
       parentId: null,
       imageUrl: category.imageUrl,
+      imageSrcSet: category.imageSrcSet,
       productCount: category.productCount,
     });
 
@@ -41,6 +42,7 @@ const mapRootNodesToFlatCategories = (categories: CatalogCategoryNode[]): Catalo
           description: child.description,
           parentId: category.id,
           imageUrl: child.imageUrl,
+          imageSrcSet: child.imageSrcSet,
           productCount: child.productCount,
         });
       });

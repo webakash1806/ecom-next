@@ -37,12 +37,18 @@ type CategoryTreeFilterItemProps = {
   selectedCategoryId?: number;
 };
 
-const CategoryThumb = ({ imageUrl, name }: { imageUrl: string | null; name: string }) => {
+const CategoryThumb = ({
+  category: { imageUrl, imageSrcSet, name },
+}: {
+  category: CatalogCategoryNode;
+}) => {
   const fallbackBrandLogo = getBrandLogoUrl(name);
 
   if (imageUrl || fallbackBrandLogo) {
     return (
       <img
+        sizes="20px"
+        srcSet={imageSrcSet ?? undefined}
         src={imageUrl || fallbackBrandLogo || undefined}
         alt={name}
         loading="lazy"
@@ -83,7 +89,7 @@ const CategoryTreeFilterItem = ({
             isSelected ? 'text-primary' : 'text-slate-700'
           }`}
         >
-          <CategoryThumb imageUrl={category.imageUrl} name={category.name} />
+          <CategoryThumb category={category} />
           <span className="truncate">
             {category.name} ({category.productCount})
           </span>

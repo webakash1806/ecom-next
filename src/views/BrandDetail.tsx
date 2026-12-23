@@ -121,6 +121,8 @@ const BrandDetail = () => {
         <div className="flex min-h-[220px] items-center justify-center rounded-3xl border border-white/70 bg-white/90 p-6 shadow-sm">
           {brandLogoUrl ? (
             <img
+              sizes="auto, 480px"
+              srcSet={brand?.imageSrcSet ?? undefined}
               src={brandLogoUrl}
               alt={brandTitle}
               loading="lazy"

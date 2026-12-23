@@ -17,6 +17,9 @@ export const categoryRefSchema = z.object({
   slug: z.string().trim().min(1),
 });
 
+/** Every copy with its width, up to full size, so the browser picks one for the screen. */
+export const imageSrcSetSchema = z.string().nullable().optional();
+
 export const categoryFlatSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().trim().min(1),
@@ -24,6 +27,7 @@ export const categoryFlatSchema = z.object({
   description: z.string().nullable(),
   parentId: z.number().int().positive().nullable(),
   imageUrl: z.string().nullable(),
+  imageSrcSet: imageSrcSetSchema,
   productCount: z.number().int().nonnegative(),
 });
 
@@ -32,6 +36,7 @@ export const categoryChildSchema = z.object({
   name: z.string().trim().min(1),
   slug: z.string().trim().min(1),
   imageUrl: z.string().nullable(),
+  imageSrcSet: imageSrcSetSchema,
   productCount: z.number().int().nonnegative(),
 });
 
@@ -41,6 +46,7 @@ export const categoryDetailSchema = z.object({
   slug: z.string().trim().min(1),
   description: z.string().nullable(),
   imageUrl: z.string().nullable(),
+  imageSrcSet: imageSrcSetSchema,
   parentId: z.number().int().positive().nullable(),
   productCount: z.number().int().nonnegative(),
   children: z.array(categoryChildSchema),
@@ -52,6 +58,7 @@ export interface CatalogCategoryNode {
   slug: string;
   description: string | null;
   imageUrl: string | null;
+  imageSrcSet?: string | null;
   productCount: number;
   children: CatalogCategoryNode[];
 }
@@ -63,13 +70,11 @@ export const categoryNodeSchema: z.ZodType<CatalogCategoryNode> = z.lazy(() =>
     slug: z.string().trim().min(1),
     description: z.string().nullable(),
     imageUrl: z.string().nullable(),
+    imageSrcSet: imageSrcSetSchema,
     productCount: z.number().int().nonnegative(),
     children: z.array(categoryNodeSchema),
   })
 );
-
-/** Every copy with its width, up to the original, so the browser picks one for the screen. */
-const imageSrcSetSchema = z.string().nullable().optional();
 
 export const productPrimaryImageSchema = z.object({
   url: z.string().trim().min(1),
@@ -207,6 +212,7 @@ export const catalogBrandSchema = z.object({
   slug: z.string().trim().min(1),
   description: z.string().nullable(),
   imageUrl: z.string().nullable(),
+  imageSrcSet: imageSrcSetSchema,
   isActive: z.boolean(),
   productCount: z.number().int().nonnegative(),
 });
@@ -219,6 +225,7 @@ export const catalogBrandsResponseSchema = z.object({
 export const categoryPageBannerSchema = z.object({
   id: z.number().int().positive(),
   imageUrl: z.string().trim().min(1),
+  imageSrcSet: imageSrcSetSchema,
   redirectType: z.enum(['brand', 'category', 'product']),
   redirectSlug: z.string().trim().min(1),
   sortOrder: z.number().int().nonnegative(),
