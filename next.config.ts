@@ -22,6 +22,16 @@ const permanentRedirects: Record<string, string> = {
   '/parcel-panel': '/track-order/',
   '/wishlist': '/profile/?tab=wishlist',
   '/latest-offer': '/on-sale/',
+  // Links in emails the old site already sent. The number in them is WordPress's
+  // own id, not the order number, and is not saved here, so they cannot open one order.
+  '/my-account/view-order/:id': '/profile/?tab=orders',
+  '/checkout/:step(order-received|order-pay)/:id': '/track-order/',
+  '/my-account/orders': '/profile/?tab=orders',
+  '/my-account/lost-password': '/forgot-password/',
+  '/my-account/:path*': '/profile/',
+  '/checkout': '/cart/',
+  '/contact-us': '/contact/',
+  '/terms-and-conditions': '/terms-of-service/',
   '/sitemap.xml': '/sitemap_index.xml',
   '/product_brand-sitemap.xml': '/brand-sitemap.xml',
   // Old numbered list pages: lists here load more on scroll

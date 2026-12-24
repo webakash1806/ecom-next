@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { Eye, Heart, ShoppingCart, Star, StarHalf } from 'lucide-react';
 
-import { isProductInStock } from '@/components/shop/shop-product.helpers';
+import { isProductInStock, PRICE_ON_REQUEST } from '@/components/shop/shop-product.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
 import { useProductCardActions } from '@/hooks/useProductCardActions';
 import { useToggleWishlistMutation, useWishlistProductState } from '@/hooks/useWishlist.hooks';
@@ -263,7 +263,15 @@ const ProductCard = ({
           ) : null}
         </div>
 
-        {inStock ? (
+        {inStock && price === PRICE_ON_REQUEST ? (
+          <Link
+            to="/contact"
+            onClick={(event) => event.stopPropagation()}
+            className="border-primary text-primary hover:bg-primary hover:text-primary-foreground mt-2.5 inline-flex h-8 w-full items-center justify-center rounded border px-3 text-xs font-semibold transition"
+          >
+            Contact us for price
+          </Link>
+        ) : inStock ? (
           <div className="mt-2.5 flex items-center gap-2">
             {isVariableProduct ? (
               <button

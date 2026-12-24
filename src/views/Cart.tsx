@@ -181,7 +181,8 @@ const getItemImageUrl = (item: CartItem): string => {
   return item.variation?.imageUrl ?? item.product.primaryImage?.url ?? FALLBACK_IMAGE;
 };
 
-const getItemUnitPrice = (item: CartItem): number | null => toPriceNumber(item.price);
+// The API sends 0.00 for a product whose price was removed; it can't be ordered.
+const getItemUnitPrice = (item: CartItem): number | null => toPriceNumber(item.price) || null;
 
 const getCartItemPriceBreakdown = (item: CartItem) => {
   const source = item.variation ?? item.product;
@@ -695,6 +696,9 @@ const Cart = () => {
   const hasSelectedCartItems = selectedCartItems.length > 0;
   const hasSelectedItemsOutOfStock = selectedCartItems.some(
     (item) => getCartItemStockLimit(item) === 0
+  );
+  const hasSelectedItemsWithoutPrice = selectedCartItems.some(
+    (item) => getItemUnitPrice(item) === null
   );
   /**
    * The address the quote is priced against. Unlike the old shipping-only payload this
@@ -1997,6 +2001,7 @@ const Cart = () => {
     (effectiveAddressMode === 'manual' ? true : Boolean(hasSavedAddresses && selectedAddressId)) &&
     hasSelectedCartItems &&
     !hasSelectedItemsOutOfStock &&
+    !hasSelectedItemsWithoutPrice &&
     !paymentMethodsAreLoading &&
     !paymentGatewaysErrorMessage &&
     hasAvailablePaymentMethod &&
@@ -2005,9 +2010,11 @@ const Cart = () => {
     Boolean(selectedShippingOption);
   const checkoutBlockerMessage = hasSelectedItemsOutOfStock
     ? 'One or more selected items are out of stock. Please remove them to proceed.'
-    : !canProceedToCheckout && effectiveAddressMode !== 'manual' && !hasSavedAddresses
-      ? 'Address is not added. Please add a delivery address to proceed.'
-      : null;
+    : hasSelectedItemsWithoutPrice
+      ? 'One or more selected items have no price at the moment. Please remove them to proceed.'
+      : !canProceedToCheckout && effectiveAddressMode !== 'manual' && !hasSavedAddresses
+        ? 'Address is not added. Please add a delivery address to proceed.'
+        : null;
   const paymentMethodSelectionDisabled =
     paymentMethodsAreLoading || Boolean(paymentGatewaysErrorMessage) || !hasAvailablePaymentMethod;
   const paymentMethodSection = (

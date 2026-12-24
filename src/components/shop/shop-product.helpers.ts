@@ -57,13 +57,15 @@ export const getProductNumericPrice = (product: CatalogProduct): number | null =
   return toPriceNumber(preferredPrice);
 };
 
+export const PRICE_ON_REQUEST = 'Price on request';
+
 export const formatPriceLabel = (
   value: string | null,
   currency: string = DEFAULT_CURRENCY
 ): string => {
   const numericValue = toPriceNumber(value);
   if (numericValue === null) {
-    return 'Price on request';
+    return PRICE_ON_REQUEST;
   }
 
   const resolvedCurrency = resolveDisplayCurrencyCode(currency);
@@ -105,7 +107,9 @@ export const getProductDisplayPrice = (
 
   const preferredPrice = product.salePrice ?? product.price ?? product.regularPrice;
 
-  return formatPriceLabel(preferredPrice, currency);
+  return toPriceNumber(preferredPrice)
+    ? formatPriceLabel(preferredPrice, currency)
+    : PRICE_ON_REQUEST;
 };
 
 export const getProductCutPrice = (

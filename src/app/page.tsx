@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getHomeBanners } from '@/app/_seo/site';
 import { WithHomeLayout } from '@/app/_shell/RouteFallback';
 import View from '@/views/Home';
 
@@ -8,10 +9,12 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-export default function Page() {
+export default async function Page() {
+  const banners = await getHomeBanners();
+
   return (
     <WithHomeLayout>
-      <View />
+      <View banners={banners} />
     </WithHomeLayout>
   );
 }

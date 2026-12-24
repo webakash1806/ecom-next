@@ -6,10 +6,11 @@ import CategoryBannerStrip from '@/components/home/CategoryBannerStrip';
 import DeferredHomeSection from '@/components/home/DeferredHomeSection';
 import HeroCarousel from '@/components/home/HeroCarousel';
 import HomeMarquee from '@/components/home/HomeMarquee';
+import PrintersSection from '@/components/home/PrintersSection';
 import { useBannersQuery } from '@/hooks/useCatalog.hooks';
 import { useGetMarqueeTextsQuery } from '@/store/api/settingsApi';
+import { HERO_BANNER_TYPE_SLUG, type HomeBanners } from '@/types/banner.types';
 
-const PrintersSection = lazy(() => import('@/components/home/PrintersSection'));
 const BrandsSection = lazy(() => import('@/components/home/BrandsSection'));
 const CategoriesSection = lazy(() => import('@/components/home/CategoriesSection'));
 const PrinterConsumablesSection = lazy(() => import('@/components/home/PrinterConsumablesSection'));
@@ -20,14 +21,17 @@ const DeferredDocumentScannersSection = lazy(
   () => import('@/components/home/DocumentScannersSection')
 );
 const BestSellingsSection = lazy(() => import('@/components/home/BestSellingsSection'));
-const HERO_BANNER_TYPE_SLUG = 'home-hero';
 const CATEGORY_BANNER_TYPE_SLUG = 'main-category';
 
-const Home = () => {
-  const heroBannersQuery = useBannersQuery(HERO_BANNER_TYPE_SLUG);
+interface HomeProps {
+  banners?: HomeBanners;
+}
+
+const Home = ({ banners: serverBanners }: HomeProps) => {
+  const heroBannersQuery = useBannersQuery(HERO_BANNER_TYPE_SLUG, !serverBanners?.hero);
   const categoryBannersQuery = useBannersQuery(CATEGORY_BANNER_TYPE_SLUG);
   const marqueeTextsQuery = useGetMarqueeTextsQuery();
-  const heroBanners = heroBannersQuery.data?.results ?? [];
+  const heroBanners = serverBanners?.hero ?? heroBannersQuery.data?.results ?? [];
   const isHeroBannersLoading =
     (heroBannersQuery.isLoading || heroBannersQuery.isFetching) && !heroBannersQuery.data;
   const isCategoryBannersLoading =
@@ -44,10 +48,7 @@ const Home = () => {
           <CategoryBannerStrip banners={categoryBanners} isLoading={isCategoryBannersLoading} />
         </div>
         <div className="mx-auto flex w-full flex-col gap-4 md:gap-5">
-          <DeferredHomeSection
-            component={PrintersSection}
-            placeholderHeightClassName="min-h-[32rem]"
-          />
+          <PrintersSection banner={serverBanners?.printers} />
           <DeferredHomeSection
             component={BrandsSection}
             placeholderHeightClassName="min-h-[16rem]"

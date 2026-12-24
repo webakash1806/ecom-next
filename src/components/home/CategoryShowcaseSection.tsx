@@ -19,6 +19,7 @@ import {
 } from '@/helpers/catalog.helpers';
 import { type CatalogCategoryChild, useCategoryPageQuery } from '@/hooks/useCatalog.hooks';
 import { cn } from '@/lib/utils';
+import type { PublicBanner } from '@/types/banner.types';
 
 import ProductCarousel, { type ProductCarouselItem } from './ProductCarousel';
 
@@ -28,7 +29,11 @@ type CategoryShowcaseSectionProps = {
   categoryEmptyMessage: string;
   categoryLoadErrorMessage: string;
   categorySlug: string;
+  /** Shown until this section's own data arrives. */
+  firstBanner?: PublicBanner | null;
   heroImageAlt: string;
+  /** On a phone its banner is the page's biggest picture, so load it first. */
+  isFirstOnPage?: boolean;
   navKey: string;
   nextCategoryAriaLabel: string;
   nextProductsAriaLabel: string;
@@ -113,7 +118,9 @@ const CategoryShowcaseSection = ({
   categoryEmptyMessage,
   categoryLoadErrorMessage,
   categorySlug,
+  firstBanner,
   heroImageAlt,
+  isFirstOnPage = false,
   navKey,
   nextCategoryAriaLabel,
   nextProductsAriaLabel,
@@ -129,7 +136,7 @@ const CategoryShowcaseSection = ({
   const productsCurrency = categoryPageQuery.data?.products.currency;
 
   const category = categoryPageQuery.data?.category;
-  const heroBanner = categoryPageQuery.data?.banners[0];
+  const heroBanner = categoryPageQuery.data ? categoryPageQuery.data.banners[0] : firstBanner;
   const categories = categoryPageQuery.data?.subcategories ?? [];
   const products: ProductCarouselItem[] = (categoryPageQuery.data?.products.results ?? []).map(
     (product) => ({
@@ -181,7 +188,7 @@ const CategoryShowcaseSection = ({
 
       <div>
         <div className="mb-5 grid gap-3 md:grid-cols-[1.24fr_1fr] md:items-start lg:grid-cols-[1.2fr_2fr]">
-          {showCategoryLoader || !heroImage ? (
+          {!heroImage ? (
             <div className="aspect-[675/300] w-full min-w-0 animate-pulse self-start rounded-lg bg-slate-200" />
           ) : (
             <PrefetchLink
@@ -189,11 +196,12 @@ const CategoryShowcaseSection = ({
               className="block aspect-[675/300] w-full min-w-0 self-start overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm"
             >
               <img
-                sizes="auto, 675px"
+                sizes={isFirstOnPage ? '(min-width: 768px) 675px, 100vw' : 'auto, 675px'}
                 srcSet={heroSource?.imageSrcSet ?? undefined}
                 src={heroImage}
                 alt={heroImageAlt}
-                loading="lazy"
+                loading={isFirstOnPage ? 'eager' : 'lazy'}
+                fetchPriority={isFirstOnPage ? 'high' : 'auto'}
                 className="h-full w-full object-cover"
               />
             </PrefetchLink>

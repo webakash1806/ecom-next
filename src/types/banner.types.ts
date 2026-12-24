@@ -2,6 +2,11 @@ import { z } from 'zod';
 
 import { imageSrcSetSchema } from './catalog.types';
 
+/** The big sliding banners at the top of the home page. */
+export const HERO_BANNER_TYPE_SLUG = 'home-hero';
+/** The category of the first section below them. */
+export const PRINTER_CATEGORY_SLUG = 'printers';
+
 export const bannerRedirectTypeSchema = z.enum(['brand', 'category', 'product']);
 
 export const publicBannerSchema = z.object({
@@ -21,4 +26,6 @@ export const publicBannersResponseSchema = z.object({
 
 export type BannerRedirectType = z.infer<typeof bannerRedirectTypeSchema>;
 export type PublicBanner = z.infer<typeof publicBannerSchema>;
+/** Banners sent with the home page itself. null means the server could not load them. */
+export type HomeBanners = { hero: PublicBanner[] | null; printers: PublicBanner | null };
 export type PublicBannerList = z.infer<typeof publicBannersResponseSchema>;

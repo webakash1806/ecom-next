@@ -1,4 +1,11 @@
 import type { AttributePageType } from '@/helpers/catalog.helpers';
+import {
+  HERO_BANNER_TYPE_SLUG,
+  type HomeBanners,
+  PRINTER_CATEGORY_SLUG,
+  publicBannerSchema,
+  publicBannersResponseSchema,
+} from '@/types/banner.types';
 
 import type { TrackingIds } from './trackingScript';
 
@@ -124,6 +131,36 @@ export const getShopSettings = async (): Promise<{
   } catch {
     return { logo: null, tracking: null };
   }
+};
+
+/** Read again each minute, and given up on quickly, because the page waits for it. */
+const quickGet = async (path: string): Promise<unknown> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2000),
+    });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The home page's biggest pictures: the top banners on a computer, the Printers banner on a
+ * phone. Sent with the page so they start loading at once. Anything missing here is loaded by
+ * the browser instead.
+ */
+export const getHomeBanners = async (): Promise<HomeBanners> => {
+  const [hero, printers] = await Promise.all([
+    quickGet(`/banners?type=${HERO_BANNER_TYPE_SLUG}`),
+    quickGet(`/categories/${PRINTER_CATEGORY_SLUG}/details?limit=1`),
+  ]);
+  const printersBanner = (printers as { banners?: unknown[] } | null)?.banners?.[0];
+  return {
+    hero: publicBannersResponseSchema.safeParse(hero).data?.results ?? null,
+    printers: publicBannerSchema.safeParse(printersBanner).data ?? null,
+  };
 };
 
 /** null when the brand list could not be loaded (not the same as "no brands"). */

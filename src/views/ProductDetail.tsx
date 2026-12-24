@@ -348,7 +348,11 @@ const ProductDetail = () => {
   })();
 
   const hasVariations = Boolean(product && product.variations.length > 0);
-  const activePriceSource: PriceSource | null = selectedVariation ?? product ?? null;
+  // An option without its own price sells at the product's price, so show that one.
+  const activePriceSource: PriceSource | null =
+    (selectedVariation?.price ?? selectedVariation?.regularPrice)
+      ? selectedVariation
+      : (product ?? null);
   const mrpPrice = activePriceSource?.regularPrice ?? null;
   const regularPrice = activePriceSource
     ? (activePriceSource.regularPrice ?? activePriceSource.price ?? null)
@@ -357,6 +361,7 @@ const ProductDetail = () => {
   const salePrice = activePriceSource?.onSale ? (activePriceSource.salePrice ?? null) : null;
   const isOnSaleLabelVisible = Boolean(activePriceSource?.onSale);
   const finalPriceForDiscount = isOnSaleLabelVisible ? salePrice : displayPrice;
+  const hasPrice = Number(finalPriceForDiscount ?? displayPrice) > 0;
   const discountPercent =
     regularPrice && finalPriceForDiscount
       ? getDiscountPercent(regularPrice, finalPriceForDiscount)
@@ -890,12 +895,14 @@ const ProductDetail = () => {
             </div>
 
             <div className="mt-5 space-y-3">
-              <div className="md:text-md flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <p className="min-w-[180px] md:max-lg:min-w-[130px] text-[#1f3551]">MRP:</p>
-                <p className="font-semibold text-[#1f3551] line-through">
-                  {formatPriceLabel(regularPrice ?? mrpPrice, product?.currency)}
-                </p>
-              </div>
+              {hasPrice ? (
+                <div className="md:text-md flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <p className="min-w-[180px] md:max-lg:min-w-[130px] text-[#1f3551]">MRP:</p>
+                  <p className="font-semibold text-[#1f3551] line-through">
+                    {formatPriceLabel(regularPrice ?? mrpPrice, product?.currency)}
+                  </p>
+                </div>
+              ) : null}
               <div className="md:text-md flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <p
                   className={
@@ -913,7 +920,7 @@ const ProductDetail = () => {
                       : 'text-base leading-none font-bold text-[#1f67a9] md:text-2xl'
                   }
                 >
-                  {formatPriceLabel(displayPrice, product?.currency)}
+                  {formatPriceLabel(hasPrice ? displayPrice : null, product?.currency)}
                 </p>
                 {!isOnSaleLabelVisible && discountPercent ? (
                   <p className="rounded bg-rose-600 px-2 py-1 text-[11px] leading-none font-bold text-white shadow-sm">
@@ -1000,9 +1007,9 @@ const ProductDetail = () => {
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <p className="text-sm font-bold text-[#1f67a9]">
                             {formatPriceLabel(
-                              variation.onSale
+                              (variation.onSale
                                 ? (variationSalePrice ?? variationPrice)
-                                : variationPrice,
+                                : variationPrice) ?? product.price,
                               product.currency
                             )}
                           </p>
@@ -1150,7 +1157,14 @@ const ProductDetail = () => {
             </div>
 
             <div className="mt-7 flex flex-wrap items-center gap-3 md:max-lg:gap-2">
-              {inStock ? (
+              {inStock && !hasPrice ? (
+                <Link
+                  to="/contact"
+                  className="inline-flex h-11 items-center justify-center rounded-md bg-[#1f67a9] px-5 text-sm font-semibold text-white transition hover:bg-[#1a5a95]"
+                >
+                  Contact us for price
+                </Link>
+              ) : inStock ? (
                 <>
                   <button
                     type="button"
