@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 
 import { Mail, User } from 'lucide-react';
 
 import PrefetchLink from '@/components/PrefetchLink';
 import StoreLogo from '@/components/StoreLogo';
+import { ShopContactContext } from '@/components/shop-contact';
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
@@ -70,6 +71,7 @@ const socialItems = [
 ];
 
 const Footer: React.FC = () => {
+  const contact = useContext(ShopContactContext);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterMessage, setNewsletterMessage] = useState<{
     tone: 'success' | 'error';
@@ -236,13 +238,15 @@ const Footer: React.FC = () => {
               <div className="border-t border-white/20 py-3">
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                   <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm text-white/95">
-                    <a
-                      href="mailto:support@printerpoint.co.in"
-                      className="inline-flex items-center gap-3 hover:text-white"
-                    >
-                      <Mail size={18} />
-                      <span>support@printerpoint.co.in</span>
-                    </a>
+                    {contact.email && (
+                      <a
+                        href={`mailto:${contact.email}`}
+                        className="inline-flex items-center gap-3 hover:text-white"
+                      >
+                        <Mail size={18} />
+                        <span>{contact.email}</span>
+                      </a>
+                    )}
                     <PrefetchLink
                       to="/contact"
                       className="inline-flex items-center gap-3 hover:text-white"

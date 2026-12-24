@@ -5,6 +5,8 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 
+import { checkSiteStatus } from '@/lib/maintenance-watch';
+
 import { STORAGE_KEYS } from './constants';
 import { env } from './env';
 
@@ -116,6 +118,9 @@ axiosInstance.interceptors.response.use(
     const config = error.config as AuthRefreshRequestConfig | undefined;
     const status = error.response?.status;
     const url = config?.url ?? '';
+
+    // Refused because the shop is under maintenance: do not wait for the next check.
+    if (status === 503) void checkSiteStatus();
 
     const shouldTryRefresh =
       status === 401 &&

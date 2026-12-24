@@ -88,17 +88,23 @@ const formatPaymentMethod = (method: string | null | undefined): string => {
   const lowercase = method.toLowerCase();
   if (lowercase === 'bacs') return 'Direct Bank Transfer';
   if (lowercase === 'cod') return 'Cash on Delivery';
+  if (lowercase === 'upi') return 'UPI';
+  if (lowercase === 'bank') return 'Bank transfer';
+  if (lowercase === 'other') return 'Payment';
   return formatStatus(method);
 };
+
+/** Payments our team entered: the money came in outside the website. */
+const MANUAL_GATEWAY_PREFIX = 'manual_';
 
 const ORDER_STATUS_FILTER_OPTIONS: Array<{ value: OrderStatus | 'all'; label: string }> = [
   { value: 'all', label: 'All statuses' },
   { value: 'pending', label: 'Pending' },
   { value: 'processing', label: 'Processing' },
   { value: 'on_hold', label: 'On Hold' },
+  { value: 'ready_to_dispatch', label: 'Ready To Dispatch' },
   { value: 'shipped', label: 'Shipped' },
   { value: 'delivered', label: 'Delivered' },
-  { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'refunded', label: 'Refunded' },
   { value: 'returned', label: 'Returned' },
@@ -107,9 +113,9 @@ const ORDER_STATUS_FILTER_OPTIONS: Array<{ value: OrderStatus | 'all'; label: st
 
 const isOrderCancellable = (status: string): boolean => ['processing', 'on_hold'].includes(status);
 
-/** Tracking only says something useful once the parcel has left. */
+/** From the moment it is booked, an order has a courier and a tracking number. */
 const isOrderTrackable = (status: string): boolean =>
-  ['shipped', 'delivered', 'completed'].includes(status);
+  ['ready_to_dispatch', 'shipped', 'delivered'].includes(status);
 
 const isOrderActionRequestable = (status: string): boolean =>
   ['processing', 'on_hold'].includes(status);
@@ -148,7 +154,7 @@ const formatAddress = (
 };
 
 const getStatusClasses = (status: string): string => {
-  if (status === 'completed' || status === 'delivered') {
+  if (status === 'delivered') {
     return 'border-[#b9e7c8] bg-[#eefbf2] text-[#166534]';
   }
   if (
@@ -159,7 +165,7 @@ const getStatusClasses = (status: string): string => {
   ) {
     return 'border-[#f2c2c6] bg-[#fff5f5] text-[#b42318]';
   }
-  if (status === 'processing' || status === 'shipped' || status === 'on_hold') {
+  if (['processing', 'on_hold', 'ready_to_dispatch', 'shipped'].includes(status)) {
     return 'border-[#d7e5f5] bg-[#f5f9ff] text-[#24548b]';
   }
   return 'border-[#e4e8f1] bg-[#f8fafc] text-[#5f6b7c]';
@@ -524,20 +530,23 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
   const createOrderActionRequestMutation = useCreateOrderActionRequestMutation();
 
   const selectedOrder = orderDetailQuery.data;
-  // Only an order that has gone out has a shipment (and maybe parcel photos).
-  const hasShipped = ['shipped', 'delivered', 'completed', 'returned'].includes(
+  // Only an order booked with a courier has a shipment (and maybe parcel photos).
+  const hasShipment = ['ready_to_dispatch', 'shipped', 'delivered', 'returned'].includes(
     selectedOrder?.status ?? ''
   );
-  const shipmentQuery = useMyOrderTrackingQuery(selectedOrderId ?? undefined, hasShipped);
+  const shipmentQuery = useMyOrderTrackingQuery(selectedOrderId ?? undefined, hasShipment);
   // An order on hold with an unsettled token owes money - show that row in red,
   // not the green reserved for a token that has actually been collected.
   const codTokenPaid =
     selectedOrder?.codTokenStatus === 'paid_online' ||
     selectedOrder?.codTokenStatus === 'paid_offline';
 
-  const isDbtOnHold =
-    selectedOrder?.status === 'on_hold' && selectedOrder?.paymentMethod === 'bacs';
-  const { data: bankDetail } = usePaymentBankDetailsQuery('domestic', !!isDbtOnHold);
+  // A change made a paid order dearer: the rest can be paid online or by bank transfer.
+  const remainingToPay = Number(selectedOrder?.remainingAmount ?? 0);
+  const showBankDetails =
+    remainingToPay > 0 ||
+    (selectedOrder?.status === 'on_hold' && selectedOrder?.paymentMethod === 'bacs');
+  const { data: bankDetail } = usePaymentBankDetailsQuery('domestic', showBankDetails);
 
   // Order slip download. The document is rendered server-side and returned as HTML, so
   // this is the same file the admin panel downloads rather than a lookalike rebuilt here.
@@ -893,8 +902,12 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                         {formatStatus(order.status)}
                       </span>
                       <div className="mt-3 flex flex-wrap justify-end gap-2">
-                        {order.status === 'pending' ? (
-                          <Button type="button" size="xs" onClick={() => goToPayNow(order.orderNumber)}>
+                        {order.status === 'pending' || Number(order.remainingAmount) > 0 ? (
+                          <Button
+                            type="button"
+                            size="xs"
+                            onClick={() => goToPayNow(order.orderNumber)}
+                          >
                             Pay Now
                           </Button>
                         ) : null}
@@ -1099,7 +1112,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                       void orderDetailQuery.refetch();
                       void transactionsQuery.refetch();
                       void detailActionRequestsQuery.refetch();
-                      if (hasShipped) void shipmentQuery.refetch();
+                      if (hasShipment) void shipmentQuery.refetch();
                     }
                   }}
                   disabled={
@@ -1139,7 +1152,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
               </div>
               {selectedOrder ? (
                 <div className="flex flex-wrap gap-2">
-                  {selectedOrder.status === 'pending' ? (
+                  {selectedOrder.status === 'pending' || remainingToPay > 0 ? (
                     <Button
                       type="button"
                       size="xs"
@@ -1173,7 +1186,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
               <NoticeBanner tone="error" message={orderDetailError} />
             ) : selectedOrder ? (
               <>
-                {hasShipped ? (
+                {hasShipment ? (
                   <section className="overflow-hidden rounded-[10px] border border-[#e6edf4] bg-white">
                     <h3 className="px-5 py-3 text-[0.95rem] font-semibold text-[#303642]">
                       Shipment
@@ -1214,10 +1227,33 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                     </div>
                   </div>
 
-                  {isDbtOnHold && bankDetail && (
+                  {remainingToPay > 0 ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#c9c9c9] py-4">
+                      <div>
+                        <p className="text-[0.95rem] font-semibold text-[#dc2626]">
+                          Remaining to pay: {formatCurrency(remainingToPay, selectedOrder.currency)}
+                        </p>
+                        <p className="mt-1 text-[0.82rem] text-[#5f6b7c]">
+                          Your order was changed and the total is now higher. We will process it
+                          once the remaining amount is paid.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="xs"
+                        onClick={() => goToPayNow(selectedOrder.orderNumber)}
+                      >
+                        Pay Now
+                      </Button>
+                    </div>
+                  ) : null}
+
+                  {showBankDetails && bankDetail && (
                     <div className="border-b border-[#c9c9c9] py-4">
                       <h4 className="text-[0.85rem] font-semibold text-[#1e0000]">
-                        Please make payment via RTGS or NEFT to the given bank details. After
+                        {remainingToPay > 0
+                          ? 'You can also pay the remaining amount via RTGS or NEFT to the given bank details. After'
+                          : 'Please make payment via RTGS or NEFT to the given bank details. After'}{' '}
                         depositing, please share the following details with us at{' '}
                         <a
                           href="mailto:etasigroup@gmail.com"
@@ -1232,10 +1268,12 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                         <li>Date of Transfer</li>
                         <li>RTGS/NEFT Reference No.</li>
                       </ul>
-                      <p className="mt-1 text-[0.8rem] text-[#b42318]">
-                        * Note - If payment is not done within 12 hours, the order will be
-                        cancelled.
-                      </p>
+                      {remainingToPay > 0 ? null : (
+                        <p className="mt-1 text-[0.8rem] text-[#b42318]">
+                          * Note - If payment is not done within 12 hours, the order will be
+                          cancelled.
+                        </p>
+                      )}
 
                       <div className="mt-4 flex flex-col gap-6 md:flex-row">
                         <div className="flex-1">
@@ -1481,6 +1519,32 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                               {formatCurrency(selectedOrder.total, selectedOrder.currency)}
                             </td>
                           </tr>
+                          {remainingToPay > 0
+                            ? [
+                                {
+                                  label: 'Already paid:',
+                                  amount: Number(selectedOrder.total) - remainingToPay,
+                                  color: 'text-[#10b981]',
+                                },
+                                {
+                                  label: 'Remaining to pay:',
+                                  amount: remainingToPay,
+                                  color: 'text-[#dc2626]',
+                                },
+                              ].map((row) => (
+                                <tr key={row.label} className={row.color}>
+                                  <th className="border-t border-[#c9c9c9] px-3 py-2 text-left text-[0.78rem] font-semibold uppercase">
+                                    {row.label}
+                                  </th>
+                                  <td
+                                    className="border-t border-[#c9c9c9] px-3 py-2 text-right text-[0.86rem] font-semibold"
+                                    colSpan={2}
+                                  >
+                                    {formatCurrency(row.amount, selectedOrder.currency)}
+                                  </td>
+                                </tr>
+                              ))
+                            : null}
                           {Number(selectedOrder.codTokenAmount) > 0 ? (
                             <>
                               {/* Unlike the cart, an order knows whether the token has
@@ -1556,36 +1620,55 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                     <p className="mt-2 text-[0.85rem] text-[#b42318]">{transactionsError}</p>
                   ) : transactionsQuery.data?.length ? (
                     <div className="mt-2 space-y-2">
-                      {transactionsQuery.data.map((transaction) => (
-                        <div
-                          key={transaction.id}
-                          className="rounded-[10px] border border-[#edf1f7] px-3 py-2"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <p className="text-[0.86rem] font-semibold text-[#303642]">
-                                {formatPaymentMethod(transaction.gateway)} |{' '}
-                                {formatStatus(transaction.status)}
-                              </p>
-                              <p className="mt-1 text-[0.8rem] text-[#7e8795]">
-                                {formatDate(transaction.createdAt)} | {transaction.currency}
+                      {transactionsQuery.data.map((transaction) => {
+                        const isManual = transaction.gateway.startsWith(MANUAL_GATEWAY_PREFIX);
+                        return (
+                          <div
+                            key={transaction.id}
+                            className="rounded-[10px] border border-[#edf1f7] px-3 py-2"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <p className="text-[0.86rem] font-semibold text-[#303642]">
+                                  {transaction.type === 'cod_token'
+                                    ? 'Cash on Delivery token'
+                                    : formatPaymentMethod(
+                                        isManual
+                                          ? transaction.gateway.slice(MANUAL_GATEWAY_PREFIX.length)
+                                          : transaction.gateway
+                                      )}{' '}
+                                  | {isManual ? 'Received' : formatStatus(transaction.status)}
+                                </p>
+                                <p className="mt-1 text-[0.8rem] text-[#7e8795]">
+                                  {formatDate(transaction.createdAt)} | {transaction.currency}
+                                </p>
+                              </div>
+                              <p className="text-[0.86rem] font-semibold text-[#2f343d]">
+                                {formatCurrency(transaction.amount, transaction.currency)}
                               </p>
                             </div>
-                            <p className="text-[0.86rem] font-semibold text-[#2f343d]">
-                              {formatCurrency(transaction.amount, transaction.currency)}
-                            </p>
+                            {isManual ? (
+                              transaction.gatewayOrderId ? (
+                                <p className="mt-2 text-[0.78rem] break-all text-[#5f6b7c]">
+                                  Reference: {transaction.gatewayOrderId}
+                                </p>
+                              ) : null
+                            ) : (
+                              <div className="mt-2 space-y-1 text-[0.78rem] text-[#5f6b7c]">
+                                <p>Transaction ID: {transaction.id}</p>
+                                <p>Gateway Order ID: {transaction.gatewayOrderId || '-'}</p>
+                                <p>Gateway Payment ID: {transaction.gatewayPaymentId || '-'}</p>
+                              </div>
+                            )}
                           </div>
-                          <div className="mt-2 space-y-1 text-[0.78rem] text-[#5f6b7c]">
-                            <p>Transaction ID: {transaction.id}</p>
-                            <p>Gateway Order ID: {transaction.gatewayOrderId || '-'}</p>
-                            <p>Gateway Payment ID: {transaction.gatewayPaymentId || '-'}</p>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     <p className="mt-2 text-[0.85rem] text-[#5f6b7c]">
-                      No payment transactions recorded for this order yet.
+                      {selectedOrder.paymentMethod === 'cod'
+                        ? 'No online payment on this order.'
+                        : 'No payment received for this order yet.'}
                     </p>
                   )}
                 </div>

@@ -35,7 +35,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { logo, tracking } = await getShopSettings();
+  const { logo, contact, tracking } = await getShopSettings();
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -45,7 +45,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </head>
       ) : null}
       <body>
-        <ClientShell logo={logo}>{children}</ClientShell>
+        <ClientShell logo={logo} contact={contact}>
+          {children}
+        </ClientShell>
       </body>
     </html>
   );

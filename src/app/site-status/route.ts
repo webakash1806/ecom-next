@@ -1,0 +1,23 @@
+import { revalidatePath } from 'next/cache';
+
+import { getSiteStatus } from '@/lib/site-status';
+
+export const dynamic = 'force-dynamic';
+
+// ponytail: remembered per server process; with several shop processes, each clears its own copy
+// when one of its visitors asks.
+let lastSeen: boolean | undefined;
+
+/**
+ * Asked by open tabs every few seconds, and by the backend right after a switch. The first to
+ * bring a new status also clears everything the shop has saved, so nothing old is left.
+ * `maintenance` is null when the status could not be read: tabs then stay as they are.
+ */
+export const GET = async () => {
+  const maintenance = (await getSiteStatus())?.maintenance ?? null;
+  if (maintenance !== null && maintenance !== lastSeen) {
+    lastSeen = maintenance;
+    revalidatePath('/', 'layout');
+  }
+  return Response.json({ maintenance }, { headers: { 'Cache-Control': 'no-store' } });
+};

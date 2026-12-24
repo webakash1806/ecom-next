@@ -158,6 +158,8 @@ export const orderDetailSchema = z.object({
   codChargeAmount: z.string().nullable().optional(),
   codTokenAmount: z.string().nullable(),
   codTokenStatus: z.string().trim().min(1),
+  // Left to pay after an approved change made a paid order dearer.
+  remainingAmount: z.string().optional(),
   paymentMethod: z.string().nullable(),
   paymentMethodTitle: z.string().nullable(),
   customerNote: z.string().nullable(),
@@ -175,9 +177,9 @@ export const orderStatusSchema = z.enum([
   'pending',
   'processing',
   'on_hold',
+  'ready_to_dispatch',
   'shipped',
   'delivered',
-  'completed',
   'cancelled',
   'refunded',
   'failed',
@@ -196,6 +198,8 @@ export const orderSummarySchema = z.object({
   total: z.string().trim().min(1),
   codTokenAmount: z.string().nullable(),
   codTokenStatus: z.string().trim().min(1),
+  // Left to pay after an approved change made a paid order dearer.
+  remainingAmount: z.string().optional(),
   paymentMethod: z.string().nullable(),
   paymentMethodTitle: z.string().nullable(),
   itemCount: z.number().int().nonnegative(),

@@ -1,3 +1,4 @@
+import type { ShopContact } from '@/components/shop-contact';
 import type { AttributePageType } from '@/helpers/catalog.helpers';
 import {
   HERO_BANNER_TYPE_SLUG,
@@ -108,28 +109,42 @@ export const getAttributePage = (type: AttributePageType, slug: string) =>
 export const getAttributePages = async (type: AttributePageType): Promise<ApiAttributePage[] | null> =>
   (await apiGet<{ results: ApiAttributePage[] }>(`/products/attribute-pages/${type}`))?.results ?? null;
 
+/** Shown when the admin's settings can't be read. */
+const FALLBACK_CONTACT: ShopContact = {
+  email: 'support@printerpoint.co.in',
+  whatsapp: '+917009902737',
+  phone: '+917009902737',
+};
+
 /**
  * What every page needs from the admin's settings: the logo from Company Details (null means the
- * built-in one) and the tag IDs from Events & Tracking (null means off). Every page waits for
+ * built-in one), the header's email and numbers, and the tag IDs from Events & Tracking (null means off). Every page waits for
  * this, so it gives up quickly, and it is re-read each minute so a change shows soon.
  */
 export const getShopSettings = async (): Promise<{
   logo: string | null;
+  contact: ShopContact;
   tracking: TrackingIds | null;
 }> => {
+  const unread = { logo: null, contact: FALLBACK_CONTACT, tracking: null };
   try {
     const res = await fetch(`${API_BASE_URL}/settings`, {
       next: { revalidate: 60 },
       signal: AbortSignal.timeout(2000),
     });
-    if (!res.ok) return { logo: null, tracking: null };
+    if (!res.ok) return unread;
     const settings = (await res.json()) as {
       company?: { logo?: string };
+      contact?: ShopContact;
       tracking?: TrackingIds | null;
     };
-    return { logo: settings.company?.logo || null, tracking: settings.tracking ?? null };
+    return {
+      logo: settings.company?.logo || null,
+      contact: settings.contact ?? FALLBACK_CONTACT,
+      tracking: settings.tracking ?? null,
+    };
   } catch {
-    return { logo: null, tracking: null };
+    return unread;
   }
 };
 

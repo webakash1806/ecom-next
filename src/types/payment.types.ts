@@ -70,8 +70,11 @@ export const verifyPaymentResponseSchema = z.object({
 });
 
 export const paymentTransactionSchema = z.object({
-  id: z.number().int().positive(),
-  gateway: paymentGatewaySchema,
+  // 0 when the payment is only marked on the order itself.
+  id: z.number().int().nonnegative(),
+  // Also `manual_upi`, `manual_bacs`...: money our team received outside the website.
+  gateway: z.string().trim().min(1),
+  type: z.string().optional(),
   gatewayOrderId: z.string().nullable(),
   gatewayPaymentId: z.string().nullable(),
   status: z.string().trim().min(1),

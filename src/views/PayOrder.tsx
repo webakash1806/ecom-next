@@ -1,7 +1,8 @@
 'use client';
 
 // "Pay now" from a Payment Pending email: pay for an order that is already placed.
-// Only the buyer's own pending orders are offered; anything else (paid, cancelled, not
+// Also the rest of a paid order that a change made dearer; it waits on hold.
+// Only the buyer's own unpaid orders are offered; anything else (paid, cancelled, not
 // theirs) shows a plain message instead of a pay button.
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -33,6 +34,7 @@ const PayOrder = () => {
   const user = useAppSelector(selectUser);
 
   const ordersQuery = useMyOrdersQuery({ status: 'pending', page: 1, limit: 100 }, Boolean(user));
+  const onHoldQuery = useMyOrdersQuery({ status: 'on_hold', page: 1, limit: 100 }, Boolean(user));
   const gatewaysQuery = usePaymentGatewaysQuery(Boolean(user));
   const initiatePaymentMutation = useInitiatePaymentMutation();
 
@@ -43,9 +45,14 @@ const PayOrder = () => {
     usePaymentLauncher(setMessage);
 
   const order = useMemo(
-    () => ordersQuery.data?.results.find((o) => bareOrderNumber(o.orderNumber) === orderNumber),
-    [ordersQuery.data, orderNumber]
+    () =>
+      [
+        ...(ordersQuery.data?.results ?? []),
+        ...(onHoldQuery.data?.results ?? []).filter((o) => Number(o.remainingAmount) > 0),
+      ].find((o) => bareOrderNumber(o.orderNumber) === orderNumber),
+    [ordersQuery.data, onHoldQuery.data, orderNumber]
   );
+  const isRemaining = Number(order?.remainingAmount) > 0;
 
   const gateways = useMemo(
     () =>
@@ -61,7 +68,13 @@ const PayOrder = () => {
   const isCodToken = Boolean(
     order && order.paymentMethod === 'cod' && order.codTokenStatus === 'pending' && order.codTokenAmount
   );
-  const amount = order ? (isCodToken ? order.codTokenAmount! : order.total) : '0';
+  const amount = !order
+    ? '0'
+    : isRemaining
+      ? order.remainingAmount!
+      : isCodToken
+        ? order.codTokenAmount!
+        : order.total;
 
   const [chosen, setChosen] = useState<PaymentGateway | null>(null);
   // Default to what the buyer picked at checkout, when that gateway is still on.
@@ -138,7 +151,7 @@ const PayOrder = () => {
     );
   }
 
-  if (ordersQuery.isLoading || gatewaysQuery.isLoading) {
+  if (ordersQuery.isLoading || onHoldQuery.isLoading || gatewaysQuery.isLoading) {
     return card(
       <div className="flex items-center justify-center py-8 text-sm text-[#657084]">
         <Loader2 size={18} className="mr-2 animate-spin" />
@@ -170,7 +183,7 @@ const PayOrder = () => {
       </p>
 
       <div className="mt-5 flex items-baseline justify-between rounded-[10px] bg-[#f5f9ff] px-4 py-3">
-        <span className="text-sm font-medium text-[#315173]">{isCodToken ? 'Token amount' : 'Amount to pay'}</span>
+        <span className="text-sm font-medium text-[#315173]">{isRemaining ? 'Remaining amount' : isCodToken ? 'Token amount' : 'Amount to pay'}</span>
         <span className="text-xl font-bold text-[#223654]">{formatAmount(amount, order.currency)}</span>
       </div>
 
@@ -212,6 +225,11 @@ const PayOrder = () => {
       >
         {busy ? 'Starting payment...' : `Pay ${formatAmount(amount, order.currency)}`}
       </Button>
+      {isRemaining ? (
+        <Button asChild variant="outline" className="mt-2 w-full">
+          <Link to={`/profile?tab=orders&orderId=${order.id}`}>Pay by bank transfer instead</Link>
+        </Button>
+      ) : null}
     </>
   );
 };

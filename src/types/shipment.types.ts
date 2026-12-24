@@ -13,7 +13,12 @@ export const parcelFileSchema = z.object({
 });
 export type ParcelFile = z.infer<typeof parcelFileSchema>;
 
-export const shipmentTrackingSchema = z.object({
+const parcelSchema = z.object({
+  /** What is in this parcel; empty when it holds the whole order. */
+  items: z
+    .array(z.object({ name: z.string(), quantity: z.number() }))
+    .optional()
+    .default([]),
   parcelFiles: z.array(parcelFileSchema).optional().default([]),
   carrier: z.string().trim().min(1),
   courierName: z.string().nullable().optional(),
@@ -22,6 +27,11 @@ export const shipmentTrackingSchema = z.object({
   status: z.string().trim().min(1),
   estimatedDelivery: z.string().nullable(),
   checkpoints: z.array(shipmentCheckpointSchema),
+});
+
+/** The newest parcel, and every parcel of the order (newest first; missing from an older server). */
+export const shipmentTrackingSchema = parcelSchema.extend({
+  parcels: z.array(parcelSchema).optional(),
 });
 
 /**
@@ -39,9 +49,12 @@ export const publicTrackingSchema = z.object({
   estimatedDelivery: z.string().nullable(),
   trackingUrl: z.string().nullable(),
   checkpoints: z.array(shipmentCheckpointSchema),
+  /** Every parcel, newest first; missing from an older server. */
+  parcels: z.array(parcelSchema.omit({ items: true, parcelFiles: true })).optional(),
 });
 
 export type PublicTracking = z.infer<typeof publicTrackingSchema>;
 
 export type ShipmentCheckpoint = z.infer<typeof shipmentCheckpointSchema>;
+export type ShipmentParcel = z.infer<typeof parcelSchema>;
 export type ShipmentTracking = z.infer<typeof shipmentTrackingSchema>;

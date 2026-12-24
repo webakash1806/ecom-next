@@ -34,20 +34,21 @@ const formatStatus = (status: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-// Orders that have left the warehouse have a shipment to track.
-const SHIPPED = ['shipped', 'delivered', 'completed', 'returned'];
+// Orders booked with a courier have a shipment to track.
+const BOOKED = ['ready_to_dispatch', 'shipped', 'delivered', 'returned'];
 const CLOSED = ['cancelled', 'failed', 'refunded'];
 
-const STEPS = ['Placed', 'Processing', 'Shipped', 'Delivered'] as const;
+const STEPS = ['Placed', 'Processing', 'Ready to dispatch', 'Shipped', 'Delivered'] as const;
 const stepIndex = (status: string) => {
-  if (status === 'delivered' || status === 'completed') return 3;
-  if (status === 'shipped' || status === 'returned') return 2;
+  if (status === 'delivered') return 4;
+  if (status === 'shipped' || status === 'returned') return 3;
+  if (status === 'ready_to_dispatch') return 2;
   if (status === 'processing' || status === 'on_hold') return 1;
   return 0;
 };
 
 const statusTone = (status: string) => {
-  if (status === 'delivered' || status === 'completed') return 'text-[#15803d]';
+  if (status === 'delivered') return 'text-[#15803d]';
   if (CLOSED.includes(status) || status === 'returned') return 'text-[#b42318]';
   return 'text-[#24548b]';
 };
@@ -78,7 +79,7 @@ const TrackOrderPanel: React.FC<TrackOrderPanelProps> = ({
   }, [orders]);
 
   const order = orders.find((o) => o.id === selectedOrderId) ?? null;
-  const hasShipment = Boolean(order && SHIPPED.includes(order.status));
+  const hasShipment = Boolean(order && BOOKED.includes(order.status));
   const trackingQuery = useMyOrderTrackingQuery(order?.id, hasShipment);
 
   const refresh = () => {
@@ -168,7 +169,7 @@ const TrackOrderPanel: React.FC<TrackOrderPanelProps> = ({
                       to track.
                     </p>
                   ) : (
-                    <ol className="mt-6 grid grid-cols-4" aria-label="Order progress">
+                    <ol className="mt-6 grid grid-cols-5" aria-label="Order progress">
                       {STEPS.map((label, i) => {
                         const done = i <= current;
                         return (
@@ -220,7 +221,7 @@ const TrackOrderPanel: React.FC<TrackOrderPanelProps> = ({
                   <p className="border-t border-[#edf1f7] bg-[#f8fafc] px-5 py-4 text-[0.9rem] text-[#5f6b7c]">
                     {order.status === 'pending'
                       ? 'We are waiting for payment on this order. Tracking starts once it ships.'
-                      : 'Your order is being prepared. The courier and tracking number appear here as soon as it ships.'}
+                      : 'Your order is being prepared. The courier and tracking number appear here as soon as it is booked.'}
                   </p>
                 ) : (
                   <ShipmentDetails query={trackingQuery} />

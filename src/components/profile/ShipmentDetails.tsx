@@ -5,6 +5,7 @@ import { Check, Copy, ExternalLink, Loader2 } from 'lucide-react';
 import { getApiErrorStatus, handleApiError } from '@/helpers/error.helpers';
 import type { useMyOrderTrackingQuery } from '@/hooks/useOrders.hooks';
 import { cn } from '@/lib/utils';
+import type { ShipmentParcel } from '@/types/shipment.types';
 
 import ParcelPhotos from './ParcelPhotos';
 import { NoticeBanner } from './ProfileFormControls';
@@ -27,15 +28,9 @@ const formatStatus = (status: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-interface ShipmentDetailsProps {
-  query: Pick<ReturnType<typeof useMyOrderTrackingQuery>, 'currentData' | 'error' | 'isFetching'>;
-}
-
-/** Courier, tracking number, parcel photos and updates for an order that has shipped. */
-const ShipmentDetails = ({ query }: ShipmentDetailsProps) => {
+/** One parcel. `number` is only given when the order went out in several. */
+const Parcel = ({ parcel: tracking, number }: { parcel: ShipmentParcel; number?: number }) => {
   const [copied, setCopied] = React.useState(false);
-  // currentData, not data: data still holds the previous order's parcel while switching.
-  const tracking = query.currentData;
 
   const copyAwb = async (awb: string) => {
     try {
@@ -47,30 +42,6 @@ const ShipmentDetails = ({ query }: ShipmentDetailsProps) => {
     }
   };
 
-  if (!tracking && query.isFetching) {
-    return (
-      <div className="flex items-center justify-center border-t border-[#edf1f7] px-5 py-10 text-[0.9rem] text-[#657084]">
-        <Loader2 size={18} className="mr-2 animate-spin" />
-        Loading shipment details
-      </div>
-    );
-  }
-
-  if (query.error) {
-    // 404 is an order with no shipment on record (older orders), not a failure.
-    return getApiErrorStatus(query.error) === 404 ? (
-      <p className="border-t border-[#edf1f7] bg-[#f8fafc] px-5 py-4 text-[0.9rem] text-[#5f6b7c]">
-        Tracking details are not available for this order.
-      </p>
-    ) : (
-      <div className="border-t border-[#edf1f7] p-5">
-        <NoticeBanner tone="error" message={handleApiError(query.error).message} />
-      </div>
-    );
-  }
-
-  if (!tracking) return null;
-
   // Newest first, so the latest update is what the customer reads.
   const checkpoints = [...tracking.checkpoints].sort(
     (a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)
@@ -78,11 +49,30 @@ const ShipmentDetails = ({ query }: ShipmentDetailsProps) => {
 
   return (
     <>
+      {number || tracking.items.length ? (
+        <div className="border-t border-[#edf1f7] px-5 py-4">
+          <h3 className="text-[0.95rem] font-semibold text-[#1f2a3a]">
+            {number ? `Parcel ${number}` : 'In this parcel'}
+          </h3>
+          {tracking.items.length ? (
+            <ul className="mt-1.5 space-y-1 text-[0.9rem] text-[#3b4554]">
+              {tracking.items.map((item, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="shrink-0 text-[#657084] tabular-nums">{item.quantity} ×</span>
+                  <span className="min-w-0 break-words">{item.name}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
       <dl className="grid gap-x-6 gap-y-4 border-t border-[#edf1f7] bg-[#f8fafc] px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <dt className="text-[0.8rem] text-[#7e8795]">Shipment status</dt>
           <dd className="mt-0.5 text-[0.95rem] font-semibold text-[#1f2a3a]">
-            {formatStatus(tracking.status)}
+            {/* Booked, and waiting for the courier to collect it. */}
+            {tracking.status === 'pending' ? 'Ready to dispatch' : formatStatus(tracking.status)}
           </dd>
         </div>
         <div>
@@ -182,6 +172,50 @@ const ShipmentDetails = ({ query }: ShipmentDetailsProps) => {
       </div>
     </>
   );
+};
+
+interface ShipmentDetailsProps {
+  query: Pick<ReturnType<typeof useMyOrderTrackingQuery>, 'currentData' | 'error' | 'isFetching'>;
+}
+
+/** Courier, tracking number, parcel photos and updates for an order booked with a courier. */
+const ShipmentDetails = ({ query }: ShipmentDetailsProps) => {
+  // currentData, not data: data still holds the previous order's parcel while switching.
+  const tracking = query.currentData;
+
+  if (!tracking && query.isFetching) {
+    return (
+      <div className="flex items-center justify-center border-t border-[#edf1f7] px-5 py-10 text-[0.9rem] text-[#657084]">
+        <Loader2 size={18} className="mr-2 animate-spin" />
+        Loading shipment details
+      </div>
+    );
+  }
+
+  if (query.error) {
+    // 404 is an order with no shipment on record (older orders), not a failure.
+    return getApiErrorStatus(query.error) === 404 ? (
+      <p className="border-t border-[#edf1f7] bg-[#f8fafc] px-5 py-4 text-[0.9rem] text-[#5f6b7c]">
+        Tracking details are not available for this order.
+      </p>
+    ) : (
+      <div className="border-t border-[#edf1f7] p-5">
+        <NoticeBanner tone="error" message={handleApiError(query.error).message} />
+      </div>
+    );
+  }
+
+  if (!tracking) return null;
+
+  // The first parcel first, so "Parcel 1" stays the same one when the next is sent.
+  const parcels = [...(tracking.parcels ?? [tracking])].reverse();
+  return parcels.map((parcel, i) => (
+    <Parcel
+      key={`${parcel.awb}-${i}`}
+      parcel={parcel}
+      number={parcels.length > 1 ? i + 1 : undefined}
+    />
+  ));
 };
 
 export default ShipmentDetails;

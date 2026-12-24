@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { FaWhatsapp } from 'react-icons/fa6';
 import { FlagImage } from 'react-international-phone';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -8,7 +9,6 @@ import {
   Heart,
   Mail,
   Menu,
-  MessageCircle,
   Phone,
   Search,
   ShoppingCart,
@@ -19,6 +19,7 @@ import {
 
 import PrefetchLink from '@/components/PrefetchLink';
 import StoreLogo from '@/components/StoreLogo';
+import { ShopContactContext, showNumber } from '@/components/shop-contact';
 import { getProductDisplayPrice, getProductImageUrl } from '@/components/shop/shop-product.helpers';
 import { SHOP_DEFAULT_SORT, SHOP_PAGE_SIZE } from '@/components/shop/shop.constants';
 import { Input } from '@/components/ui/input';
@@ -45,7 +46,6 @@ import { dealOfTheDayApi } from '@/store/api/dealOfTheDayApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { setCurrency } from '@/store/slices/currencySlice';
-
 
 const CategoryTreeDropdown = lazy(() => import('@/components/header/CategoryTreeDropdown'));
 
@@ -114,6 +114,7 @@ const Header: React.FC = () => {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const contact = useContext(ShopContactContext);
   const user = useAppSelector(selectUser);
   const cartQuery = useCartQuery(Boolean(user));
   const wishlistQuery = useWishlistQuery({ page: 1, limit: 1 }, Boolean(user));
@@ -602,27 +603,36 @@ const Header: React.FC = () => {
       <div className="overflow-hidden bg-[#04528e] py-0.5 text-xs text-white">
         <div className="mx-auto flex h-8 w-full max-w-[1400px] items-center justify-between gap-3 px-3 lg:px-8">
           <div className="hidden items-center gap-5 lg:flex">
-            <a
-              href="mailto:support@printerpoint.co.in"
-              className="flex items-center gap-2 text-white/95 transition-colors hover:text-white"
-            >
-              <Mail size={14} />
-              <span className="font-medium">support@printerpoint.co.in</span>
-            </a>
-            <a
-              href="tel:+917009902737"
-              className="flex items-center gap-2 transition-colors hover:text-white"
-            >
-              <MessageCircle size={14} aria-hidden="true" />
-              <span className="font-semibold">+91 7009902737</span>
-            </a>
-            <a
-              href="tel:+917009902737"
-              className="flex items-center gap-2 transition-colors hover:text-white"
-            >
-              <Phone size={14} />
-              <span className="font-semibold">+91 7009902737</span>
-            </a>
+            {contact.email && (
+              <a
+                href={`mailto:${contact.email}`}
+                className="flex items-center gap-2 text-white/95 transition-colors hover:text-white"
+              >
+                <Mail size={14} />
+                <span className="font-medium">{contact.email}</span>
+              </a>
+            )}
+            {contact.whatsapp && (
+              <a
+                href={`https://wa.me/${contact.whatsapp.replace(/\D/g, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`WhatsApp ${showNumber(contact.whatsapp)}`}
+                className="flex items-center gap-2 transition-colors hover:text-white"
+              >
+                <FaWhatsapp size={16} className="text-[#25D366]" aria-hidden="true" />
+                <span className="font-semibold">{showNumber(contact.whatsapp)}</span>
+              </a>
+            )}
+            {contact.phone && (
+              <a
+                href={`tel:${contact.phone}`}
+                className="flex items-center gap-2 transition-colors hover:text-white"
+              >
+                <Phone size={14} />
+                <span className="font-semibold">{showNumber(contact.phone)}</span>
+              </a>
+            )}
           </div>
           <div
             className="notranslate flex w-full min-w-0 items-center gap-2 lg:w-auto lg:justify-end lg:gap-3"

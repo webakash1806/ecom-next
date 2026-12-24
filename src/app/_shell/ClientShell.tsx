@@ -8,12 +8,14 @@ import { useLocation, useNavigate, usePathname } from 'react-router-dom';
 import { Toaster } from 'sonner';
 
 import { StoreLogoContext } from '@/components/StoreLogo';
+import { type ShopContact, ShopContactContext } from '@/components/shop-contact';
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/config/constants';
 import { buildAuthSearch, getAuthenticatedUser } from '@/helpers/auth.helpers';
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { getApiErrorStatus, getAuthVerificationRequirement } from '@/helpers/error.helpers';
 import { useCurrentUserQuery } from '@/hooks/useAuth.hooks';
 import { applyGoogleTranslateDomPatch } from '@/lib/googleTranslateDomPatch';
+import { checkSiteStatus } from '@/lib/maintenance-watch';
 import { trackClick, trackSearch } from '@/lib/tracking';
 import { AppProviders } from '@/providers/AppProviders';
 import { prefetchLikelyRoutes } from '@/routing/route-modules';
@@ -65,6 +67,29 @@ const TrackingEvents = () => {
     const timer = window.setTimeout(() => trackSearch(searchWords), 1500);
     return () => window.clearTimeout(timer);
   }, [searchWords]);
+
+  return null;
+};
+
+/** Moves an open tab to the maintenance page soon after the shop is closed in the admin. */
+const MaintenanceWatch = () => {
+  useEffect(() => {
+    const check = () => {
+      if (!document.hidden) void checkSiteStatus();
+    };
+    // A page brought back by the Back button is an old copy.
+    const checkRestored = (event: PageTransitionEvent) => {
+      if (event.persisted) check();
+    };
+    const timer = window.setInterval(check, 15_000);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', checkRestored);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', checkRestored);
+    };
+  }, []);
 
   return null;
 };
@@ -178,16 +203,27 @@ const ThemeAndPrefetch = () => {
   return null;
 };
 
-export const ClientShell = ({ children, logo }: { children: ReactNode; logo: string | null }) => (
+export const ClientShell = ({
+  children,
+  contact,
+  logo,
+}: {
+  children: ReactNode;
+  contact: ShopContact;
+  logo: string | null;
+}) => (
   <AppProviders>
     <ThemeAndPrefetch />
+    <MaintenanceWatch />
     {/* These read search params, which needs their own Suspense boundary in Next. */}
     <Suspense fallback={null}>
       <ScrollToTop />
       <TrackingEvents />
     </Suspense>
     <StoreLogoContext.Provider value={logo}>
-      <AuthRequiredRouteWrapper>{children}</AuthRequiredRouteWrapper>
+      <ShopContactContext.Provider value={contact}>
+        <AuthRequiredRouteWrapper>{children}</AuthRequiredRouteWrapper>
+      </ShopContactContext.Provider>
     </StoreLogoContext.Provider>
     <Toaster position="top-center" richColors />
   </AppProviders>

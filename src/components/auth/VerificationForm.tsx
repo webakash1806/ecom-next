@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { CheckCircle2, Mail, Phone } from 'lucide-react';
 
+import { CodeHelp } from '@/components/shop-contact';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
@@ -441,9 +442,7 @@ export const VerificationForm = ({ user, initialMessage = null }: VerificationFo
                       {verifyChangeEmailMutation.isPending ? 'Verifying...' : 'Verify Email'}
                     </Button>
                   </div>
-                  <p className="text-muted-foreground text-xs font-medium">
-                    Not recieving code? Contact : +91 7009902737
-                  </p>
+                  <CodeHelp />
                 </div>
               ) : null}
             </div>
@@ -487,9 +486,7 @@ export const VerificationForm = ({ user, initialMessage = null }: VerificationFo
                       {verifyChangePhoneMutation.isPending ? 'Verifying...' : 'Verify Phone'}
                     </Button>
                   </div>
-                  <p className="text-muted-foreground text-xs font-medium">
-                    Not recieving code? Contact : +91 7009902737
-                  </p>
+                  <CodeHelp />
                 </div>
               ) : null}
             </div>
@@ -533,9 +530,7 @@ export const VerificationForm = ({ user, initialMessage = null }: VerificationFo
                 {verifyEmailMutation.isPending ? '...' : 'Verify'}
               </Button>
             </div>
-            <p className="text-muted-foreground text-xs font-medium">
-              Not recieving code? Contact : +91 7009902737
-            </p>
+            <CodeHelp />
             <button
               type="button"
               onClick={handleResendEmailOtp}
@@ -582,9 +577,7 @@ export const VerificationForm = ({ user, initialMessage = null }: VerificationFo
                 {verifyPhoneMutation.isPending ? '...' : 'Verify'}
               </Button>
             </div>
-            <p className="text-muted-foreground text-xs font-medium">
-              Not recieving code? Contact : +91 7009902737
-            </p>
+            <CodeHelp />
             <button
               type="button"
               onClick={handleResendPhoneOtp}

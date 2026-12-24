@@ -2,6 +2,7 @@ import React from 'react';
 
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
+import { CodeHelp } from '@/components/shop-contact';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
@@ -165,9 +166,7 @@ const ProfileInfoPanel: React.FC<ProfileInfoPanelProps> = ({
                         {isVerifyingPhoneChangeOtp ? 'Verifying...' : 'Verify'}
                       </Button>
                     </div>
-                    <p className="text-muted-foreground text-xs font-medium">
-                      Not recieving code? Contact : +91 7009902737
-                    </p>
+                    <CodeHelp />
                   </div>
                 ) : null}
               </div>
@@ -223,9 +222,7 @@ const ProfileInfoPanel: React.FC<ProfileInfoPanelProps> = ({
                         {isVerifyingEmailChangeOtp ? 'Verifying...' : 'Verify'}
                       </Button>
                     </div>
-                    <p className="text-muted-foreground text-xs font-medium">
-                      Not recieving code? Contact : +91 7009902737
-                    </p>
+                    <CodeHelp />
                   </div>
                 ) : null}
               </div>

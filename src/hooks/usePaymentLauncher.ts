@@ -3,6 +3,7 @@
 // Gateway checkout launchers shared by the cart and the "Pay now" page for an order
 // that is already placed. Moved out of Cart.tsx unchanged.
 import { useVerifyPaymentMutation } from '@/hooks/useCheckout.hooks';
+import { whilePaying } from '@/lib/maintenance-watch';
 import type { InitiatePaymentResponse, PaymentGateway } from '@/types/payment.types';
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentGateway, string> = {
@@ -440,9 +441,9 @@ export const usePaymentLauncher = (setCheckoutMessage: (message: string) => void
   };
 
   return {
-    handleCashfreePayment,
-    handleRazorpayPayment,
-    handlePaytmPayment,
+    handleCashfreePayment: whilePaying(handleCashfreePayment),
+    handleRazorpayPayment: whilePaying(handleRazorpayPayment),
+    handlePaytmPayment: whilePaying(handlePaytmPayment),
     handlePhonePePayment,
     openPayUForm,
   };

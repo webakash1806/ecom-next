@@ -8,6 +8,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { KeyRound, Mail, Smartphone } from 'lucide-react';
 import { z } from 'zod';
 
+import { CodeHelp } from '@/components/shop-contact';
 import { Button } from '@/components/ui/button';
 import { CaptchaInput } from '@/components/ui/captcha-input';
 import { Input } from '@/components/ui/input';
@@ -686,9 +687,7 @@ export const LoginForm = ({ onToggleForm }: LoginFormProps) => {
                 className=""
                 labelClassName="text-muted-foreground/80 font-semibold text-xs"
               />
-              <p className="text-muted-foreground text-xs font-medium">
-                Not recieving code? Contact : +91 7009902737
-              </p>
+              <CodeHelp />
             </div>
           ) : null}
 
