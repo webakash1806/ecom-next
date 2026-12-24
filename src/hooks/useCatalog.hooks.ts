@@ -9,6 +9,8 @@ import {
   useGetProductBySlugQuery,
   useGetProductsQuery,
 } from '@/store/api/catalogApi';
+import { useAppSelector } from '@/store/hooks';
+import { DEFAULT_CURRENCY, selectCurrency } from '@/store/slices/currencySlice';
 import type { PublicBanner } from '@/types/banner.types';
 import type {
   CatalogBrand,
@@ -27,6 +29,33 @@ export const useProductsQuery = (params: CatalogProductsParams, enabled: boolean
   return useGetProductsQuery(params, {
     skip: !enabled,
   });
+};
+
+/**
+ * Top end of the price filter. The fixed limit is in rupees; for any other currency ask for
+ * the dearest product in the same list. Undefined until that is known.
+ */
+export const usePriceFilterMax = (
+  params: CatalogProductsParams,
+  rupeeMax: number,
+  enabled: boolean = true
+): number | undefined => {
+  const isRupee = useAppSelector(selectCurrency) === DEFAULT_CURRENCY;
+  const { data } = useProductsQuery(
+    {
+      ...params,
+      page: 1,
+      limit: 1,
+      sortBy: 'price:desc',
+      minPrice: undefined,
+      maxPrice: undefined,
+    },
+    enabled && !isRupee
+  );
+
+  if (isRupee) return rupeeMax;
+  if (data?.currency === DEFAULT_CURRENCY) return undefined; // still the previous currency
+  return Math.ceil(Number(data?.results[0]?.price ?? 0)) || undefined;
 };
 
 export const useBrandsQuery = (enabled: boolean = true) => {

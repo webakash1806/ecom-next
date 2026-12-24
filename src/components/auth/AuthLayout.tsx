@@ -131,7 +131,8 @@ const AuthLayout = ({
 
               {/* Data Particles Overlay */}
               <div className="absolute inset-0 z-20 overflow-visible">
-                {PARTICLES.map((p) => (
+                {/* Random places, so only once the browser has taken over the server's page. */}
+                {(isLoaded ? PARTICLES : []).map((p) => (
                   <div
                     key={p.id}
                     className="auth-particle bg-primary/40 absolute h-1 w-1 rounded-full shadow-[0_0_10px_rgba(var(--primary),0.5)]"

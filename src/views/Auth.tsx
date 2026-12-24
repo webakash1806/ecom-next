@@ -14,6 +14,7 @@ import {
   needsAccountSetup,
   normalizeAuthReturnTo,
 } from '@/helpers/auth.helpers';
+import { useHydrated } from '@/hooks/useHydrated';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 
@@ -38,7 +39,8 @@ const AuthPanelFallback = () => (
 const Auth = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const reduxUser = useAppSelector(selectUser);
-  const authenticatedUser = reduxUser ?? getAuthenticatedUser();
+  const hydrated = useHydrated();
+  const authenticatedUser = reduxUser ?? (hydrated ? getAuthenticatedUser() : null);
   const returnTo = normalizeAuthReturnTo(searchParams.get('returnTo'));
   const methodParam = searchParams.get('method');
   const sourceParam = searchParams.get('source');
@@ -61,6 +63,8 @@ const Auth = () => {
   };
 
   if (!isAuthenticated && method === 'verify') {
+    // Wait for the saved sign-in before deciding that there is none.
+    if (!hydrated) return <AuthPanelFallback />;
     return <Navigate to={`/auth${buildAuthSearch('login', { returnTo })}`} replace />;
   }
 

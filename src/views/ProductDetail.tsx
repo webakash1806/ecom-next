@@ -32,6 +32,7 @@ import 'swiper/css/navigation';
 import { Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 
+import RichText from '@/components/RichText';
 import {
   formatPriceLabel,
   getProductDisplayPrice,
@@ -678,10 +679,10 @@ const ProductDetail = () => {
     return (
       <section className="bg-[#f0f2f7] px-4 py-6 md:px-8">
         <div className="max-w-8xl mx-auto rounded-md border border-[#d9deea] bg-white p-4 md:p-6">
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.8fr)]">
+          <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.8fr)]">
             <div className="h-[560px] animate-pulse rounded-md bg-slate-100" />
             <div className="h-[560px] animate-pulse rounded-md bg-slate-100" />
-            <div className="h-[560px] animate-pulse rounded-md bg-slate-100" />
+            <div className="h-[560px] animate-pulse rounded-md bg-slate-100 md:max-xl:hidden" />
           </div>
         </div>
       </section>
@@ -729,9 +730,9 @@ const ProductDetail = () => {
           </ol>
         </nav>
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,3.5fr)_minmax(0,5.5fr)_minmax(0,3fr)] xl:items-start">
+        <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:grid-cols-[minmax(0,3.5fr)_minmax(0,5.5fr)_minmax(0,3fr)] xl:items-start">
           <div className="h-full min-w-0 xl:self-stretch">
-            <article className="min-w-0 rounded-md border border-[#d9deea] bg-white p-2 md:p-4 xl:sticky xl:top-40 xl:z-10">
+            <article className="min-w-0 rounded-md border border-[#d9deea] bg-white p-2 md:p-4 md:sticky md:top-28 md:z-10 lg:top-40">
               <div ref={imageFrameRef} className="relative aspect-square w-full">
                 {isOnSaleLabelVisible ? (
                   <span className="absolute top-1 left-1 z-10 rounded-md border border-red-600 bg-red-600 px-2 py-0.5 text-xs font-semibold text-white shadow-sm">
@@ -836,7 +837,7 @@ const ProductDetail = () => {
                   <Camera size={18} />
                 </button>
                 <img
-                  sizes="(min-width: 1280px) 480px, 100vw"
+                  sizes="(min-width: 1280px) 480px, (min-width: 768px) 50vw, 100vw"
                   srcSet={selectedImage?.srcSet ?? undefined}
                   src={selectedImage?.url ?? FALLBACK_PRODUCT_IMAGE}
                   alt={selectedImage?.altText ?? product.name}
@@ -873,7 +874,7 @@ const ProductDetail = () => {
             </article>
           </div>
 
-          <article className="min-w-0 rounded-md border border-[#d9deea] bg-white p-4 md:p-5 xl:self-start">
+          <article className="min-w-0 rounded-md border border-[#d9deea] bg-white p-4 md:self-start lg:p-5">
             <h1 className="text-xl leading-[1.2] font-semibold text-[#0e2746] md:text-2xl">
               {product.name}
             </h1>
@@ -890,7 +891,7 @@ const ProductDetail = () => {
 
             <div className="mt-5 space-y-3">
               <div className="md:text-md flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <p className="min-w-[180px] text-[#1f3551]">MRP:</p>
+                <p className="min-w-[180px] md:max-lg:min-w-[130px] text-[#1f3551]">MRP:</p>
                 <p className="font-semibold text-[#1f3551] line-through">
                   {formatPriceLabel(regularPrice ?? mrpPrice, product?.currency)}
                 </p>
@@ -899,8 +900,8 @@ const ProductDetail = () => {
                 <p
                   className={
                     isOnSaleLabelVisible
-                      ? 'min-w-[180px] font-semibold text-[#1f3551]'
-                      : 'text-md min-w-[180px] font-semibold text-[#0f2745] md:text-lg'
+                      ? 'min-w-[180px] md:max-lg:min-w-[130px] font-semibold text-[#1f3551]'
+                      : 'text-md min-w-[180px] md:max-lg:min-w-[130px] font-semibold text-[#0f2745] md:text-lg'
                   }
                 >
                   Regular Price:
@@ -922,7 +923,7 @@ const ProductDetail = () => {
               </div>
               {isOnSaleLabelVisible ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:text-base">
-                  <p className="text-md min-w-[180px] font-semibold text-[#0f2745] md:text-lg">
+                  <p className="text-md min-w-[180px] md:max-lg:min-w-[130px] font-semibold text-[#0f2745] md:text-lg">
                     Sale Price:
                   </p>
                   <p className="text-base leading-none font-bold text-[#1f67a9] md:text-2xl">
@@ -1148,7 +1149,7 @@ const ProductDetail = () => {
               ) : null}
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-3 md:max-lg:gap-2">
               {inStock ? (
                 <>
                   <button
@@ -1257,7 +1258,7 @@ const ProductDetail = () => {
             </dl>
           </article>
 
-          <aside className="min-w-0 space-y-4 xl:row-span-2 xl:self-start">
+          <aside className="min-w-0 space-y-4 md:max-xl:col-span-2 xl:row-span-2 xl:self-start">
             <div className="rounded-md border border-[#d9deea] bg-white">
               {[
                 { icon: Truck, label: 'Fast Delivery all across the country' },
@@ -1330,7 +1331,7 @@ const ProductDetail = () => {
             </div>
           </aside>
 
-          <section className="mt-6 min-w-0 rounded-md border border-[#d9deea] bg-white xl:col-span-2 xl:mt-0 xl:self-start">
+          <section className="mt-6 min-w-0 rounded-md border border-[#d9deea] bg-white md:col-span-2 xl:mt-0 xl:self-start">
             <div className="border-b border-[#e8edf5] px-4 md:px-6">
               <div className="flex flex-wrap items-start gap-8">
                 <button
@@ -1373,12 +1374,7 @@ const ProductDetail = () => {
               {activeTab === 'description' ? (
                 <div>
                   {product.description || product.shortDescription ? (
-                    <div
-                      className="max-w-full overflow-x-auto [&_a]:text-[#1f5f99] [&_a]:underline [&_a]:underline-offset-2 [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_img]:h-auto [&_img]:max-w-full [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_p]:my-3 [&_strong]:font-semibold [&_table]:my-4 [&_table]:w-full [&_table]:max-w-full [&_table]:table-auto [&_table]:border-collapse [&_table]:border [&_table]:border-[#d9deea] [&_tbody_tr:nth-child(even)]:bg-[#fcfdff] [&_td]:border [&_td]:border-[#e8edf5] [&_td]:px-3 [&_td]:py-2 [&_td]:text-sm [&_td]:break-words [&_td]:text-[#475b78] [&_th]:border [&_th]:border-[#e8edf5] [&_th]:bg-[#f7f9fd] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-sm [&_th]:font-semibold [&_th]:break-words [&_th]:text-[#1f3b5f] [&_ul]:my-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_ul_ul]:list-[circle]"
-                      dangerouslySetInnerHTML={{
-                        __html: product.description ?? product.shortDescription ?? '',
-                      }}
-                    />
+                    <RichText html={product.description || product.shortDescription || ''} />
                   ) : (
                     <p>Product description is currently unavailable.</p>
                   )}

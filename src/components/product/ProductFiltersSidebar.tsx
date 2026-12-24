@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FocusEvent, FormEvent } from 'react';
 
 import { ChevronDown, Filter, Grid2x2 } from 'lucide-react';
 
 import { formatPriceLabel } from '@/components/shop/shop-product.helpers';
 import { getBrandLogoUrl } from '@/config/brandLogos';
+import { useHydrated } from '@/hooks/useHydrated';
 import type { CatalogBrand, CatalogCategoryNode } from '@/types/catalog.types';
 
 type ProductFiltersSidebarProps = {
@@ -135,7 +136,7 @@ const ProductFiltersSidebar = ({
   inStockOnly,
   isBrandsLoading,
   isCategoriesLoading,
-  priceMaxBound = 290000,
+  priceMaxBound,
   priceMinBound = 0,
   onApplyPriceRange,
   onBrandChange,
@@ -146,6 +147,7 @@ const ProductFiltersSidebar = ({
   selectedBrandId,
   selectedCategoryId,
 }: ProductFiltersSidebarProps) => {
+  const hydrated = useHydrated(); // price labels use the saved currency
   const [expandedCategoryIds, setExpandedCategoryIds] = useState<Set<number>>(new Set());
   const [minPriceInput, setMinPriceInput] = useState(
     initialMinPrice !== undefined ? String(initialMinPrice) : ''
@@ -155,7 +157,7 @@ const ProductFiltersSidebar = ({
   );
 
   const minBound = Math.max(0, Number.isFinite(priceMinBound) ? priceMinBound : 0);
-  const maxBound = Math.max(minBound + 1, Number.isFinite(priceMaxBound) ? priceMaxBound : 290000);
+  const maxBound = Math.max(minBound + 1, priceMaxBound ?? 290000);
 
   const sortedBrands = useMemo(
     () => [...brands].sort((a, b) => b.productCount - a.productCount),
@@ -220,6 +222,15 @@ const ProductFiltersSidebar = ({
     onApplyPriceRange(minPrice, maxPrice);
   };
 
+  // Applying redraws this panel (and closes it on phones), so wait while the buyer is only
+  // moving between the Min and Max boxes.
+  const handlePriceBlur = (event: FocusEvent<HTMLInputElement>) => {
+    const { form } = event.currentTarget;
+    const next = event.relatedTarget;
+    if (next instanceof HTMLInputElement && next.type === 'number' && next.form === form) return;
+    form?.requestSubmit();
+  };
+
   return (
     <aside className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm md:p-4">
       <div className="mb-3 flex items-center gap-2">
@@ -258,8 +269,10 @@ const ProductFiltersSidebar = ({
                 step="0.01"
                 value={minPriceInput}
                 onChange={(event) => setMinPriceInput(event.target.value)}
-                onBlur={(e) => e.currentTarget.form?.requestSubmit()}
-                placeholder={formatPriceLabel(String(Math.round(minBound)), currency)}
+                onBlur={handlePriceBlur}
+                placeholder={
+                  hydrated ? formatPriceLabel(String(Math.round(minBound)), currency) : undefined
+                }
                 className="focus:border-primary h-9 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900 outline-none"
               />
             </div>
@@ -278,8 +291,12 @@ const ProductFiltersSidebar = ({
                 step="0.01"
                 value={maxPriceInput}
                 onChange={(event) => setMaxPriceInput(event.target.value)}
-                onBlur={(e) => e.currentTarget.form?.requestSubmit()}
-                placeholder={formatPriceLabel(String(Math.round(maxBound)), currency)}
+                onBlur={handlePriceBlur}
+                placeholder={
+                  hydrated && priceMaxBound !== undefined
+                    ? formatPriceLabel(String(Math.round(maxBound)), currency)
+                    : undefined
+                }
                 className="focus:border-primary h-9 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900 outline-none"
               />
             </div>

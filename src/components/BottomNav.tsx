@@ -42,7 +42,7 @@ const BottomNav: React.FC = () => {
             <PrefetchLink
               key={item.label}
               to={item.to}
-              className={`flex min-w-[64px] flex-col items-center justify-center transition-colors duration-200 ${
+              className={`flex min-w-0 flex-1 flex-col items-center justify-center transition-colors duration-200 ${
                 isActive ? 'text-primary' : 'text-muted-foreground'
               }`}
             >

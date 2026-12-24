@@ -37,6 +37,11 @@ const apiBaseUrl = (
 ).replace(/\/+$/, '');
 const googleFeed = `${apiBaseUrl}/google-feed.xml`;
 
+// Only the real shop may appear in Google. A test copy at any other address asks not to be
+// listed. Not done in robots.txt: Google must open a page to see this. Read at build time.
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').trim();
+const isLiveSite = !siteUrl || /^(https?:\/\/)?(www\.)?printerpoint\.co\.in\/*$/i.test(siteUrl);
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
@@ -44,6 +49,10 @@ const nextConfig: NextConfig = {
   trailingSlash: true, // the old site's addresses all end in "/"
   redirects: async () =>
     Object.entries(permanentRedirects).map(([source, destination]) => ({ source, destination, permanent: true })),
+  headers: async () =>
+    isLiveSite
+      ? []
+      : [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }],
   // All sitemap files come from one route: src/app/sitemaps/[file]/route.ts
   rewrites: async () => [
     { source: '/:file(sitemap_index\\.xml|[\\w-]+-sitemap\\d*\\.xml)', destination: '/sitemaps/:file' },

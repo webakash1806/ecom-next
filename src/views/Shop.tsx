@@ -4,15 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { Link, useSearchParams } from 'react-router-dom';
 
-import { SlidersHorizontal } from 'lucide-react';
-
 import ProductFiltersSidebar from '@/components/product/ProductFiltersSidebar';
 import ProductToolbar from '@/components/product/ProductToolbar';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import { getProductNumericPrice } from '@/components/shop/shop-product.helpers';
 import { applyShopSearchUpdates, parseShopSearchState } from '@/components/shop/shop-query.helpers';
 import { SHOP_DEFAULT_PAGE, SHOP_PAGE_SIZE } from '@/components/shop/shop.constants';
-import { Button } from '@/components/ui/button';
 import {
   Drawer,
   DrawerBody,
@@ -22,7 +19,12 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import type { AttributePageType } from '@/helpers/catalog.helpers';
-import { useBrandsQuery, useCategoriesTreeQuery, useProductsQuery } from '@/hooks/useCatalog.hooks';
+import {
+  useBrandsQuery,
+  useCategoriesTreeQuery,
+  usePriceFilterMax,
+  useProductsQuery,
+} from '@/hooks/useCatalog.hooks';
 import type { CatalogCategoryNode, CatalogSortBy } from '@/types/catalog.types';
 
 const normalizeCategorySlug = (value: string) => value.trim().toLowerCase();
@@ -256,6 +258,11 @@ const Shop = ({ fixedFilter }: ShopProps) => {
       max: Math.max(290000, Math.ceil(Math.max(...numericPrices))),
     };
   }, [productsQuery.data?.results]);
+  const priceFilterMax = usePriceFilterMax(
+    productQueryParams,
+    priceBoundValues.max,
+    !isCategorySlugPendingResolution
+  );
 
   const { ref: loadMoreRef } = useInView({
     rootMargin: '320px 0px',
@@ -276,7 +283,7 @@ const Shop = ({ fixedFilter }: ShopProps) => {
     initialMinPrice: searchState.minPrice,
     initialMaxPrice: searchState.maxPrice,
     priceMinBound: priceBoundValues.min,
-    priceMaxBound: priceBoundValues.max,
+    priceMaxBound: priceFilterMax,
     selectedCategoryId: resolvedCategoryId,
     selectedBrand: searchState.brand,
     selectedBrandId: searchState.brandId,
@@ -312,20 +319,6 @@ const Shop = ({ fixedFilter }: ShopProps) => {
           ) : null}
         </div>
 
-        <div className="mb-3 lg:hidden">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full justify-center"
-            onClick={() => setIsMobileFiltersOpen(true)}
-          >
-            <SlidersHorizontal size={16} />
-            Filters
-            {activeSidebarFiltersCount > 0 ? ` (${activeSidebarFiltersCount})` : ''}
-          </Button>
-        </div>
-
         <Drawer open={isMobileFiltersOpen} onOpenChange={setIsMobileFiltersOpen}>
           <DrawerContent side="left" className="w-[88%] max-w-[360px] p-0 sm:max-w-[360px]">
             <DrawerHeader className="pr-12">
@@ -338,6 +331,8 @@ const Shop = ({ fixedFilter }: ShopProps) => {
           </DrawerContent>
         </Drawer>
         <ProductToolbar
+          activeFiltersCount={activeSidebarFiltersCount}
+          onOpenFilters={() => setIsMobileFiltersOpen(true)}
           initialSearchInput={searchState.search ?? ''}
           selectedSortBy={searchState.sortBy}
           totalResults={displayedResultsCount}

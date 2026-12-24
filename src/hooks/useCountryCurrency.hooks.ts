@@ -9,6 +9,7 @@ import {
   getCountryCurrencyOption,
   getCountryIso2,
 } from '@/helpers/country.helpers';
+import { useHydrated } from '@/hooks/useHydrated';
 
 const getStoredCurrencySelection = (): string | null => {
   try {
@@ -40,8 +41,12 @@ const resolveCountrySelection = (preferredCurrency?: string | null): string => {
 };
 
 export const useCountryCurrencySelector = (preferredCurrency?: string | null) => {
+  const hydrated = useHydrated();
+  // The effect below applies the saved country right after a full page load.
   const [selectedCountryCode, setSelectedCountryCode] = useState<string>(() =>
-    resolveCountrySelection(preferredCurrency)
+    hydrated
+      ? resolveCountrySelection(preferredCurrency)
+      : DEFAULT_COUNTRY_CURRENCY_OPTION.countryCode
   );
 
   useEffect(() => {

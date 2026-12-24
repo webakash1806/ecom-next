@@ -37,7 +37,7 @@ To test against the real API, stop the Vite client and run this app on 5173: `np
 Copy `.env.example` to `.env.local` and set:
 
 - `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_API_KEY`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, ... (same values as the Vite `VITE_*` ones)
-- `NEXT_PUBLIC_SITE_URL`: public URL of the store, used in canonical links and the sitemap (default `https://printerpoint.co.in`)
+- `NEXT_PUBLIC_SITE_URL`: public URL of the store, used in canonical links and the sitemap (default `https://printerpoint.co.in`). At any other address the shop tells Google not to list it, so set this before building the live shop
 - `NEXT_PUBLIC_SITE_NAME`: suffix for page titles (default `Printer Point`)
 - `API_BASE_URL_INTERNAL` (optional): API URL the Next server uses for SEO fetches, e.g. `http://127.0.0.1:3000/v1` on the same machine
 

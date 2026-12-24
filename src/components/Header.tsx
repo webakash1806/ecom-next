@@ -345,21 +345,22 @@ const Header: React.FC = () => {
   };
 
   const normalizeProductListingPageForCurrencyChange = () => {
-    if (pathname !== SHOP_PATH) {
-      return;
-    }
-
     const searchParams = new URLSearchParams(search);
     const currentPage = Number.parseInt(searchParams.get('page') ?? '1', 10);
-    if (!Number.isFinite(currentPage) || currentPage <= 1) {
+    const hasLaterPage = pathname === SHOP_PATH && currentPage > 1;
+    // A price filter was typed in the old currency; 5000 rupees must not become 5000 dollars.
+    const hasPriceFilter = searchParams.has('minPrice') || searchParams.has('maxPrice');
+    if (!hasLaterPage && !hasPriceFilter) {
       return;
     }
 
+    searchParams.delete('minPrice');
+    searchParams.delete('maxPrice');
     searchParams.set('page', '1');
 
     navigate(
       {
-        pathname: SHOP_PATH,
+        pathname,
         search: searchParams.toString(),
       },
       { replace: true }
@@ -741,9 +742,11 @@ const Header: React.FC = () => {
       <div id="google_translate_element" className="hidden" />
 
       <div className="bg-white px-3 py-1.5 lg:px-8 lg:py-1">
-        <div className="mx-auto flex w-full max-w-[1400px] items-center gap-3 lg:gap-6">
+        <div className="mx-auto flex w-full max-w-[1400px] items-center gap-3 max-[380px]:gap-1.5 lg:gap-6">
           <button
             type="button"
+            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMenuOpen}
             className="rounded-md p-1 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden"
             onClick={() => {
               if (isMenuOpen) {
@@ -789,6 +792,7 @@ const Header: React.FC = () => {
               ) : null}
               <button
                 type="submit"
+                aria-label="Search"
                 className="flex items-center justify-center rounded-r-lg bg-[#1f5f9f] px-5 text-white transition-colors hover:bg-[#1a548f]"
               >
                 <Search size={22} />
@@ -797,9 +801,11 @@ const Header: React.FC = () => {
             {renderSearchResultsDropdown()}
           </div>
 
-          <div className="ml-auto flex items-center gap-2 lg:hidden">
+          <div className="ml-auto flex items-center gap-2 max-[380px]:gap-1 lg:hidden">
             <button
               type="button"
+              aria-label={isSearchOpen ? 'Close search' : 'Open search'}
+              aria-expanded={isSearchOpen}
               className="rounded-full p-2 text-slate-700 transition-colors hover:bg-slate-100"
               onClick={() =>
                 setIsSearchOpen((prev) => {
@@ -817,6 +823,7 @@ const Header: React.FC = () => {
             {user ? (
               <PrefetchLink
                 to="/profile"
+                aria-label="My account"
                 className="rounded-full border border-slate-300 p-2 text-slate-700 transition-colors hover:bg-slate-100"
               >
                 <User size={18} />
@@ -831,7 +838,7 @@ const Header: React.FC = () => {
                 </PrefetchLink>
                 <PrefetchLink
                   to={getAuthPath('register', `${pathname}${search}`)}
-                  className="rounded-md bg-[#1f5f9f] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1a548f]"
+                  className="rounded-md bg-[#1f5f9f] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1a548f] max-[350px]:hidden"
                 >
                   Signup
                 </PrefetchLink>
@@ -948,6 +955,7 @@ const Header: React.FC = () => {
               ) : null}
               <button
                 type="submit"
+                aria-label="Search"
                 className="flex items-center justify-center rounded-r-lg bg-[#1f5f9f] px-4 text-white transition-colors hover:bg-[#1a548f]"
               >
                 <Search size={18} />

@@ -195,7 +195,7 @@ const Footer: React.FC = () => {
                 Subscribe to our new channel to get latest updates
               </p>
               <form
-                className="mt-4 flex items-center overflow-hidden rounded-md border border-white/10 bg-[#2a5c7d]"
+                className="mt-4 flex items-center overflow-hidden rounded-md border border-white/10 bg-[#2a5c7d] md:max-xl:flex-col md:max-xl:items-stretch"
                 onSubmit={(event) => {
                   void handleNewsletterSubscribe(event);
                 }}
@@ -205,12 +205,12 @@ const Footer: React.FC = () => {
                   placeholder="Your Email Address"
                   value={newsletterEmail}
                   onChange={(event) => setNewsletterEmail(normalizeEmailInput(event.target.value))}
-                  className="h-10 w-full bg-transparent px-4 text-sm text-white outline-none placeholder:text-white/60"
+                  className="h-10 w-full min-w-0 bg-transparent px-3 text-sm text-white outline-none placeholder:text-white/60"
                 />
                 <button
                   type="submit"
                   disabled={subscribeNewsletterState.isLoading}
-                  className="h-10 shrink-0 rounded-l-md bg-white px-6 text-sm font-semibold text-black transition-colors hover:bg-white/90"
+                  className="h-10 shrink-0 rounded-l-md bg-white px-4 text-sm md:max-xl:rounded-none font-semibold text-black transition-colors hover:bg-white/90"
                 >
                   {subscribeNewsletterState.isLoading ? 'Subscribing...' : 'Subscribe'}
                 </button>

@@ -201,7 +201,7 @@ const ProductCard = ({
           ) : null}
         </div>
       )}
-      <div className="absolute top-3 right-3 z-20 flex translate-y-1.5 items-center gap-1.5 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 max-md:translate-y-0 max-md:opacity-100">
+      <div className="absolute top-3 right-3 z-20 flex translate-y-1.5 items-center gap-1.5 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 max-md:translate-y-0 max-md:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
         <button
           type="button"
           data-open-product
@@ -211,7 +211,7 @@ const ProductCard = ({
             event.stopPropagation();
             handleQuickViewClick();
           }}
-          className="border-primary text-primary hover:bg-primary hover:text-primary-foreground inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-white shadow-sm transition"
+          className="border-primary text-primary hover:bg-primary hover:text-primary-foreground inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-white shadow-sm transition md:[@media(hover:none)]:hidden"
         >
           <Eye size={13} />
         </button>

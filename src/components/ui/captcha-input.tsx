@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useHydrated } from '@/hooks/useHydrated';
 import { cn } from '@/lib/utils';
 
 import { Button } from './button';
@@ -35,6 +36,7 @@ export const CaptchaInput = ({
 }: CaptchaInputProps) => {
   const generatedId = `captcha-${React.useId()}`;
   const resolvedId = inputId || generatedId;
+  const hydrated = useHydrated(); // the code is random, so the server's never matches
 
   return (
     <div className={cn('space-y-1', className)}>
@@ -46,7 +48,7 @@ export const CaptchaInput = ({
       </Label>
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div className="border-border bg-background flex w-full items-center justify-center overflow-hidden rounded-lg border-[1.5px] px-[10px] py-[7px] text-center font-mono text-sm font-bold tracking-[0.22em] whitespace-nowrap text-[#1A5A96] select-none sm:px-[12px] sm:text-base sm:tracking-[0.3em]">
-          {code}
+          {hydrated ? code : '\u00a0'}
         </div>
         <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
           <Input

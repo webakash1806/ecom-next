@@ -163,6 +163,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               ) : null}
               <button
                 type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={togglePasswordVisibility}
                 className="hover:text-foreground transition-colors focus:outline-none"
                 tabIndex={-1}

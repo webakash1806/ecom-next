@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { ChevronRight } from 'lucide-react';
 
+import RichText from '@/components/RichText';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import { getBrandLogoUrl } from '@/config/brandLogos';
 import { findBrandByName, getBrandProductsPath } from '@/helpers/catalog.helpers';
@@ -143,9 +144,13 @@ const BrandDetail = () => {
             <h1 className="text-3xl font-semibold tracking-tight text-[#102a4a] md:text-4xl">
               {brandTitle}
             </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-[#526781] md:text-base">
-              {brand?.description?.trim() || `Explore products available from ${brandTitle}.`}
-            </p>
+            <div className="mt-3 max-w-2xl text-sm leading-7 text-[#526781] md:text-base">
+              {brand?.description ? (
+                <RichText html={brand.description} />
+              ) : (
+                <p>{`Explore products available from ${brandTitle}.`}</p>
+              )}
+            </div>
           </div>
           <div className="rounded-2xl border border-white/70 bg-white/85 px-4 py-3 shadow-sm">
             <p className="text-xs font-semibold tracking-[0.08em] text-[#72839a] uppercase">

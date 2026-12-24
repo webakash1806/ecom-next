@@ -8,6 +8,7 @@ import 'swiper/css/navigation';
 import { A11y, Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 
+import RichText from '@/components/RichText';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import {
   getBannerRedirectPath,
@@ -155,10 +156,13 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
             <h1 className="text-3xl font-semibold tracking-tight text-[#102a4a] md:text-4xl">
               {category.name}
             </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-[#526781] md:text-base">
-              {category.description?.trim() ||
-                'Browse featured products and subcategories curated for this category.'}
-            </p>
+            <div className="mt-3 max-w-2xl text-sm leading-7 text-[#526781] md:text-base">
+              {category.description ? (
+                <RichText html={category.description} />
+              ) : (
+                <p>Browse featured products and subcategories curated for this category.</p>
+              )}
+            </div>
           </div>
           <div className="flex flex-wrap gap-3">
             <div className="rounded-2xl border border-white/70 bg-white/85 px-4 py-3 shadow-sm">

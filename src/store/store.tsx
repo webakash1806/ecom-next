@@ -5,7 +5,7 @@ import { trackApiAction } from '@/lib/tracking';
 
 import { appApi } from './api/appApi';
 import { authReducer } from './slices/authSlice';
-import { currencyReducer } from './slices/currencySlice';
+import { DEFAULT_CURRENCY, currencyReducer } from './slices/currencySlice';
 import { uiReducer } from './slices/uiSlice';
 
 const trackingMiddleware: Middleware = () => (next) => (action) => {
@@ -31,6 +31,16 @@ export const store = configureStore({
 });
 
 setupListeners(store.dispatch);
+
+/**
+ * What the server drew: nobody signed in, prices in INR. React compares the page with this
+ * first, then switches to the saved sign-in and currency already in the store.
+ */
+export const serverState = {
+  ...store.getState(),
+  auth: { user: null },
+  currency: { code: DEFAULT_CURRENCY },
+};
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
