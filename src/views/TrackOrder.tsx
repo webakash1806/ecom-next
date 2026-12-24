@@ -287,8 +287,12 @@ const TrackOrder = () => {
               {orderHeader(data)}
               {parcels.length ? null : (
                 <p className="mt-4 rounded-[10px] border border-dashed border-[#d7e5f5] bg-[#f8fbff] px-4 py-5 text-[0.88rem] text-[#5f6b7c]">
-                  Your order is {titleCase(data.orderStatus)}. Tracking details will appear here as
-                  soon as it is booked with a courier.
+                  Your order is {titleCase(data.orderStatus)}.
+                  {['pending', 'on_hold', 'processing', 'ready_to_dispatch'].includes(
+                    data.orderStatus
+                  )
+                    ? ' Tracking details will appear here as soon as it is booked with a courier.'
+                    : ' There are no courier details for this order.'}
                 </p>
               )}
             </div>
