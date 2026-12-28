@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 
 import '@/index.css';
 
+import { STORAGE_KEYS } from '@/config/constants';
+
 import { ClientShell } from './_shell/ClientShell';
 import { TagManager } from './_shell/TagManager';
 import { SITE_NAME, SITE_URL, getShopSettings } from './_seo/site';
@@ -34,6 +36,10 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 // and that boundary would make Next send status 200 before a missing product can 404.
 export const dynamic = 'force-dynamic';
 
+// The server draws prices in rupees. Marks the page for buyers who chose another currency, before
+// anything is shown, so those prices stay hidden until their own arrive.
+const MARK_FOREIGN_CURRENCY = `try{var c=localStorage.getItem('${STORAGE_KEYS.CURRENCY}');if(c&&c!=='INR')document.documentElement.dataset.foreignCurrency=''}catch(e){}`;
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { logo, contact, tracking } = await getShopSettings();
 
@@ -45,6 +51,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </head>
       ) : null}
       <body>
+        <script dangerouslySetInnerHTML={{ __html: MARK_FOREIGN_CURRENCY }} />
         <ClientShell logo={logo} contact={contact}>
           {children}
         </ClientShell>

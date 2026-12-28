@@ -1,5 +1,4 @@
 const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
-import { STORAGE_KEYS } from '@/config/constants';
 import type { CatalogProduct } from '@/types/catalog.types';
 
 const INR_CURRENCY_FORMATTER = new Intl.NumberFormat('en-IN', {
@@ -17,22 +16,6 @@ const normalizeCurrencyCode = (value: string | null | undefined): string | null 
 
   const normalizedValue = value.trim().toUpperCase();
   return CURRENCY_CODE_PATTERN.test(normalizedValue) ? normalizedValue : null;
-};
-
-const getStoredCurrencyCode = (): string | null => {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  try {
-    return normalizeCurrencyCode(window.localStorage.getItem(STORAGE_KEYS.CURRENCY));
-  } catch {
-    return null;
-  }
-};
-
-const resolveDisplayCurrencyCode = (currency: string | null | undefined): string => {
-  return getStoredCurrencyCode() ?? normalizeCurrencyCode(currency) ?? DEFAULT_CURRENCY;
 };
 
 const toPriceNumber = (value: string | null): number | null => {
@@ -68,7 +51,8 @@ export const formatPriceLabel = (
     return PRICE_ON_REQUEST;
   }
 
-  const resolvedCurrency = resolveDisplayCurrencyCode(currency);
+  // The currency the amount is in, never the one the buyer picked: ₹179 must not read as $179.
+  const resolvedCurrency = normalizeCurrencyCode(currency) ?? DEFAULT_CURRENCY;
 
   try {
     return new Intl.NumberFormat('en-IN', {

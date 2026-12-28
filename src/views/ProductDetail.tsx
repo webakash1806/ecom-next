@@ -45,7 +45,7 @@ import {
   getCategoryProductsPath,
   getVariationLabel,
 } from '@/helpers/catalog.helpers';
-import { handleApiError } from '@/helpers/error.helpers';
+import { getApiErrorStatus, handleApiError } from '@/helpers/error.helpers';
 import {
   isStockAvailable,
   pickVariation,
@@ -61,6 +61,7 @@ import { useToggleWishlistMutation, useWishlistProductState } from '@/hooks/useW
 import { useTrackProductView } from '@/lib/tracking';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
+import { DEFAULT_CURRENCY, selectCurrency } from '@/store/slices/currencySlice';
 import type { CatalogProductDetail, CatalogProductVariation } from '@/types/catalog.types';
 import type { ProductQuestionStatus } from '@/types/productQuestions.types';
 
@@ -198,12 +199,30 @@ const getQuestionStatusClassName = (status: ProductQuestionStatus): string => {
 const toQuestionStatusLabel = (status: ProductQuestionStatus): string =>
   status.charAt(0).toUpperCase() + status.slice(1);
 
-const ProductDetail = () => {
+interface ProductDetailProps {
+  /** Sent with the page, in rupees and up to a few minutes old. Shown until the browser has its own copy. */
+  serverProduct?: CatalogProductDetail;
+}
+
+const ProductDetail = ({ serverProduct }: ProductDetailProps) => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { search } = useLocation();
   const user = useAppSelector(selectUser);
-  const { data: product, isError, isLoading } = useProductBySlugQuery(slug);
+  const { data: freshProduct, error, isError, isLoading } = useProductBySlugQuery(slug);
+  const product = freshProduct ?? serverProduct;
+  // The buyer's own currency is still on its way: do not show them the rupee price first.
+  const isPricePending =
+    useAppSelector(selectCurrency) !== DEFAULT_CURRENCY && !freshProduct && !isError;
+  const priceLabel = (value: string | null) =>
+    isPricePending ? (
+      '…'
+    ) : (
+      // data-foreign-currency is set in app/layout.tsx, before this page's JavaScript has loaded.
+      <span className={freshProduct || isError ? '' : '[[data-foreign-currency]_&]:invisible'}>
+        {formatPriceLabel(value, product?.currency)}
+      </span>
+    );
   const cartQuery = useCartQuery(Boolean(user));
   const { data: brandsData } = useBrandsQuery(Boolean(product?.brandId));
   const addCartItemMutation = useAddCartItemMutation();
@@ -322,7 +341,7 @@ const ProductDetail = () => {
       pickVariation(variations, search)
     );
   }, [product, search, selectedVariationId]);
-  useTrackProductView(product, selectedVariation);
+  useTrackProductView(freshProduct, selectedVariation);
 
   const selectedImage = (() => {
     if (images.length === 0) {
@@ -680,7 +699,7 @@ const ProductDetail = () => {
     );
   }
 
-  if (isLoading) {
+  if (isLoading && !product) {
     return (
       <section className="bg-[#f0f2f7] px-4 py-6 md:px-8">
         <div className="max-w-8xl mx-auto rounded-md border border-[#d9deea] bg-white p-4 md:p-6">
@@ -694,7 +713,7 @@ const ProductDetail = () => {
     );
   }
 
-  if (isError || !product) {
+  if (!product || getApiErrorStatus(error) === 404) {
     return (
       <section className="bg-[#f0f2f7] px-4 py-6 md:px-8">
         <div className="max-w-8xl mx-auto rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-600">
@@ -899,7 +918,7 @@ const ProductDetail = () => {
                 <div className="md:text-md flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   <p className="min-w-[180px] md:max-lg:min-w-[130px] text-[#1f3551]">MRP:</p>
                   <p className="font-semibold text-[#1f3551] line-through">
-                    {formatPriceLabel(regularPrice ?? mrpPrice, product?.currency)}
+                    {priceLabel(regularPrice ?? mrpPrice)}
                   </p>
                 </div>
               ) : null}
@@ -920,7 +939,7 @@ const ProductDetail = () => {
                       : 'text-base leading-none font-bold text-[#1f67a9] md:text-2xl'
                   }
                 >
-                  {formatPriceLabel(hasPrice ? displayPrice : null, product?.currency)}
+                  {priceLabel(hasPrice ? displayPrice : null)}
                 </p>
                 {!isOnSaleLabelVisible && discountPercent ? (
                   <p className="rounded bg-rose-600 px-2 py-1 text-[11px] leading-none font-bold text-white shadow-sm">
@@ -934,7 +953,7 @@ const ProductDetail = () => {
                     Sale Price:
                   </p>
                   <p className="text-base leading-none font-bold text-[#1f67a9] md:text-2xl">
-                    {formatPriceLabel(salePrice, product?.currency)}
+                    {priceLabel(salePrice)}
                   </p>
                   {discountPercent ? (
                     <p className="rounded bg-rose-600 px-2 py-1 text-[11px] leading-none font-bold text-white shadow-sm">
@@ -1006,17 +1025,16 @@ const ProductDetail = () => {
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <p className="text-sm font-bold text-[#1f67a9]">
-                            {formatPriceLabel(
+                            {priceLabel(
                               (variation.onSale
                                 ? (variationSalePrice ?? variationPrice)
-                                : variationPrice) ?? product.price,
-                              product.currency
+                                : variationPrice) ?? product.price
                             )}
                           </p>
                           {variationRegularPrice &&
                           (variation.onSale || variationRegularPrice !== variationPrice) ? (
                             <p className="text-[11px] font-semibold text-[#5f748d] line-through">
-                              {formatPriceLabel(variationRegularPrice, product.currency)}
+                              {priceLabel(variationRegularPrice)}
                             </p>
                           ) : null}
                         </div>

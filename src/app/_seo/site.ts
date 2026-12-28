@@ -26,9 +26,12 @@ export const REVALIDATE_SECONDS = 3600;
 
 // `missing` is true only when the API answered 404. Any other failure (timeout, 5xx)
 // leaves it false, so an API outage never turns real pages into 404s.
-export const apiLookup = async <T>(path: string): Promise<{ data: T | null; missing: boolean }> => {
+export const apiLookup = async <T>(
+  path: string,
+  revalidate = REVALIDATE_SECONDS
+): Promise<{ data: T | null; missing: boolean }> => {
   try {
-    const res = await fetch(`${API_BASE_URL}${path}`, { next: { revalidate: REVALIDATE_SECONDS } });
+    const res = await fetch(`${API_BASE_URL}${path}`, { next: { revalidate } });
     if (!res.ok) return { data: null, missing: res.status === 404 };
     return { data: (await res.json()) as T, missing: false };
   } catch {
@@ -95,7 +98,8 @@ export type ApiBrand = {
   productCount: number;
 };
 
-export const getProduct = (slug: string) => apiLookup<ApiProduct>(`/products/${encodeURIComponent(slug)}`);
+/** Re-read each minute, not each hour: buyers see this price and stock until the browser has checked them. */
+export const getProduct = (slug: string) => apiLookup<ApiProduct>(`/products/${encodeURIComponent(slug)}`, 60);
 
 export const getCategoryDetails = (slug: string) =>
   apiLookup<ApiCategoryDetails>(`/categories/${encodeURIComponent(slug)}/details`);

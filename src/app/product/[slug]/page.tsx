@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { WithHomeLayout } from '@/app/_shell/RouteFallback';
+import HomeLayout from '@/Layout/HomeLayout';
 import { SITE_URL, getProduct, toDescription } from '@/app/_seo/site';
 import { getProductPath } from '@/helpers/catalog.helpers';
 import { pickVariation } from '@/helpers/variation-link.helpers';
+import { catalogProductDetailSchema } from '@/types/catalog.types';
 import View from '@/views/ProductDetail';
 
 type Props = {
@@ -97,9 +98,10 @@ export default async function Page({ params, searchParams }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
         />
       ) : null}
-      <WithHomeLayout>
-        <View />
-      </WithHomeLayout>
+      {/* Not WithHomeLayout: its Suspense box makes React send "Loading..." first and hold the product back. */}
+      <HomeLayout>
+        <View serverProduct={catalogProductDetailSchema.safeParse(product).data} />
+      </HomeLayout>
     </>
   );
 }
