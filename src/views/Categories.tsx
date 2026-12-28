@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import CategoriesGrid from '@/components/categories/CategoriesGrid';
 import CategoriesHero from '@/components/categories/CategoriesHero';
 import { useCategoriesTreeQuery } from '@/hooks/useCatalog.hooks';
-import type { CatalogCategory, CatalogCategoryNode } from '@/types/catalog.types';
+import type { CatalogCategory, CatalogCategoryNode, CatalogCategoryTreeList } from '@/types/catalog.types';
 
 const normalizeSearchTerm = (value: string): string => value.trim().replace(/\s+/g, ' ');
 
@@ -16,7 +16,7 @@ const getSearchTermFromParams = (params: URLSearchParams): string =>
 
 const sortCategoriesByName = (categories: CatalogCategory[]): CatalogCategory[] => {
   return [...categories].sort((leftCategory, rightCategory) =>
-    leftCategory.name.localeCompare(rightCategory.name, undefined, { sensitivity: 'base' })
+    leftCategory.name.localeCompare(rightCategory.name, 'en', { sensitivity: 'base' })
   );
 };
 
@@ -63,13 +63,14 @@ const filterCategories = (categories: CatalogCategory[], searchTerm: string): Ca
   );
 };
 
-const Categories = () => {
+/** serverCategories is sent with the page and shown until the browser has its own copy. */
+const Categories = ({ serverCategories }: { serverCategories?: CatalogCategoryTreeList }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSearchTerm = getSearchTermFromParams(searchParams);
   const [searchInputValue, setSearchInputValue] = useState(activeSearchTerm);
 
-  const { data, isLoading, isFetching, isError } = useCategoriesTreeQuery();
-  const isCategoriesLoading = isLoading || isFetching;
+  const { data = serverCategories, isLoading, isFetching, isError } = useCategoriesTreeQuery();
+  const isCategoriesLoading = !data && (isLoading || isFetching);
 
   const sortedCategories = useMemo(
     () => sortCategoriesByName(mapRootNodesToFlatCategories(data?.results ?? [])),
@@ -110,7 +111,7 @@ const Categories = () => {
       <CategoriesGrid
         categories={filteredCategories}
         isLoading={isCategoriesLoading}
-        isError={isError}
+        isError={isError && !data}
         activeSearchTerm={activeSearchTerm}
       />
     </section>

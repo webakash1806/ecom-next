@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { WithHomeLayout } from '@/app/_shell/RouteFallback';
+import HomeLayout from '@/Layout/HomeLayout';
 import View from '@/views/Contact';
 
 export const metadata: Metadata = {
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <WithHomeLayout>
+    <HomeLayout>
       <View />
-    </WithHomeLayout>
+    </HomeLayout>
   );
 }

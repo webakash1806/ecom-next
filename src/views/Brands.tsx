@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import BrandsGrid from '@/components/brands/BrandsGrid';
 import BrandsHero from '@/components/brands/BrandsHero';
 import { useBrandsQuery } from '@/hooks/useCatalog.hooks';
-import type { CatalogBrand } from '@/types/catalog.types';
+import type { CatalogBrand, CatalogBrandList } from '@/types/catalog.types';
 
 const normalizeSearchTerm = (value: string): string => value.trim().replace(/\s+/g, ' ');
 
@@ -23,13 +23,14 @@ const filterBrands = (brands: CatalogBrand[], searchTerm: string): CatalogBrand[
   return brands.filter((brand) => brand.name.toLowerCase().includes(normalizedSearchTerm));
 };
 
-const Brands = () => {
+/** serverBrands is sent with the page and shown until the browser has its own copy. */
+const Brands = ({ serverBrands }: { serverBrands?: CatalogBrandList }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSearchTerm = getSearchTermFromParams(searchParams);
   const [searchInputValue, setSearchInputValue] = useState(activeSearchTerm);
 
-  const { data, isLoading, isFetching, isError } = useBrandsQuery();
-  const isBrandsLoading = isLoading || isFetching;
+  const { data = serverBrands, isLoading, isFetching, isError } = useBrandsQuery();
+  const isBrandsLoading = !data && (isLoading || isFetching);
 
   const filteredBrands = useMemo(
     () => filterBrands(data?.results ?? [], activeSearchTerm),
@@ -66,7 +67,7 @@ const Brands = () => {
       <BrandsGrid
         brands={filteredBrands}
         isLoading={isBrandsLoading}
-        isError={isError}
+        isError={isError && !data}
         activeSearchTerm={activeSearchTerm}
       />
     </section>

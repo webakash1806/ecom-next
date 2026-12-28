@@ -7,7 +7,7 @@ import { A11y, Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 
 import PrefetchLink from '@/components/PrefetchLink';
-import { SHOP_PATH, getCategoryProductsPath } from '@/helpers/catalog.helpers';
+import { SHOP_PATH, getCategoryPath } from '@/helpers/catalog.helpers';
 import { type CatalogCategoryNode, useCategoriesTreeQuery } from '@/hooks/useCatalog.hooks';
 
 type CategoryCardProps = {
@@ -19,7 +19,7 @@ const CategoryCard = ({ category }: CategoryCardProps) => {
   const showImage = Boolean(category.imageUrl && !hasImageError);
 
   return (
-    <PrefetchLink to={getCategoryProductsPath(category.id)} className="block h-full w-full">
+    <PrefetchLink to={getCategoryPath(category.slug)} className="block h-full w-full">
       <article className="flex h-full w-full flex-col gap-1 rounded-lg border border-slate-400 bg-white p-1 transition-transform hover:-translate-y-0.5">
         <div className="aspect-square w-full overflow-hidden rounded-md bg-slate-100">
           {showImage ? (

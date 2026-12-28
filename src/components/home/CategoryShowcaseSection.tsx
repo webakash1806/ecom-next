@@ -14,12 +14,13 @@ import {
 } from '@/components/shop/shop-product.helpers';
 import {
   getBannerRedirectPath,
+  getCategoryPath,
   getCategoryProductsPath,
   getCategoryProductsPathBySlug,
 } from '@/helpers/catalog.helpers';
 import { type CatalogCategoryChild, useCategoryPageQuery } from '@/hooks/useCatalog.hooks';
 import { cn } from '@/lib/utils';
-import type { PublicBanner } from '@/types/banner.types';
+import type { CatalogCategoryPage } from '@/types/catalog.types';
 
 import ProductCarousel, { type ProductCarouselItem } from './ProductCarousel';
 
@@ -29,8 +30,8 @@ type CategoryShowcaseSectionProps = {
   categoryEmptyMessage: string;
   categoryLoadErrorMessage: string;
   categorySlug: string;
-  /** Shown until this section's own data arrives. */
-  firstBanner?: PublicBanner | null;
+  /** Sent with the page. Shown until this section's own data arrives. */
+  serverPage?: CatalogCategoryPage | null;
   heroImageAlt: string;
   /** On a phone its banner is the page's biggest picture, so load it first. */
   isFirstOnPage?: boolean;
@@ -54,7 +55,7 @@ type CategoryCardProps = {
 
 const CategoryCard = ({ backgroundClassName, borderClassName, category }: CategoryCardProps) => {
   return (
-    <PrefetchLink to={getCategoryProductsPath(category.id)} className="block h-full">
+    <PrefetchLink to={getCategoryPath(category.slug)} className="block h-full">
       <article
         className={cn(
           'relative h-full overflow-hidden rounded-xl border p-1.5 shadow-sm',
@@ -118,7 +119,6 @@ const CategoryShowcaseSection = ({
   categoryEmptyMessage,
   categoryLoadErrorMessage,
   categorySlug,
-  firstBanner,
   heroImageAlt,
   isFirstOnPage = false,
   navKey,
@@ -130,15 +130,18 @@ const CategoryShowcaseSection = ({
   productLoadErrorMessage,
   productsLimit = 20,
   sectionClassName,
+  serverPage,
   title,
 }: CategoryShowcaseSectionProps) => {
   const categoryPageQuery = useCategoryPageQuery(categorySlug, productsLimit);
-  const productsCurrency = categoryPageQuery.data?.products.currency;
+  const page = categoryPageQuery.data ?? serverPage;
+  const hasServerPrices = !categoryPageQuery.data && !categoryPageQuery.isError;
+  const productsCurrency = page?.products.currency;
 
-  const category = categoryPageQuery.data?.category;
-  const heroBanner = categoryPageQuery.data ? categoryPageQuery.data.banners[0] : firstBanner;
-  const categories = categoryPageQuery.data?.subcategories ?? [];
-  const products: ProductCarouselItem[] = (categoryPageQuery.data?.products.results ?? []).map(
+  const category = page?.category;
+  const heroBanner = page?.banners[0];
+  const categories = page?.subcategories ?? [];
+  const products: ProductCarouselItem[] = (page?.products.results ?? []).map(
     (product) => ({
       id: `${productIdPrefix}-product-${product.id}`,
       title: product.name,
@@ -158,13 +161,13 @@ const CategoryShowcaseSection = ({
   );
 
   const showCategoryLoader =
-    (categoryPageQuery.isLoading || categoryPageQuery.isFetching) && !categoryPageQuery.data;
+    (categoryPageQuery.isLoading || categoryPageQuery.isFetching) && !page;
   const heroSource = heroBanner ?? category;
   const heroImage = heroSource?.imageUrl ?? null;
   const categoryRoute = category?.id
     ? getCategoryProductsPath(category.id)
     : getCategoryProductsPathBySlug(categorySlug);
-  const heroBannerRoute = heroBanner ? getBannerRedirectPath(heroBanner) : categoryRoute;
+  const heroBannerRoute = heroBanner ? getBannerRedirectPath(heroBanner) : getCategoryPath(categorySlug);
   const prevCategoryClass = `${navKey}-cats-nav-prev`;
   const nextCategoryClass = `${navKey}-cats-nav-next`;
 
@@ -172,7 +175,8 @@ const CategoryShowcaseSection = ({
     <section
       className={cn(
         'max-w-8xl mx-auto w-full rounded-xl px-2 py-4 shadow-md md:px-6 md:py-8 lg:px-6 lg:py-7',
-        sectionClassName
+        sectionClassName,
+        hasServerPrices && 'server-prices'
       )}
     >
       <div className="mb-5 flex items-center justify-between gap-3">
@@ -215,7 +219,7 @@ const CategoryShowcaseSection = ({
                 />
               ))}
             </div>
-          ) : categoryPageQuery.isError ? (
+          ) : categoryPageQuery.isError && !page ? (
             <p className="flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-4 text-sm font-medium text-rose-700">
               {categoryLoadErrorMessage}
             </p>
@@ -244,7 +248,7 @@ const CategoryShowcaseSection = ({
                     spaceBetween: 12,
                   },
                 }}
-                className="w-full"
+                className="w-full [--gap:10px] [--slides:2] md:[--gap:12px] lg:[--slides:4]"
               >
                 {categories.map((item) => (
                   <SwiperSlide key={item.id} className="!h-auto">
@@ -275,7 +279,7 @@ const CategoryShowcaseSection = ({
           )}
         </div>
 
-        {categoryPageQuery.isError ? (
+        {categoryPageQuery.isError && !page ? (
           <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-4 text-center text-sm font-medium text-rose-700">
             {productLoadErrorMessage}
           </p>

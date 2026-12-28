@@ -13,13 +13,9 @@ import {
   getUserFullPhoneNumber,
   setAuthenticatedUser,
 } from '@/helpers/auth.helpers';
-import {
-  EMAIL_REGEX,
-  getFullPhoneNumberError,
-  normalizeEmail,
-  normalizeEmailInput,
-} from '@/helpers/contact.helpers';
+import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { getAuthErrorMessage, handleApiError } from '@/helpers/error.helpers';
+import { getFullPhoneNumberError } from '@/helpers/phone.helpers';
 import {
   useResendEmailVerificationOtpMutation,
   useResendPhoneVerificationOtpMutation,

@@ -81,14 +81,13 @@ const normalizeBaseQueryError = (error: unknown): BaseQueryError => {
   };
 };
 
-export const baseQuery: BaseQueryFn<BaseQueryConfig, unknown, BaseQueryError> = async ({
-  url,
-  method = 'GET',
-  schema,
-  responseLabel,
-  ...config
-}) => {
+export const baseQuery: BaseQueryFn<
+  BaseQueryConfig | Promise<BaseQueryConfig>,
+  unknown,
+  BaseQueryError
+> = async (request) => {
   try {
+    const { url, method = 'GET', schema, responseLabel, ...config } = await request;
     const response = await axiosInstance.request({
       url,
       method,

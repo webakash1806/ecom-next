@@ -48,18 +48,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  EMAIL_REGEX,
-  getFullPhoneNumberError,
-  normalizeEmail,
-  normalizeEmailInput,
-} from '@/helpers/contact.helpers';
+import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { getCountryIso2, getCountryName } from '@/helpers/country.helpers';
 import {
   getAddressErrorMessage,
   getAuthErrorMessage,
   handleApiError,
 } from '@/helpers/error.helpers';
+import { getFullPhoneNumberError } from '@/helpers/phone.helpers';
 import { debounce } from '@/helpers/timing.helpers';
 import {
   useCreateAddressMutation,

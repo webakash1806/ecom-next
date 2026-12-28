@@ -10,8 +10,9 @@ import { TagManager } from './_shell/TagManager';
 import { SITE_NAME, SITE_URL, getShopSettings } from './_seo/site';
 import { buildTrackingScript } from './_seo/trackingScript';
 
-const FAVICON =
-  'https://printerpoint.co.in/sandeep/storage/app/public/company/2025-03-25-67e2f27eb7a12.webp';
+const FAVICON = '/assets/favicon.webp';
+const FONT =
+  'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap';
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const { tracking } = await getShopSettings();
@@ -41,18 +42,19 @@ export const dynamic = 'force-dynamic';
 const MARK_FOREIGN_CURRENCY = `try{var c=localStorage.getItem('${STORAGE_KEYS.CURRENCY}');if(c&&c!=='INR')document.documentElement.dataset.foreignCurrency=''}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { logo, contact, tracking } = await getShopSettings();
+  const { logo, contact, social, tracking } = await getShopSettings();
 
   return (
     <html lang="en" suppressHydrationWarning>
-      {tracking?.gtmId ? (
-        <head>
-          <TagManager code={buildTrackingScript(tracking)} />
-        </head>
-      ) : null}
+      <head>
+        {/* Here and not in index.css, so the font starts loading together with that file. */}
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href={FONT} />
+        {tracking?.gtmId ? <TagManager code={buildTrackingScript(tracking)} /> : null}
+      </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: MARK_FOREIGN_CURRENCY }} />
-        <ClientShell logo={logo} contact={contact}>
+        <ClientShell logo={logo} contact={contact} social={social}>
           {children}
         </ClientShell>
       </body>

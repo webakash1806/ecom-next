@@ -1,13 +1,14 @@
-import { PRINTER_CATEGORY_SLUG, type PublicBanner } from '@/types/banner.types';
+import { PRINTER_CATEGORY_SLUG } from '@/types/banner.types';
+import type { CatalogCategoryPage } from '@/types/catalog.types';
 
 import CategoryShowcaseSection from './CategoryShowcaseSection';
 
-const PrintersSection = ({ banner }: { banner?: PublicBanner | null }) => (
+const PrintersSection = ({ serverPage }: { serverPage?: CatalogCategoryPage | null }) => (
   <CategoryShowcaseSection
     title="PRINTERS"
     categorySlug={PRINTER_CATEGORY_SLUG}
     heroImageAlt="Printers"
-    firstBanner={banner}
+    serverPage={serverPage}
     isFirstOnPage
     navKey="printers"
     productIdPrefix="printer"

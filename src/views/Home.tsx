@@ -9,7 +9,7 @@ import HomeMarquee from '@/components/home/HomeMarquee';
 import PrintersSection from '@/components/home/PrintersSection';
 import { useBannersQuery } from '@/hooks/useCatalog.hooks';
 import { useGetMarqueeTextsQuery } from '@/store/api/settingsApi';
-import { HERO_BANNER_TYPE_SLUG, type HomeBanners } from '@/types/banner.types';
+import { HERO_BANNER_TYPE_SLUG, type HomeServerData } from '@/types/banner.types';
 
 const BrandsSection = lazy(() => import('@/components/home/BrandsSection'));
 const CategoriesSection = lazy(() => import('@/components/home/CategoriesSection'));
@@ -24,14 +24,14 @@ const BestSellingsSection = lazy(() => import('@/components/home/BestSellingsSec
 const CATEGORY_BANNER_TYPE_SLUG = 'main-category';
 
 interface HomeProps {
-  banners?: HomeBanners;
+  serverData?: HomeServerData;
 }
 
-const Home = ({ banners: serverBanners }: HomeProps) => {
-  const heroBannersQuery = useBannersQuery(HERO_BANNER_TYPE_SLUG, !serverBanners?.hero);
+const Home = ({ serverData }: HomeProps) => {
+  const heroBannersQuery = useBannersQuery(HERO_BANNER_TYPE_SLUG, !serverData?.hero);
   const categoryBannersQuery = useBannersQuery(CATEGORY_BANNER_TYPE_SLUG);
   const marqueeTextsQuery = useGetMarqueeTextsQuery();
-  const heroBanners = serverBanners?.hero ?? heroBannersQuery.data?.results ?? [];
+  const heroBanners = serverData?.hero ?? heroBannersQuery.data?.results ?? [];
   const isHeroBannersLoading =
     (heroBannersQuery.isLoading || heroBannersQuery.isFetching) && !heroBannersQuery.data;
   const isCategoryBannersLoading =
@@ -41,6 +41,7 @@ const Home = ({ banners: serverBanners }: HomeProps) => {
 
   return (
     <>
+      <h1 className="sr-only">Printers, Ink, Toner &amp; Printer Spares</h1>
       <HeroCarousel banners={heroBanners} isLoading={isHeroBannersLoading} />
       <div className="max-w-8xl mx-auto flex w-full flex-col gap-4 px-1 pb-4 sm:px-2 md:gap-5 md:px-3 md:pb-5 lg:px-3">
         <HomeMarquee marqueeTexts={marqueeTextsQuery.data?.marqueeTexts ?? []} />
@@ -48,7 +49,7 @@ const Home = ({ banners: serverBanners }: HomeProps) => {
           <CategoryBannerStrip banners={categoryBanners} isLoading={isCategoryBannersLoading} />
         </div>
         <div className="mx-auto flex w-full flex-col gap-4 md:gap-5">
-          <PrintersSection banner={serverBanners?.printers} />
+          <PrintersSection serverPage={serverData?.printers} />
           <DeferredHomeSection
             component={BrandsSection}
             placeholderHeightClassName="min-h-[16rem]"

@@ -37,13 +37,14 @@ import {
 } from '@/components/ui/select';
 import { getAuthPath } from '@/helpers/auth.helpers';
 import { SHOP_PATH, getVariationLabel } from '@/helpers/catalog.helpers';
-import { EMAIL_REGEX, getFullPhoneNumberError, normalizeEmail } from '@/helpers/contact.helpers';
+import { EMAIL_REGEX, normalizeEmail } from '@/helpers/contact.helpers';
 import {
   COUNTRY_DIAL_CODE_BY_NAME,
   getCountryIso2,
   getCountryName,
 } from '@/helpers/country.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
+import { getFullPhoneNumberError } from '@/helpers/phone.helpers';
 import { normalizeStateForCountry } from '@/helpers/state.helpers';
 import { useMyAddressesQuery } from '@/hooks/useAddress.hooks';
 import {

@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { WithHomeLayout } from '@/app/_shell/RouteFallback';
-import { getBrand, toDescription } from '@/app/_seo/site';
+import HomeLayout from '@/Layout/HomeLayout';
+import { JsonLd } from '@/app/_seo/JsonLd';
+import { getBrand, getBrandProducts, getBreadcrumbJsonLd, toDescription } from '@/app/_seo/site';
 import { getBrandPath } from '@/helpers/catalog.helpers';
+import { catalogBrandSchema } from '@/types/catalog.types';
 import View from '@/views/BrandDetail';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -35,11 +37,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { slug } = await params;
-  if ((await getBrand(slug)).missing) notFound();
+  const [{ data: brand, missing }, serverProducts] = await Promise.all([
+    getBrand(slug),
+    getBrandProducts(decodeURIComponent(slug)),
+  ]);
+  if (missing) notFound();
 
   return (
-    <WithHomeLayout>
-      <View />
-    </WithHomeLayout>
+    <>
+      {brand ? (
+        <JsonLd
+          data={getBreadcrumbJsonLd([
+            { name: 'Brands', path: '/brands' },
+            { name: brand.name, path: getBrandPath(brand.slug) },
+          ])}
+        />
+      ) : null}
+      <HomeLayout>
+        <View serverBrand={catalogBrandSchema.safeParse(brand).data} serverProducts={serverProducts} />
+      </HomeLayout>
+    </>
   );
 }

@@ -1,6 +1,11 @@
-import { type CatalogSortBy, catalogSortByValues } from '@/types/catalog.types';
+import type { AttributePageType } from '@/helpers/catalog.helpers';
+import {
+  type CatalogProductsParams,
+  type CatalogSortBy,
+  catalogSortByValues,
+} from '@/types/catalog.types';
 
-import { SHOP_DEFAULT_PAGE, SHOP_DEFAULT_SORT } from './shop.constants';
+import { SHOP_DEFAULT_PAGE, SHOP_DEFAULT_SORT, SHOP_PAGE_SIZE } from './shop.constants';
 
 export interface ShopSearchState {
   page: number;
@@ -141,6 +146,26 @@ export const parseShopSearchState = (searchParams: URLSearchParams): ShopSearchS
     maxPrice,
   };
 };
+
+/** The product list the shop page asks for. The server uses it too, so both show the same products. */
+export const toShopProductsParams = (
+  state: ShopSearchState,
+  categoryId?: number,
+  fixedFilter?: { attribute: AttributePageType; term: string }
+): CatalogProductsParams => ({
+  page: state.page,
+  limit: SHOP_PAGE_SIZE,
+  sortBy: state.sortBy,
+  ...(fixedFilter ? { attribute: fixedFilter.attribute, term: fixedFilter.term } : {}),
+  ...(categoryId ? { categoryId } : {}),
+  ...(state.brand ? { brand: state.brand } : {}),
+  ...(state.brandId ? { brandId: state.brandId } : {}),
+  ...(state.search ? { search: state.search } : {}),
+  ...(state.condition ? { condition: state.condition } : {}),
+  ...(state.inStock ? { inStock: true } : {}),
+  ...(state.minPrice !== undefined ? { minPrice: state.minPrice } : {}),
+  ...(state.maxPrice !== undefined ? { maxPrice: state.maxPrice } : {}),
+});
 
 export const applyShopSearchUpdates = (
   currentParams: URLSearchParams,

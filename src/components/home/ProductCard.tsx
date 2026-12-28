@@ -257,9 +257,13 @@ const ProductCard = ({
         </h3>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="text-lg font-bold text-slate-900">{price}</p>
+          <p data-price className="text-lg font-bold text-slate-900">
+            {price}
+          </p>
           {regularPrice ? (
-            <p className="text-xs font-semibold text-slate-500 line-through">{regularPrice}</p>
+            <p data-price className="text-xs font-semibold text-slate-500 line-through">
+              {regularPrice}
+            </p>
           ) : null}
         </div>
 

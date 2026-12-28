@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import PrefetchLink from '@/components/PrefetchLink';
-import { getCategoryProductsPath } from '@/helpers/catalog.helpers';
+import { getCategoryPath } from '@/helpers/catalog.helpers';
 import type { CatalogCategory } from '@/types/catalog.types';
 
 import { CATEGORY_PLACEHOLDER_IMAGE_URL } from './categories.constants';
@@ -17,7 +17,7 @@ const CategoryCard = ({ category }: CategoryCardProps) => {
 
   return (
     <PrefetchLink
-      to={getCategoryProductsPath(category.id)}
+      to={getCategoryPath(category.slug)}
       className="group block h-full overflow-hidden rounded-[5px] border border-[#e5e5e5] bg-white p-2.5 text-center text-[13px] [filter:drop-shadow(0_0_15px_rgba(20,85,172,0.05))]"
     >
       <img

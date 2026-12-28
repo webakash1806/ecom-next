@@ -49,6 +49,8 @@ const currencySlice = createSlice({
         // Persisted so a reload keeps the choice, and so the axios interceptor - which
         // runs outside React and cannot read the store - can set the X-Currency header.
         window.localStorage.setItem(STORAGE_KEYS.CURRENCY, next);
+        // Also set in app/layout.tsx when a page opens. It hides prices the server sent in rupees.
+        document.documentElement.toggleAttribute('data-foreign-currency', next !== DEFAULT_CURRENCY);
       } catch {
         // Storage unavailable (private mode, quota). The in-memory choice still applies
         // for this session; only persistence is lost.

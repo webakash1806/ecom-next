@@ -1,5 +1,3 @@
-import { parsePhoneNumberWithError } from 'libphonenumber-js';
-
 import { apiMessageResponseSchema } from '@/schemas/api-response.schema';
 import type {
   ForgotPasswordSchema,
@@ -14,17 +12,9 @@ import type { BaseQueryConfig } from './base.query';
 
 const AUTH_BASE = '/auth';
 
-const parsePhone = (fullPhone: string) => {
-  try {
-    const phoneNumber = parsePhoneNumberWithError(fullPhone);
-    return {
-      countryCode: `+${phoneNumber.countryCallingCode}`,
-      phoneNumber: String(phoneNumber.nationalNumber),
-    };
-  } catch {
-    throw new Error('Invalid phone number. Include country code, for example +91XXXXXXXXXX');
-  }
-};
+/** Loaded when a number is sent: this file is part of every page, the phone library need not be. */
+const parsePhone = async (fullPhone: string) =>
+  (await import('@/helpers/phone.helpers')).parsePhone(fullPhone);
 
 const withAuthPath = (path: string) => `${AUTH_BASE}${path}`;
 
@@ -49,9 +39,9 @@ export interface VerifyChangePhonePayload extends ChangePhonePayload {
   otp: number;
 }
 
-export const buildRegisterRequest = (data: RegisterSchema): BaseQueryConfig => {
+export const buildRegisterRequest = async (data: RegisterSchema): Promise<BaseQueryConfig> => {
   const { fullPhoneNumber, ...rest } = data;
-  const phoneDetails = parsePhone(fullPhoneNumber);
+  const phoneDetails = await parsePhone(fullPhoneNumber);
 
   return {
     url: withAuthPath('/register'),
@@ -65,7 +55,7 @@ export const buildRegisterRequest = (data: RegisterSchema): BaseQueryConfig => {
   };
 };
 
-export const buildLoginRequest = (data: LoginSchema): BaseQueryConfig => {
+export const buildLoginRequest = async (data: LoginSchema): Promise<BaseQueryConfig> => {
   const { loginMode, ...payload } = data as LoginSchema & {
     fullPhoneNumber?: string;
     googleCode?: string;
@@ -114,7 +104,7 @@ export const buildLoginRequest = (data: LoginSchema): BaseQueryConfig => {
 
   if ('fullPhoneNumber' in payload && payload.fullPhoneNumber) {
     const { fullPhoneNumber, ...rest } = payload;
-    const phoneDetails = parsePhone(fullPhoneNumber);
+    const phoneDetails = await parsePhone(fullPhoneNumber);
     return {
       url: withAuthPath('/login'),
       method: 'POST',
@@ -136,9 +126,9 @@ export const buildLoginRequest = (data: LoginSchema): BaseQueryConfig => {
   };
 };
 
-export const buildSendLoginOtpRequest = (data: SendOtpSchema): BaseQueryConfig => {
+export const buildSendLoginOtpRequest = async (data: SendOtpSchema): Promise<BaseQueryConfig> => {
   if (data.otpMode === 'phone') {
-    const phoneDetails = parsePhone(data.fullPhoneNumber);
+    const phoneDetails = await parsePhone(data.fullPhoneNumber);
     return {
       url: withAuthPath('/send-login-otp'),
       method: 'POST',
@@ -259,8 +249,8 @@ export const buildVerifyChangeEmailRequest = (data: VerifyChangeEmailPayload): B
   };
 };
 
-export const buildSendChangePhoneOtpRequest = (data: ChangePhonePayload): BaseQueryConfig => {
-  const phoneDetails = parsePhone(data.fullPhoneNumber);
+export const buildSendChangePhoneOtpRequest = async (data: ChangePhonePayload): Promise<BaseQueryConfig> => {
+  const phoneDetails = await parsePhone(data.fullPhoneNumber);
   return {
     url: withAuthPath('/change-phone/send-otp'),
     method: 'POST',
@@ -270,8 +260,8 @@ export const buildSendChangePhoneOtpRequest = (data: ChangePhonePayload): BaseQu
   };
 };
 
-export const buildVerifyChangePhoneRequest = (data: VerifyChangePhonePayload): BaseQueryConfig => {
-  const phoneDetails = parsePhone(data.fullPhoneNumber);
+export const buildVerifyChangePhoneRequest = async (data: VerifyChangePhonePayload): Promise<BaseQueryConfig> => {
+  const phoneDetails = await parsePhone(data.fullPhoneNumber);
   return {
     url: withAuthPath('/change-phone/verify'),
     method: 'POST',

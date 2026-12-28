@@ -1,9 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 
-import { WithHomeLayout } from '@/app/_shell/RouteFallback';
-import { getCategoryDetails, toDescription } from '@/app/_seo/site';
+import HomeLayout from '@/Layout/HomeLayout';
+import { JsonLd } from '@/app/_seo/JsonLd';
+import {
+  getBreadcrumbJsonLd,
+  getCategoryDetails,
+  getCategoryTrail,
+  toCategoryCrumbs,
+  toDescription,
+} from '@/app/_seo/site';
 import { getCategoryPath } from '@/helpers/catalog.helpers';
+import { categoryPageSchema } from '@/types/catalog.types';
 import View from '@/views/CategoryDetail';
 
 type Props = { params: Promise<{ path: string[] }> };
@@ -36,16 +44,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const slug = await getSlug(params);
-  if ((await getCategoryDetails(slug)).missing) notFound();
+  const { data, missing } = await getCategoryDetails(slug);
+  if (missing) notFound();
 
   const path = `/product-category/${(await params).path.join('/')}`;
   if (decodeURIComponent(path) !== decodeURIComponent(getCategoryPath(slug))) {
     permanentRedirect(`${getCategoryPath(slug)}/`);
   }
 
+  const category = data?.category;
+  const parents = category ? (await getCategoryTrail([category.id])).slice(0, -1) : [];
+
   return (
-    <WithHomeLayout>
-      <View slug={slug} />
-    </WithHomeLayout>
+    <>
+      {category ? (
+        <JsonLd
+          data={getBreadcrumbJsonLd([
+            { name: 'Categories', path: '/categories' },
+            ...toCategoryCrumbs([...parents, category]),
+          ])}
+        />
+      ) : null}
+      <HomeLayout>
+        <View slug={slug} serverPage={categoryPageSchema.safeParse(data).data} parents={parents} />
+      </HomeLayout>
+    </>
   );
 }

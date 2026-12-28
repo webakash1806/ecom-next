@@ -138,7 +138,7 @@ export const catalogProductDetailSchema = z.object({
   type: z.string().trim().min(1),
   status: z.string().trim().min(1),
   brandId: z.number().int().positive().nullable(),
-  brand: z.object({ name: z.string() }).nullable().optional(),
+  brand: z.object({ name: z.string(), slug: z.string().optional() }).nullable().optional(),
   shortDescription: z.string().nullable(),
   description: z.string().nullable(),
   price: z.string().nullable(),
@@ -247,6 +247,7 @@ export const catalogCategoriesTreeResponseSchema = z.object({
 });
 
 export type CatalogSortBy = (typeof catalogSortByValues)[number];
+export type CategoryLink = z.infer<typeof categoryRefSchema>;
 export type CatalogBrand = z.infer<typeof catalogBrandSchema>;
 export type CatalogBrandList = z.infer<typeof catalogBrandsResponseSchema>;
 export type CatalogCategoryChild = z.infer<typeof categoryChildSchema>;

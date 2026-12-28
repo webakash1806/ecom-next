@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -196,6 +195,17 @@
     font-family: var(--font-sans);
     letter-spacing: var(--tracking-normal);
   }
+}
+
+/* Rupee prices sent with the page, hidden from buyers who chose another currency until theirs arrive. */
+[data-foreign-currency] .server-prices [data-price] {
+  visibility: hidden;
+}
+
+/* Until Swiper starts, give the slides sent with the page the size Swiper will give them. */
+.swiper:not(.swiper-initialized) > .swiper-wrapper > .swiper-slide {
+  width: calc((100% - (var(--slides, 1) - 1) * var(--gap, 0px)) / var(--slides, 1));
+  margin-right: var(--gap, 0px);
 }
 
 html.lenis,

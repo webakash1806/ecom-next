@@ -8,8 +8,12 @@ import ProductFiltersSidebar from '@/components/product/ProductFiltersSidebar';
 import ProductToolbar from '@/components/product/ProductToolbar';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import { getProductNumericPrice } from '@/components/shop/shop-product.helpers';
-import { applyShopSearchUpdates, parseShopSearchState } from '@/components/shop/shop-query.helpers';
-import { SHOP_DEFAULT_PAGE, SHOP_PAGE_SIZE } from '@/components/shop/shop.constants';
+import {
+  applyShopSearchUpdates,
+  parseShopSearchState,
+  toShopProductsParams,
+} from '@/components/shop/shop-query.helpers';
+import { SHOP_DEFAULT_PAGE } from '@/components/shop/shop.constants';
 import {
   Drawer,
   DrawerBody,
@@ -25,7 +29,11 @@ import {
   usePriceFilterMax,
   useProductsQuery,
 } from '@/hooks/useCatalog.hooks';
-import type { CatalogCategoryNode, CatalogSortBy } from '@/types/catalog.types';
+import type {
+  CatalogCategoryNode,
+  CatalogProductList,
+  CatalogSortBy,
+} from '@/types/catalog.types';
 
 const normalizeCategorySlug = (value: string) => value.trim().toLowerCase();
 
@@ -52,9 +60,11 @@ const findCategoryIdBySlug = (
 type ShopProps = {
   /** Set on the model, product-code and compatible-brand pages. */
   fixedFilter?: { attribute: AttributePageType; term: string; title: string };
+  /** The first products, sent with the page. Shown until the browser has its own copy. */
+  serverProducts?: CatalogProductList;
 };
 
-const Shop = ({ fixedFilter }: ShopProps) => {
+const Shop = ({ fixedFilter, serverProducts }: ShopProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
@@ -86,36 +96,13 @@ const Shop = ({ fixedFilter }: ShopProps) => {
   );
 
   const productQueryParams = useMemo(
-    () => ({
-      page: searchState.page,
-      limit: SHOP_PAGE_SIZE,
-      sortBy: searchState.sortBy,
-      ...(fixedFilter ? { attribute: fixedFilter.attribute, term: fixedFilter.term } : {}),
-      ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
-      ...(searchState.brand ? { brand: searchState.brand } : {}),
-      ...(searchState.brandId ? { brandId: searchState.brandId } : {}),
-      ...(searchState.search ? { search: searchState.search } : {}),
-      ...(searchState.condition ? { condition: searchState.condition } : {}),
-      ...(searchState.inStock ? { inStock: true } : {}),
-      ...(searchState.minPrice !== undefined ? { minPrice: searchState.minPrice } : {}),
-      ...(searchState.maxPrice !== undefined ? { maxPrice: searchState.maxPrice } : {}),
-    }),
-    [
-      fixedFilter,
-      searchState.brand,
-      searchState.brandId,
-      searchState.condition,
-      searchState.inStock,
-      searchState.maxPrice,
-      searchState.minPrice,
-      searchState.page,
-      searchState.search,
-      searchState.sortBy,
-      resolvedCategoryId,
-    ]
+    () => toShopProductsParams(searchState, resolvedCategoryId, fixedFilter),
+    [fixedFilter, resolvedCategoryId, searchState]
   );
 
   const productsQuery = useProductsQuery(productQueryParams, !isCategorySlugPendingResolution);
+  const productList = productsQuery.data ?? serverProducts;
+  const hasServerPrices = !productsQuery.data && !productsQuery.isError;
 
   const updateSearchState = (updates: {
     page?: number | null;
@@ -233,16 +220,15 @@ const Shop = ({ fixedFilter }: ShopProps) => {
     searchState.inStock === true,
     hasPriceRangeFilter,
   ].filter(Boolean).length;
-  const totalResults = productsQuery.data?.totalResults ?? 0;
+  const totalResults = productList?.totalResults ?? 0;
   const displayedResultsCount = totalResults;
-  const totalPages = productsQuery.data?.totalPages ?? 0;
-  const currentPage = productsQuery.data?.page ?? searchState.page;
+  const totalPages = productList?.totalPages ?? 0;
+  const currentPage = productList?.page ?? searchState.page;
   const isInitialProductsLoading =
-    isCategorySlugPendingResolution || (productsQuery.isLoading && !productsQuery.data);
+    isCategorySlugPendingResolution || (productsQuery.isLoading && !productList);
   const hasMorePages = totalPages > 0 && currentPage < totalPages;
   const priceBoundValues = useMemo(() => {
-    const productList = productsQuery.data?.results ?? [];
-    const numericPrices = productList
+    const numericPrices = (productsQuery.data?.results ?? [])
       .map((product) => getProductNumericPrice(product))
       .filter((price): price is number => price !== null);
 
@@ -346,17 +332,21 @@ const Shop = ({ fixedFilter }: ShopProps) => {
             <ProductFiltersSidebar key={`desktop-${filterSidebarKey}`} {...filtersSidebarProps} />
           </div>
 
-          <div className="min-w-0">
+          <div className={`min-w-0 ${hasServerPrices ? 'server-prices' : ''}`}>
             <ShopProductGrid
-              currency={productsQuery.data?.currency}
-              products={productsQuery.data?.results ?? []}
+              currency={productList?.currency}
+              products={productList?.results ?? []}
               isLoading={isInitialProductsLoading}
-              isError={productsQuery.isError}
+              isError={productsQuery.isError && !productList}
             />
 
             <div className="pb-2">
               {hasMorePages ? (
-                <div ref={loadMoreRef} className="mt-6 flex items-center justify-center">
+                // Watched only once the browser's own list is in, or coming into view too early is missed.
+                <div
+                  ref={productsQuery.data ? loadMoreRef : undefined}
+                  className="mt-6 flex items-center justify-center"
+                >
                   <div className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
                     {productsQuery.isFetching ? 'Loading more products...' : 'Scroll to load more'}
                   </div>

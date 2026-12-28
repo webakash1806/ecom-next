@@ -1,6 +1,9 @@
 import type { CatalogSortBy } from '@/types/catalog.types';
 
 export const SHOP_PAGE_SIZE = 20;
+/** Products on a category page and on a brand page. Used by the server and the browser. */
+export const CATEGORY_PRODUCTS_LIMIT = 12;
+export const BRAND_PRODUCTS_LIMIT = 16;
 export const SHOP_DEFAULT_PAGE = 1;
 export const SHOP_DEFAULT_SORT: CatalogSortBy = 'createdAt:desc';
 

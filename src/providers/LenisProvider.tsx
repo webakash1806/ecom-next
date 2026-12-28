@@ -44,6 +44,14 @@ const shouldPreventLenis = (node: HTMLElement): boolean => {
   return false;
 };
 
+let activeLenis: Lenis | null = null;
+
+/** Opens a new page at its top. A glide started on the last page is stopped, or it goes on here. */
+export const scrollToTop = () => {
+  activeLenis?.reset();
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+};
+
 export const LenisProvider = ({ children }: LenisProviderProps) => {
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -64,8 +72,10 @@ export const LenisProvider = ({ children }: LenisProviderProps) => {
       touchMultiplier: 1,
       prevent: shouldPreventLenis,
     });
+    activeLenis = lenis;
 
     return () => {
+      activeLenis = null;
       lenis.destroy();
     };
   }, []);

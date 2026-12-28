@@ -206,11 +206,11 @@ export const RegisterForm = ({ onToggleForm, onRequireVerification }: RegisterFo
 
         <p className="text-muted-foreground text-center text-[10px] leading-relaxed sm:text-[11px]">
           By creating an account or logging in, you agree with our{' '}
-          <Link to="/terms" className="font-medium underline">
+          <Link to="/terms-of-service/" className="font-medium underline">
             T&C
           </Link>{' '}
           and{' '}
-          <Link to="/privacy" className="font-medium underline">
+          <Link to="/privacy-policy/" className="font-medium underline">
             Privacy Policy
           </Link>
         </p>

@@ -5,8 +5,7 @@ import { A11y, Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 
 import PrefetchLink from '@/components/PrefetchLink';
-import { getBrandLogoUrl } from '@/config/brandLogos';
-import { getBrandProductsPath } from '@/helpers/catalog.helpers';
+import { getBrandPath } from '@/helpers/catalog.helpers';
 import { useBrandsQuery } from '@/hooks/useCatalog.hooks';
 import type { CatalogBrand } from '@/types/catalog.types';
 
@@ -18,14 +17,12 @@ const BrandsSection = () => {
   const isBrandsLoading = isLoading || isFetching;
 
   const renderBrandCard = ({ name: brandName, imageUrl, imageSrcSet }: CatalogBrand) => {
-    const logoUrl = imageUrl ?? getBrandLogoUrl(brandName);
-
-    if (logoUrl) {
+    if (imageUrl) {
       return (
         <img
           sizes="auto, 200px"
           srcSet={imageSrcSet ?? undefined}
-          src={logoUrl}
+          src={imageUrl}
           alt={brandName}
           loading="lazy"
           className="object-contain"
@@ -89,7 +86,7 @@ const BrandsSection = () => {
             {!isBrandsLoading &&
               brands.map((brand) => (
                 <SwiperSlide key={brand.name}>
-                  <PrefetchLink to={getBrandProductsPath(brand.name)}>
+                  <PrefetchLink to={getBrandPath(brand.slug)}>
                     <article className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-[10px] border border-[#aeb0b5] bg-white">
                       {renderBrandCard(brand)}
                     </article>

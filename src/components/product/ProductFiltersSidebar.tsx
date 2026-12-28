@@ -4,7 +4,6 @@ import type { FocusEvent, FormEvent } from 'react';
 import { ChevronDown, Filter, Grid2x2 } from 'lucide-react';
 
 import { formatPriceLabel } from '@/components/shop/shop-product.helpers';
-import { getBrandLogoUrl } from '@/config/brandLogos';
 import { useHydrated } from '@/hooks/useHydrated';
 import type { CatalogBrand, CatalogCategoryNode } from '@/types/catalog.types';
 
@@ -43,14 +42,12 @@ const CategoryThumb = ({
 }: {
   category: CatalogCategoryNode;
 }) => {
-  const fallbackBrandLogo = getBrandLogoUrl(name);
-
-  if (imageUrl || fallbackBrandLogo) {
+  if (imageUrl) {
     return (
       <img
         sizes="20px"
         srcSet={imageSrcSet ?? undefined}
-        src={imageUrl || fallbackBrandLogo || undefined}
+        src={imageUrl}
         alt={name}
         loading="lazy"
         className="h-5 w-5 rounded object-contain"

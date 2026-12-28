@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { isValidFullPhoneNumber } from '@/helpers/contact.helpers';
+import { isValidFullPhoneNumber } from '@/helpers/phone.helpers';
 
 const emailField = z
   .string()

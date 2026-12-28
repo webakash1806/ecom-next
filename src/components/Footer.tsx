@@ -4,7 +4,7 @@ import { Mail, User } from 'lucide-react';
 
 import PrefetchLink from '@/components/PrefetchLink';
 import StoreLogo from '@/components/StoreLogo';
-import { ShopContactContext } from '@/components/shop-contact';
+import { ShopContactContext, SocialLinksContext, type SocialName } from '@/components/shop-contact';
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
@@ -32,38 +32,44 @@ const policyLinks = policyPageSlugValues
     to: getPolicyPagePath(slug),
   }));
 
-const socialItems = [
+const socialItems: {
+  label: string;
+  name: SocialName;
+  viewBox: string;
+  path: string;
+  iconClassName: string;
+}[] = [
   {
     label: 'Facebook',
-    href: 'https://www.facebook.com/profile.php?id=100089441711143&mibextid=ZbWKwL',
+    name: 'facebook',
     viewBox: '0 0 24 24',
     path: 'M22.675 0h-21.35C.597 0 0 .597 0 1.326v21.348C0 23.403.597 24 1.326 24h11.495v-9.294H9.692v-3.622h3.129V8.413c0-3.1 1.894-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.312h3.587l-.467 3.622h-3.12V24h6.116C23.403 24 24 23.403 24 22.674V1.326C24 .597 23.403 0 22.675 0z',
     iconClassName: 'text-[#1877F2]',
   },
   {
     label: 'Instagram',
-    href: 'https://www.instagram.com/printer_point_/',
+    name: 'instagram',
     viewBox: '0 0 24 24',
     path: 'M7.75 2C4.57 2 2 4.57 2 7.75v8.5C2 19.43 4.57 22 7.75 22h8.5C19.43 22 22 19.43 22 16.25v-8.5C22 4.57 19.43 2 16.25 2h-8.5ZM7.75 4h8.5A3.75 3.75 0 0 1 20 7.75v8.5A3.75 3.75 0 0 1 16.25 20h-8.5A3.75 3.75 0 0 1 4 16.25v-8.5A3.75 3.75 0 0 1 7.75 4Zm9.5 1.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5ZM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z',
     iconClassName: 'text-[#E1306C]',
   },
   {
     label: 'X',
-    href: 'https://x.com/PrinterPointIN',
+    name: 'x',
     viewBox: '0 0 24 24',
     path: 'M18.901 1.153h3.68l-8.04 9.188 9.458 12.506H16.6l-5.8-7.584-6.639 7.584H.48l8.6-9.83L0 1.154h7.594l5.243 6.932L18.901 1.153Zm-1.291 19.468h2.039L6.486 3.24H4.298L17.61 20.621Z',
     iconClassName: 'text-black',
   },
   {
     label: 'YouTube',
-    href: 'https://www.youtube.com/@PrinterPoint',
+    name: 'youtube',
     viewBox: '0 0 24 24',
     path: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z',
     iconClassName: 'text-[#FF0000]',
   },
   {
     label: 'LinkedIn',
-    href: 'https://www.linkedin.com/in/PrinterPointIN',
+    name: 'linkedin',
     viewBox: '0 0 24 24',
     path: 'M22.23 0H1.77C.8 0 0 .77 0 1.72v20.56C0 23.23.8 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.72V1.72C24 .77 23.2 0 22.23 0zM7.12 20.45H3.56V9h3.56v11.45zM5.34 7.58c-1.14 0-2.06-.92-2.06-2.06 0-1.14.92-2.06 2.06-2.06 1.14 0 2.06.92 2.06 2.06 0 1.14-.92 2.06-2.06 2.06zM20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67h-3.56V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29z',
     iconClassName: 'text-[#0A66C2]',
@@ -72,6 +78,7 @@ const socialItems = [
 
 const Footer: React.FC = () => {
   const contact = useContext(ShopContactContext);
+  const social = useContext(SocialLinksContext);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterMessage, setNewsletterMessage] = useState<{
     tone: 'success' | 'error';
@@ -137,7 +144,7 @@ const Footer: React.FC = () => {
                   className="inline-block overflow-hidden rounded-md"
                 >
                   <img
-                    src="https://etasi.org/staging/public/assets/front-end/png/apple_app.png"
+                    src="/assets/app-store-badge.png"
                     alt="Download on the App Store"
                     className="h-14 w-auto object-contain"
                     loading="lazy"
@@ -150,7 +157,7 @@ const Footer: React.FC = () => {
                   className="inline-block overflow-hidden rounded-md"
                 >
                   <img
-                    src="https://etasi.org/staging/public/assets/front-end/png/google_app.png"
+                    src="/assets/google-play-badge.png"
                     alt="Get it on Google Play"
                     className="h-14 w-auto object-contain"
                     loading="lazy"
@@ -256,24 +263,26 @@ const Footer: React.FC = () => {
                     </PrefetchLink>
                   </div>
                   <div className="flex items-center gap-1.5 md:justify-end">
-                    {socialItems.map(({ label, href, viewBox, path, iconClassName }) => (
-                      <a
-                        key={label}
-                        href={href}
-                        aria-label={label}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm transition-transform hover:scale-105"
-                      >
-                        <svg
-                          viewBox={viewBox}
-                          aria-hidden="true"
-                          className={`h-3.5 w-3.5 fill-current ${iconClassName}`}
+                    {socialItems
+                      .filter(({ name }) => social[name])
+                      .map(({ label, name, viewBox, path, iconClassName }) => (
+                        <a
+                          key={label}
+                          href={social[name]}
+                          aria-label={label}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm transition-transform hover:scale-105"
                         >
-                          <path d={path} />
-                        </svg>
-                      </a>
-                    ))}
+                          <svg
+                            viewBox={viewBox}
+                            aria-hidden="true"
+                            className={`h-3.5 w-3.5 fill-current ${iconClassName}`}
+                          >
+                            <path d={path} />
+                          </svg>
+                        </a>
+                      ))}
                   </div>
                 </div>
               </div>

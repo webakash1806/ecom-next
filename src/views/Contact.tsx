@@ -10,13 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  EMAIL_REGEX,
-  getFullPhoneNumberError,
-  normalizeEmail,
-  normalizeEmailInput,
-} from '@/helpers/contact.helpers';
+import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
+import { getFullPhoneNumberError } from '@/helpers/phone.helpers';
 import { useCreateGuestSupportTicketMutation } from '@/hooks/useSupport.hooks';
 
 const DEFAULT_SUPPORT_CATEGORY = 'GENERAL' as const;
@@ -173,9 +169,9 @@ const Contact = () => {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-            <h2 className="text-center text-xl font-semibold text-slate-900 md:text-2xl">
+            <h1 className="text-center text-xl font-semibold text-slate-900 md:text-2xl">
               Send us a message
-            </h2>
+            </h1>
 
             {notice ? (
               <div ref={noticeRef}>

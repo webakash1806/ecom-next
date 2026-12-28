@@ -53,17 +53,20 @@ const sanitizePolicyHtml = (html: string): string => {
 
 interface PolicyPageProps {
   slug?: PolicyPageSlug;
+  /** The saved text, sent with the page when it needs no cleaning. */
+  serverContent?: string;
 }
 
-const PolicyPage = ({ slug }: PolicyPageProps) => {
+const PolicyPage = ({ slug, serverContent }: PolicyPageProps) => {
   const { slug: rawSlug } = useParams<{ slug: string }>();
   const resolvedSlug = slug ?? rawSlug;
   const policySlug = resolvedSlug && isPolicyPageSlug(resolvedSlug) ? resolvedSlug : undefined;
   const policyQuery = usePolicyPageQuery(policySlug, Boolean(policySlug));
-  const policyContent = policyQuery.data?.content ?? null;
+  const freshContent = policyQuery.data?.content;
+  const policyContent = policyQuery.data ? freshContent : serverContent;
   const sanitizedHtml = useMemo(
-    () => (policyContent ? sanitizePolicyHtml(policyContent) : ''),
-    [policyContent]
+    () => (freshContent ? sanitizePolicyHtml(freshContent) : (serverContent ?? '')),
+    [freshContent, serverContent]
   );
 
   if (!policySlug) {
@@ -78,7 +81,7 @@ const PolicyPage = ({ slug }: PolicyPageProps) => {
 
   const policyMeta = getPolicyPageMeta(policySlug);
 
-  if (policyQuery.isLoading || policyQuery.isFetching) {
+  if (!policyContent && (policyQuery.isLoading || policyQuery.isFetching)) {
     return (
       <section className="mx-auto w-full max-w-[1200px] px-3 py-6 md:px-4 md:py-8">
         <div className="space-y-4">
@@ -90,7 +93,7 @@ const PolicyPage = ({ slug }: PolicyPageProps) => {
     );
   }
 
-  if (policyQuery.isError || !policyQuery.data) {
+  if (!policyContent && (policyQuery.isError || !policyQuery.data)) {
     return (
       <section className="mx-auto w-full max-w-[1200px] px-3 py-6 md:px-4 md:py-8">
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-5 text-sm font-medium text-red-700">

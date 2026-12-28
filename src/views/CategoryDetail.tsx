@@ -10,18 +10,22 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 
 import RichText from '@/components/RichText';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
+import { CATEGORY_PRODUCTS_LIMIT } from '@/components/shop/shop.constants';
 import {
   getBannerRedirectPath,
   getCategoryPath,
   getCategoryProductsPath,
 } from '@/helpers/catalog.helpers';
-import { handleApiError } from '@/helpers/error.helpers';
+import { getApiErrorStatus, handleApiError } from '@/helpers/error.helpers';
 import { useCategoryPageQuery } from '@/hooks/useCatalog.hooks';
-import type { CatalogCategory, CatalogCategoryChild } from '@/types/catalog.types';
+import type {
+  CatalogCategory,
+  CatalogCategoryChild,
+  CatalogCategoryPage,
+  CategoryLink,
+} from '@/types/catalog.types';
 
 const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
-
-const CATEGORY_PRODUCTS_LIMIT = 12;
 
 const SubcategoryCarouselCard = ({
   category,
@@ -63,8 +67,18 @@ const SubcategoryCarouselCard = ({
   );
 };
 
-const CategoryDetail = ({ slug }: { slug?: string }) => {
+interface CategoryDetailProps {
+  slug?: string;
+  /** Sent with the page. Shown until the browser has its own copy. */
+  serverPage?: CatalogCategoryPage;
+  /** The categories above it, top one first. */
+  parents?: CategoryLink[];
+}
+
+const CategoryDetail = ({ slug, serverPage, parents = [] }: CategoryDetailProps) => {
   const categoryPageQuery = useCategoryPageQuery(slug, CATEGORY_PRODUCTS_LIMIT);
+  const page = categoryPageQuery.data ?? serverPage;
+  const hasServerPrices = !categoryPageQuery.data && !categoryPageQuery.isError;
 
   if (!slug) {
     return (
@@ -76,7 +90,7 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
     );
   }
 
-  if (categoryPageQuery.isLoading) {
+  if (categoryPageQuery.isLoading && !page) {
     return (
       <section className="mx-auto w-full max-w-[1320px] px-3 py-4 md:px-4 md:py-5">
         <div className="space-y-4">
@@ -106,7 +120,7 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
     );
   }
 
-  if (categoryPageQuery.isError || !categoryPageQuery.data) {
+  if (!page || getApiErrorStatus(categoryPageQuery.error) === 404) {
     return (
       <section className="mx-auto w-full max-w-[1320px] px-3 py-4 md:px-4 md:py-5">
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-5 text-sm font-medium text-red-700">
@@ -117,7 +131,7 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
     );
   }
 
-  const { category, subcategories, banners, products } = categoryPageQuery.data;
+  const { category, subcategories, banners, products } = page;
   const bannerPrevClass = 'category-detail-banner-nav-prev';
   const bannerNextClass = 'category-detail-banner-nav-next';
   const subcategoryPrevClass = 'category-detail-subcategory-nav-prev';
@@ -140,6 +154,16 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
               Categories
             </Link>
           </li>
+          {parents.map((parent) => (
+            <li key={parent.id} className="contents">
+              <span aria-hidden>
+                <ChevronRight size={14} />
+              </span>
+              <Link to={getCategoryPath(parent.slug)} className="hover:text-[#1b4f89]">
+                {parent.name}
+              </Link>
+            </li>
+          ))}
           <li aria-hidden>
             <ChevronRight size={14} />
           </li>
@@ -287,7 +311,7 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
                   spaceBetween: 12,
                 },
               }}
-              className="w-full"
+              className="w-full [--gap:10px] [--slides:2] md:[--gap:12px] md:[--slides:3] lg:[--slides:4]"
             >
               {subcategories.map((subcategory) => (
                 <SwiperSlide key={subcategory.id} className="!h-auto">
@@ -314,7 +338,7 @@ const CategoryDetail = ({ slug }: { slug?: string }) => {
         </section>
       ) : null}
 
-      <section className="mt-6">
+      <section className={`mt-6 ${hasServerPrices ? 'server-prices' : ''}`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold text-[#132d4f] md:text-2xl">Latest Products</h2>

@@ -1,12 +1,27 @@
-import type { ShopContact } from '@/components/shop-contact';
-import type { AttributePageType } from '@/helpers/catalog.helpers';
+import { headers } from 'next/headers';
+
+import { buildGetBrandProductsRequest, buildGetProductsRequest } from '@/api/catalog.api';
+import type { ShopContact, SocialLinks } from '@/components/shop-contact';
+import { parseShopSearchState, toShopProductsParams } from '@/components/shop/shop-query.helpers';
+import { BRAND_PRODUCTS_LIMIT, CATEGORY_PRODUCTS_LIMIT } from '@/components/shop/shop.constants';
+import { type AttributePageType, getCategoryPath } from '@/helpers/catalog.helpers';
 import {
   HERO_BANNER_TYPE_SLUG,
-  type HomeBanners,
+  type HomeServerData,
   PRINTER_CATEGORY_SLUG,
-  publicBannerSchema,
   publicBannersResponseSchema,
 } from '@/types/banner.types';
+import {
+  type CatalogBrandList,
+  type CatalogCategoryTreeList,
+  type CatalogProductList,
+  type CategoryLink,
+  catalogBrandsResponseSchema,
+  catalogCategoriesTreeResponseSchema,
+  catalogProductsResponseSchema,
+  categoryPageSchema,
+} from '@/types/catalog.types';
+import { type PolicyPageSlug, policyPageSchema } from '@/types/settings.types';
 
 import type { TrackingIds } from './trackingScript';
 
@@ -83,11 +98,12 @@ export type ApiProduct = {
   images: (ApiImage & { isPrimary: boolean })[];
   variations?: ApiVariation[];
   brand?: { name: string; slug: string } | null;
+  categories: CategoryLink[];
   currency?: string;
 };
 
 export type ApiCategoryDetails = {
-  category: { name: string; slug: string; description: string | null; imageUrl: string | null };
+  category: { id: number; name: string; slug: string; description: string | null; imageUrl: string | null };
 };
 
 export type ApiBrand = {
@@ -102,7 +118,10 @@ export type ApiBrand = {
 export const getProduct = (slug: string) => apiLookup<ApiProduct>(`/products/${encodeURIComponent(slug)}`, 60);
 
 export const getCategoryDetails = (slug: string) =>
-  apiLookup<ApiCategoryDetails>(`/categories/${encodeURIComponent(slug)}/details`);
+  apiLookup<ApiCategoryDetails>(
+    `/categories/${encodeURIComponent(slug)}/details?limit=${CATEGORY_PRODUCTS_LIMIT}`,
+    60
+  );
 
 type ApiAttributePage = { slug: string; name: string };
 
@@ -120,6 +139,13 @@ const FALLBACK_CONTACT: ShopContact = {
   phone: '+917009902737',
 };
 
+type Company = Partial<
+  Record<
+    'name' | 'addressLine1' | 'addressLine2' | 'city' | 'state' | 'postcode' | 'country' | 'logo',
+    string
+  >
+>;
+
 /**
  * What every page needs from the admin's settings: the logo from Company Details (null means the
  * built-in one), the header's email and numbers, and the tag IDs from Events & Tracking (null means off). Every page waits for
@@ -128,9 +154,12 @@ const FALLBACK_CONTACT: ShopContact = {
 export const getShopSettings = async (): Promise<{
   logo: string | null;
   contact: ShopContact;
+  /** Empty when they could not be read, so the footer shows no icons rather than old ones. */
+  social: SocialLinks;
+  company: Company;
   tracking: TrackingIds | null;
 }> => {
-  const unread = { logo: null, contact: FALLBACK_CONTACT, tracking: null };
+  const unread = { logo: null, contact: FALLBACK_CONTACT, social: {}, company: {}, tracking: null };
   try {
     const res = await fetch(`${API_BASE_URL}/settings`, {
       next: { revalidate: 60 },
@@ -138,18 +167,67 @@ export const getShopSettings = async (): Promise<{
     });
     if (!res.ok) return unread;
     const settings = (await res.json()) as {
-      company?: { logo?: string };
+      company?: Company;
       contact?: ShopContact;
+      social?: SocialLinks;
       tracking?: TrackingIds | null;
     };
     return {
       logo: settings.company?.logo || null,
       contact: settings.contact ?? FALLBACK_CONTACT,
+      social: settings.social ?? {},
+      company: settings.company ?? {},
       tracking: settings.tracking ?? null,
     };
   } catch {
     return unread;
   }
+};
+
+/**
+ * Who runs this site, for Google: name, logo, contact, address and official social pages, from the
+ * admin's Company Details. Blank ones are left out.
+ */
+export const getOrganizationJsonLd = async () => {
+  const { company, contact, logo, social } = await getShopSettings();
+  const street = [company.addressLine1, company.addressLine2].filter(Boolean).join(', ');
+  const organization = `${SITE_URL}/#organization`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'OnlineStore',
+        '@id': organization,
+        name: SITE_NAME,
+        legalName: company.name || undefined,
+        url: `${SITE_URL}/`,
+        logo: logo ?? `${SITE_URL}/assets/logo.png`,
+        email: contact.email || undefined,
+        telephone: contact.phone || undefined,
+        address: street
+          ? {
+              '@type': 'PostalAddress',
+              streetAddress: street,
+              addressLocality: company.city || undefined,
+              addressRegion: company.state || undefined,
+              postalCode: company.postcode || undefined,
+              // Google asks for the two-letter code; the admin's box is free text.
+              addressCountry: /^india$/i.test(company.country ?? '')
+                ? 'IN'
+                : company.country || undefined,
+            }
+          : undefined,
+        sameAs: Object.values(social).filter(Boolean),
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        url: `${SITE_URL}/`,
+        name: SITE_NAME,
+        publisher: { '@id': organization },
+      },
+    ],
+  };
 };
 
 /** Read again each minute, and given up on quickly, because the page waits for it. */
@@ -166,21 +244,146 @@ const quickGet = async (path: string): Promise<unknown> => {
 };
 
 /**
- * The home page's biggest pictures: the top banners on a computer, the Printers banner on a
- * phone. Sent with the page so they start loading at once. Anything missing here is loaded by
- * the browser instead.
+ * The top of the home page: the big banners and the Printers section with its products. Sent with
+ * the page so they show at once. Anything missing here is loaded by the browser instead.
  */
-export const getHomeBanners = async (): Promise<HomeBanners> => {
+export const getHomeServerData = async (): Promise<HomeServerData> => {
   const [hero, printers] = await Promise.all([
     quickGet(`/banners?type=${HERO_BANNER_TYPE_SLUG}`),
-    quickGet(`/categories/${PRINTER_CATEGORY_SLUG}/details?limit=1`),
+    quickGet(`/categories/${PRINTER_CATEGORY_SLUG}/details?limit=20`),
   ]);
-  const printersBanner = (printers as { banners?: unknown[] } | null)?.banners?.[0];
   return {
     hero: publicBannersResponseSchema.safeParse(hero).data?.results ?? null,
-    printers: publicBannerSchema.safeParse(printersBanner).data ?? null,
+    printers: categoryPageSchema.safeParse(printers).data ?? null,
   };
 };
+
+type Crumb = { name: string; path: string };
+
+/** The path shown at the top of a page, for Google. Home is added in front. */
+export const getBreadcrumbJsonLd = (crumbs: Crumb[]) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [{ name: 'Home', path: '' }, ...crumbs].map(({ name, path }, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name,
+    item: `${SITE_URL}${path}/`,
+  })),
+});
+
+export const toCategoryCrumbs = (categories: CategoryLink[]): Crumb[] =>
+  categories.map(({ name, slug }) => ({ name, path: getCategoryPath(slug) }));
+
+type FlatCategory = CategoryLink & { parentId: number | null; productCount: number };
+
+/** A category with its parents, top one first. */
+const withParents = (id: number, byId: Map<number, FlatCategory>): FlatCategory[] => {
+  const trail: FlatCategory[] = [];
+  let category = byId.get(id);
+  while (category && !trail.includes(category)) {
+    trail.unshift(category);
+    category = byId.get(category.parentId ?? 0);
+  }
+  return trail;
+};
+
+/** The words of a name, without a plural "s". */
+const nameWords = (name: string) =>
+  new Set((name.toLowerCase().match(/[a-z0-9]{2,}/g) ?? []).map((word) => word.replace(/s+$/, '')));
+
+/**
+ * The categories to show above a product or category page, top one first. A product is often in
+ * several, some of them wrong: the deepest wins, then the one that shares most words with the
+ * product's name, then the one with the fewest products. Empty when the list could not be read.
+ */
+export const getCategoryTrail = async (
+  categoryIds: number[],
+  productName = ''
+): Promise<CategoryLink[]> => {
+  const list = (await quickGet('/categories?flat=true')) as { results?: FlatCategory[] } | null;
+  const byId = new Map(list?.results?.map((category) => [category.id, category]));
+  const words = nameWords(productName);
+  const [{ trail } = { trail: [] }] = categoryIds
+    .map((id) => withParents(id, byId))
+    .filter((trail) => trail.length > 0)
+    .map((trail) => {
+      const { name, productCount } = trail[trail.length - 1];
+      const shared = [...nameWords(name)].filter((word) => words.has(word)).length;
+      return { trail, shared, productCount };
+    })
+    .sort(
+      (a, b) =>
+        b.trail.length - a.trail.length ||
+        b.shared - a.shared ||
+        a.productCount - b.productCount
+    );
+  // Goes to the browser with the page, so only what the links need.
+  return trail.map(({ id, name, slug }) => ({ id, name, slug }));
+};
+
+const getProductList = async ({ url, params }: ReturnType<typeof buildGetProductsRequest>) =>
+  catalogProductsResponseSchema.safeParse(await quickGet(`${url}?${new URLSearchParams(params)}`)).data;
+
+export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** The first products of a shop list. undefined when the browser should load them itself. */
+export const getShopProducts = async (
+  searchParams: SearchParams,
+  fixedFilter?: { attribute: AttributePageType; term: string },
+  onSale = false
+): Promise<CatalogProductList | undefined> => {
+  // Already in the shop, changing a filter or scrolling: the browser is loading the list by now.
+  if ((await headers()).get('sec-fetch-dest') === 'empty') return undefined;
+
+  const query = new URLSearchParams(
+    Object.entries(await searchParams).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : []))
+  );
+  const state = parseShopSearchState(query);
+  // Prices are typed in the buyer's currency, which the server does not know. Category names are
+  // looked up in the browser. Search words are endless, and each one would be kept on disk.
+  if (state.page > 1 || state.search || state.categorySlug || state.minPrice !== undefined || state.maxPrice !== undefined) {
+    return undefined;
+  }
+  return getProductList(
+    buildGetProductsRequest({
+      ...toShopProductsParams(state, state.categoryId, fixedFilter),
+      ...(onSale ? { onSale: true } : {}),
+    })
+  );
+};
+
+/** For the Brands page. undefined when the browser should load the list itself. */
+export const getBrandList = async (): Promise<CatalogBrandList | undefined> =>
+  catalogBrandsResponseSchema.safeParse(await quickGet('/brands')).data;
+
+/** For the Categories page: the two levels it shows, without texts, which is a third of the size. */
+export const getCategoryList = async (): Promise<CatalogCategoryTreeList | undefined> => {
+  const tree = catalogCategoriesTreeResponseSchema.safeParse(await quickGet('/categories')).data;
+  return (
+    tree && {
+      results: tree.results.map((category) => ({
+        ...category,
+        description: null,
+        children: category.children.map((child) => ({ ...child, description: null, children: [] })),
+      })),
+    }
+  );
+};
+
+// The browser cleans a policy text before showing it; the server has no page to clean it in. So
+// anything but plain text, links and pictures is left to the browser.
+const NEEDS_CLEANING =
+  /<(?:script|iframe|object|embed|form|button|svg|math|base|meta|link|style)\b|[\s"'/]on\w+\s*=|\b(?:href|src|srcset|action)\s*=\s*(?!"(?:https?:|mailto:|tel:|[/#]))/i;
+
+/** The saved text of a policy page. undefined when the browser should load it itself. */
+export const getPolicyContent = async (slug: PolicyPageSlug): Promise<string | undefined> => {
+  const content = policyPageSchema.safeParse(await quickGet(`/settings/policies/${slug}`)).data?.content;
+  return content && !NEEDS_CLEANING.test(content) ? content : undefined;
+};
+
+export const getBrandProducts = (slug: string) =>
+  getProductList(buildGetBrandProductsRequest(slug, { page: 1, limit: BRAND_PRODUCTS_LIMIT, sortBy: 'name:asc' }));
 
 /** null when the brand list could not be loaded (not the same as "no brands"). */
 export const getBrands = async (): Promise<ApiBrand[] | null> =>

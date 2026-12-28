@@ -31,6 +31,8 @@ export type AttributePageType = 'compatible-model' | 'product-code' | 'compatibl
 export const getAttributePagePath = (type: AttributePageType, slug: string): string =>
   `/${type}/${encodeURIComponent(slug)}`;
 
+// Menus and cards open the real category and brand pages above, as on the old site. These filtered
+// lists are for the "see all products" buttons.
 export const getCategoryProductsPath = (categoryId: number): string =>
   `${SHOP_PATH}?categoryId=${categoryId}`;
 
@@ -54,7 +56,7 @@ export const getBannerRedirectPath = (
     case 'brand':
       return getBrandPath(banner.redirectSlug);
     case 'category':
-      return getCategoryProductsPathBySlug(banner.redirectSlug);
+      return getCategoryPath(banner.redirectSlug);
     case 'product':
     default:
       return getProductPath(banner.redirectSlug);

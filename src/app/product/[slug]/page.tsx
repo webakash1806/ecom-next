@@ -2,8 +2,16 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import HomeLayout from '@/Layout/HomeLayout';
-import { SITE_URL, getProduct, toDescription } from '@/app/_seo/site';
-import { getProductPath } from '@/helpers/catalog.helpers';
+import { JsonLd } from '@/app/_seo/JsonLd';
+import {
+  SITE_URL,
+  getBreadcrumbJsonLd,
+  getCategoryTrail,
+  getProduct,
+  toCategoryCrumbs,
+  toDescription,
+} from '@/app/_seo/site';
+import { SHOP_PATH, getProductPath } from '@/helpers/catalog.helpers';
 import { pickVariation } from '@/helpers/variation-link.helpers';
 import { catalogProductDetailSchema } from '@/types/catalog.types';
 import View from '@/views/ProductDetail';
@@ -45,6 +53,12 @@ export default async function Page({ params, searchParams }: Props) {
   const { slug } = await params;
   const { data: product, missing } = await getProduct(slug);
   if (missing) notFound();
+  const trail = product
+    ? await getCategoryTrail(
+        product.categories.map(({ id }) => id),
+        product.name
+      )
+    : [];
 
   // The option the page will show, so the price Google reads is the one the buyer sees.
   const query = new URLSearchParams(
@@ -92,15 +106,17 @@ export default async function Page({ params, searchParams }: Props) {
 
   return (
     <>
-      {jsonLd ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      {jsonLd ? <JsonLd data={jsonLd} /> : null}
+      {product ? (
+        <JsonLd
+          data={getBreadcrumbJsonLd([
+            { name: 'Products', path: SHOP_PATH },
+            ...toCategoryCrumbs(trail),
+          ])}
         />
       ) : null}
-      {/* Not WithHomeLayout: its Suspense box makes React send "Loading..." first and hold the product back. */}
       <HomeLayout>
-        <View serverProduct={catalogProductDetailSchema.safeParse(product).data} />
+        <View serverProduct={catalogProductDetailSchema.safeParse(product).data} trail={trail} />
       </HomeLayout>
     </>
   );

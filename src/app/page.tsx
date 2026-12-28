@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { getHomeBanners } from '@/app/_seo/site';
-import { WithHomeLayout } from '@/app/_shell/RouteFallback';
+import { JsonLd } from '@/app/_seo/JsonLd';
+import { getHomeServerData, getOrganizationJsonLd } from '@/app/_seo/site';
+import HomeLayout from '@/Layout/HomeLayout';
 import View from '@/views/Home';
 
 export const metadata: Metadata = {
@@ -10,11 +11,14 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const banners = await getHomeBanners();
+  const [serverData, jsonLd] = await Promise.all([getHomeServerData(), getOrganizationJsonLd()]);
 
   return (
-    <WithHomeLayout>
-      <View banners={banners} />
-    </WithHomeLayout>
+    <>
+      <JsonLd data={jsonLd} />
+      <HomeLayout>
+        <View serverData={serverData} />
+      </HomeLayout>
+    </>
   );
 }

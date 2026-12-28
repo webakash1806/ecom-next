@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight, Grid2x2 } from 'lucide-react';
 
 import PrefetchLink from '@/components/PrefetchLink';
-import { getCategoryProductsPath } from '@/helpers/catalog.helpers';
+import { getCategoryPath } from '@/helpers/catalog.helpers';
 import { type CatalogCategoryNode, useCategoriesTreeQuery } from '@/hooks/useCatalog.hooks';
 
 type CategoryTreeDropdownProps = {
@@ -18,8 +18,6 @@ type CategoryTreeItemProps = {
   onNavigate?: () => void;
   onToggleCategory: (categoryId: number) => void;
 };
-
-const getCategoryRoute = (categoryId: number) => getCategoryProductsPath(categoryId);
 
 const CategoryThumb = ({
   category: { imageUrl, imageSrcSet, name },
@@ -73,7 +71,7 @@ const DesktopCategoryListItem = ({
   return (
     <li>
       <PrefetchLink
-        to={getCategoryRoute(category.id)}
+        to={getCategoryPath(category.slug)}
         onClick={(event) => {
           onHover?.();
 
@@ -173,7 +171,7 @@ const DesktopCategoryTree = ({ categories, onNavigate }: DesktopCategoryTreeProp
             {activeGrandChildren.map((category) => (
               <li key={category.id}>
                 <PrefetchLink
-                  to={getCategoryRoute(category.id)}
+                  to={getCategoryPath(category.slug)}
                   onClick={onNavigate}
                   className="flex w-full items-center px-4 py-2 text-[14px] font-medium text-slate-700 transition-colors hover:bg-white"
                 >
@@ -208,7 +206,7 @@ const CategoryTreeItem = ({
         style={{ paddingLeft: `${8 + leftPadding}px` }}
       >
         <PrefetchLink
-          to={getCategoryRoute(category.id)}
+          to={getCategoryPath(category.slug)}
           onClick={onNavigate}
           className="flex min-w-0 flex-1 items-center gap-3"
         >

@@ -8,7 +8,12 @@ import { useLocation, useNavigate, usePathname } from 'react-router-dom';
 import { Toaster } from 'sonner';
 
 import { StoreLogoContext } from '@/components/StoreLogo';
-import { type ShopContact, ShopContactContext } from '@/components/shop-contact';
+import {
+  type ShopContact,
+  ShopContactContext,
+  type SocialLinks,
+  SocialLinksContext,
+} from '@/components/shop-contact';
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/config/constants';
 import { buildAuthSearch, getAuthenticatedUser } from '@/helpers/auth.helpers';
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
@@ -17,6 +22,7 @@ import { useCurrentUserQuery } from '@/hooks/useAuth.hooks';
 import { applyGoogleTranslateDomPatch } from '@/lib/googleTranslateDomPatch';
 import { trackClick, trackSearch } from '@/lib/tracking';
 import { AppProviders } from '@/providers/AppProviders';
+import { scrollToTop } from '@/providers/LenisProvider';
 import { prefetchLikelyRoutes } from '@/routing/route-modules';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
@@ -44,7 +50,7 @@ const ScrollToTop = () => {
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    scrollToTop();
   }, [scrollKey]);
 
   return null;
@@ -120,7 +126,6 @@ const AuthRequiredRouteWrapper = ({ children }: { children: ReactNode }) => {
 
 const ThemeAndPrefetch = () => {
   const theme = useAppSelector(selectTheme);
-  const user = useAppSelector(selectUser);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -149,9 +154,8 @@ const ThemeAndPrefetch = () => {
       return;
     }
 
-    const likelyRoutes = user
-      ? [SHOP_PATH, '/on-sale', '/brands', '/categories', '/cart', '/profile']
-      : [SHOP_PATH, '/on-sale', '/brands', '/categories', '/auth', '/cart'];
+    // Small and likely. The others load when their link is touched or pointed at.
+    const likelyRoutes = [SHOP_PATH, '/brands', '/categories'];
     const typedWindow = window as Window & {
       cancelIdleCallback?: (handle: number) => void;
       requestIdleCallback?: (callback: () => void) => number;
@@ -174,7 +178,7 @@ const ThemeAndPrefetch = () => {
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [user]);
+  }, []);
 
   return null;
 };
@@ -183,10 +187,12 @@ export const ClientShell = ({
   children,
   contact,
   logo,
+  social,
 }: {
   children: ReactNode;
   contact: ShopContact;
   logo: string | null;
+  social: SocialLinks;
 }) => (
   <AppProviders>
     <ThemeAndPrefetch />
@@ -197,7 +203,9 @@ export const ClientShell = ({
     </Suspense>
     <StoreLogoContext.Provider value={logo}>
       <ShopContactContext.Provider value={contact}>
-        <AuthRequiredRouteWrapper>{children}</AuthRequiredRouteWrapper>
+        <SocialLinksContext.Provider value={social}>
+          <AuthRequiredRouteWrapper>{children}</AuthRequiredRouteWrapper>
+        </SocialLinksContext.Provider>
       </ShopContactContext.Provider>
     </StoreLogoContext.Provider>
     <Toaster position="top-center" richColors />

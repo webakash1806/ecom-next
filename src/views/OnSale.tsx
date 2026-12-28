@@ -24,7 +24,7 @@ import {
   usePriceFilterMax,
   useProductsQuery,
 } from '@/hooks/useCatalog.hooks';
-import type { CatalogCategoryNode, CatalogSortBy } from '@/types/catalog.types';
+import type { CatalogCategoryNode, CatalogProductList, CatalogSortBy } from '@/types/catalog.types';
 
 const normalizeCategorySlug = (value: string) => value.trim().toLowerCase();
 
@@ -46,7 +46,8 @@ const findCategoryIdBySlug = (
   return undefined;
 };
 
-const OnSale = () => {
+/** serverProducts is sent with the page and shown until the browser has its own copy. */
+const OnSale = ({ serverProducts }: { serverProducts?: CatalogProductList }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
@@ -105,6 +106,8 @@ const OnSale = () => {
   );
 
   const productsQuery = useProductsQuery(productQueryParams, !isCategorySlugPendingResolution);
+  const productList = productsQuery.data ?? serverProducts;
+  const hasServerPrices = !productsQuery.data && !productsQuery.isError;
 
   const updateSearchState = (updates: Parameters<typeof applyShopSearchUpdates>[1]) => {
     const nextParams = applyShopSearchUpdates(searchParams, updates);
@@ -191,16 +194,15 @@ const OnSale = () => {
     hasPriceRangeFilter,
   ].filter(Boolean).length;
 
-  const totalResults = productsQuery.data?.totalResults ?? 0;
+  const totalResults = productList?.totalResults ?? 0;
   const displayedResultsCount = totalResults;
-  const totalPages = productsQuery.data?.totalPages ?? 0;
-  const currentPage = productsQuery.data?.page ?? searchState.page;
+  const totalPages = productList?.totalPages ?? 0;
+  const currentPage = productList?.page ?? searchState.page;
   const isInitialProductsLoading =
-    isCategorySlugPendingResolution || (productsQuery.isLoading && !productsQuery.data);
+    isCategorySlugPendingResolution || (productsQuery.isLoading && !productList);
   const hasMorePages = totalPages > 0 && currentPage < totalPages;
   const priceBoundValues = useMemo(() => {
-    const productList = productsQuery.data?.results ?? [];
-    const numericPrices = productList
+    const numericPrices = (productsQuery.data?.results ?? [])
       .map((product) => getProductNumericPrice(product))
       .filter((price): price is number => price !== null);
 
@@ -295,17 +297,21 @@ const OnSale = () => {
             <ProductFiltersSidebar key={`desktop-${filterSidebarKey}`} {...filtersSidebarProps} />
           </div>
 
-          <div className="min-w-0">
+          <div className={`min-w-0 ${hasServerPrices ? 'server-prices' : ''}`}>
             <ShopProductGrid
-              currency={productsQuery.data?.currency}
-              products={productsQuery.data?.results ?? []}
+              currency={productList?.currency}
+              products={productList?.results ?? []}
               isLoading={isInitialProductsLoading}
-              isError={productsQuery.isError}
+              isError={productsQuery.isError && !productList}
             />
 
             <div className="pb-2">
               {hasMorePages ? (
-                <div ref={loadMoreRef} className="mt-6 flex items-center justify-center">
+                // Watched only once the browser's own list is in, or coming into view too early is missed.
+                <div
+                  ref={productsQuery.data ? loadMoreRef : undefined}
+                  className="mt-6 flex items-center justify-center"
+                >
                   <div className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
                     {productsQuery.isFetching ? 'Loading more products...' : 'Scroll to load more'}
                   </div>

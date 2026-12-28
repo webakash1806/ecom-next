@@ -15,13 +15,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { getFullPhoneNumberError } from '@/helpers/contact.helpers';
 import {
   COUNTRY_DIAL_CODE_BY_NAME,
   getCountryIso2,
   getCountryName,
 } from '@/helpers/country.helpers';
 import { getAddressErrorMessage } from '@/helpers/error.helpers';
+import { getFullPhoneNumberError } from '@/helpers/phone.helpers';
 import { debounce } from '@/helpers/timing.helpers';
 import { useCreateAddressMutation, useUpdateAddressMutation } from '@/hooks/useAddress.hooks';
 import { useLazyLocationLookupQuery } from '@/hooks/useLocation.hooks';

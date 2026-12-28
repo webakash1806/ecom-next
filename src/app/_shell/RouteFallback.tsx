@@ -23,6 +23,7 @@ export const SuspendedRoute = ({
   fullScreen?: boolean;
 }) => <Suspense fallback={<PageFallback fullScreen={fullScreen} />}>{children}</Suspense>;
 
+/** Its Suspense box makes React send "Loading..." first, so pages sent with products use HomeLayout alone. */
 export const WithHomeLayout = ({ children }: { children: ReactNode }) => (
   <HomeLayout>
     <SuspendedRoute>{children}</SuspendedRoute>

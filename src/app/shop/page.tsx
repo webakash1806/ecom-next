@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { WithHomeLayout } from '@/app/_shell/RouteFallback';
+import HomeLayout from '@/Layout/HomeLayout';
+import { type SearchParams, getShopProducts } from '@/app/_seo/site';
 import View from '@/views/Shop';
 
 export const metadata: Metadata = {
@@ -8,10 +9,12 @@ export const metadata: Metadata = {
   alternates: { canonical: '/shop' },
 };
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: SearchParams }) {
+  const serverProducts = await getShopProducts(searchParams);
+
   return (
-    <WithHomeLayout>
-      <View />
-    </WithHomeLayout>
+    <HomeLayout>
+      <View serverProducts={serverProducts} />
+    </HomeLayout>
   );
 }

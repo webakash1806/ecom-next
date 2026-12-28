@@ -41,8 +41,9 @@ import {
 import { getAuthPath } from '@/helpers/auth.helpers';
 import {
   SHOP_PATH,
+  getBrandPath,
   getBrandProductsPath,
-  getCategoryProductsPath,
+  getCategoryPath,
   getVariationLabel,
 } from '@/helpers/catalog.helpers';
 import { getApiErrorStatus, handleApiError } from '@/helpers/error.helpers';
@@ -61,8 +62,11 @@ import { useToggleWishlistMutation, useWishlistProductState } from '@/hooks/useW
 import { useTrackProductView } from '@/lib/tracking';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
-import { DEFAULT_CURRENCY, selectCurrency } from '@/store/slices/currencySlice';
-import type { CatalogProductDetail, CatalogProductVariation } from '@/types/catalog.types';
+import type {
+  CatalogProductDetail,
+  CatalogProductVariation,
+  CategoryLink,
+} from '@/types/catalog.types';
 import type { ProductQuestionStatus } from '@/types/productQuestions.types';
 
 const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
@@ -202,27 +206,21 @@ const toQuestionStatusLabel = (status: ProductQuestionStatus): string =>
 interface ProductDetailProps {
   /** Sent with the page, in rupees and up to a few minutes old. Shown until the browser has its own copy. */
   serverProduct?: CatalogProductDetail;
+  /** The categories above it, top one first. */
+  trail?: CategoryLink[];
 }
 
-const ProductDetail = ({ serverProduct }: ProductDetailProps) => {
+const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { search } = useLocation();
   const user = useAppSelector(selectUser);
   const { data: freshProduct, error, isError, isLoading } = useProductBySlugQuery(slug);
   const product = freshProduct ?? serverProduct;
-  // The buyer's own currency is still on its way: do not show them the rupee price first.
-  const isPricePending =
-    useAppSelector(selectCurrency) !== DEFAULT_CURRENCY && !freshProduct && !isError;
-  const priceLabel = (value: string | null) =>
-    isPricePending ? (
-      '…'
-    ) : (
-      // data-foreign-currency is set in app/layout.tsx, before this page's JavaScript has loaded.
-      <span className={freshProduct || isError ? '' : '[[data-foreign-currency]_&]:invisible'}>
-        {formatPriceLabel(value, product?.currency)}
-      </span>
-    );
+  const hasServerPrices = !freshProduct && !isError;
+  const priceLabel = (value: string | null) => (
+    <span data-price>{formatPriceLabel(value, product?.currency)}</span>
+  );
   const cartQuery = useCartQuery(Boolean(user));
   const { data: brandsData } = useBrandsQuery(Boolean(product?.brandId));
   const addCartItemMutation = useAddCartItemMutation();
@@ -410,8 +408,10 @@ const ProductDetail = ({ serverProduct }: ProductDetailProps) => {
       : null;
   const legacyBrandName = product ? getLegacyProductBrand(product) : null;
   const productBrand = resolvedBrand?.name ?? legacyBrandName ?? 'N/A';
-  const brandRoute = resolvedBrand
-    ? getBrandProductsPath(resolvedBrand.slug)
+  // The brand sent with the product is used until the list of shown brands is in.
+  const brandSlug = brandsData ? resolvedBrand?.slug : product?.brand?.slug;
+  const brandRoute = brandSlug
+    ? getBrandPath(brandSlug)
     : legacyBrandName
       ? getBrandProductsPath(legacyBrandName)
       : null;
@@ -724,7 +724,9 @@ const ProductDetail = ({ serverProduct }: ProductDetailProps) => {
   }
 
   return (
-    <section className="bg-[#f0f2f7] p-2 sm:p-3 md:p-4 [&_button]:cursor-pointer">
+    <section
+      className={`bg-[#f0f2f7] p-2 sm:p-3 md:p-4 [&_button]:cursor-pointer ${hasServerPrices ? 'server-prices' : ''}`}
+    >
       <div className="max-w-8xl mx-auto">
         <nav aria-label="breadcrumb" className="mb-4">
           <ol className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#4e6382]">
@@ -741,12 +743,12 @@ const ProductDetail = ({ serverProduct }: ProductDetailProps) => {
                 Products
               </Link>
             </li>
-            {product.categories.slice(0, 2).map((category) => (
+            {trail.map((category) => (
               <li key={category.id} className="contents">
                 <span aria-hidden>
                   <ChevronRight size={16} />
                 </span>
-                <Link to={getCategoryProductsPath(category.id)} className="hover:text-[#1b4f89]">
+                <Link to={getCategoryPath(category.slug)} className="hover:text-[#1b4f89]">
                   {category.name}
                 </Link>
               </li>
@@ -1259,7 +1261,7 @@ const ProductDetail = ({ serverProduct }: ProductDetailProps) => {
                       <span key={category.id}>
                         {index > 0 ? <span className="text-[#1f5f99]">, </span> : null}
                         <Link
-                          to={getCategoryProductsPath(category.id)}
+                          to={getCategoryPath(category.slug)}
                           className="text-[#1f5f99] hover:underline"
                         >
                           {category.name}

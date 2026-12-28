@@ -1,12 +1,18 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { WithHomeLayout } from '@/app/_shell/RouteFallback';
-import { getAttributePage } from '@/app/_seo/site';
+import HomeLayout from '@/Layout/HomeLayout';
+import { JsonLd } from '@/app/_seo/JsonLd';
+import {
+  type SearchParams,
+  getAttributePage,
+  getBreadcrumbJsonLd,
+  getShopProducts,
+} from '@/app/_seo/site';
 import { type AttributePageType, getAttributePagePath } from '@/helpers/catalog.helpers';
 import View from '@/views/Shop';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: SearchParams };
 
 /** The old site's list pages: /compatible-model/x/, /product-code/x/ and /compatible-brand/x/. */
 export const createAttributePage = (type: AttributePageType) => {
@@ -30,13 +36,18 @@ export const createAttributePage = (type: AttributePageType) => {
         openGraph: { title: name, description, url: path },
       };
     },
-    Page: async ({ params }: Props) => {
+    Page: async ({ params, searchParams }: Props) => {
       const { slug, name } = await load(params);
+      const fixedFilter = { attribute: type, term: slug, title: name };
+      const serverProducts = await getShopProducts(searchParams, fixedFilter);
 
       return (
-        <WithHomeLayout>
-          <View fixedFilter={{ attribute: type, term: slug, title: name }} />
-        </WithHomeLayout>
+        <>
+          <JsonLd data={getBreadcrumbJsonLd([{ name, path: getAttributePagePath(type, slug) }])} />
+          <HomeLayout>
+            <View fixedFilter={fixedFilter} serverProducts={serverProducts} />
+          </HomeLayout>
+        </>
       );
     },
   };

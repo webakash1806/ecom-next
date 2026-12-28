@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type CSSProperties, useMemo } from 'react';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import 'swiper/css';
@@ -91,7 +91,9 @@ const ProductCarousel = ({
             spaceBetween: 8,
           },
         }}
-        className={carouselClassName}
+        style={{ '--slides-lg': largeSlidesPerView } as CSSProperties}
+        // Same numbers as slidesPerView and spaceBetween above, for the time before Swiper starts.
+        className={`[--gap:10px] [--slides:1.6] min-[420px]:[--slides:2] sm:[--gap:12px] sm:[--slides:3.2] md:[--slides:2.6] lg:[--gap:8px] lg:[--slides:var(--slides-lg)] ${carouselClassName}`}
       >
         {isLoading
           ? Array.from({ length: skeletonCount }).map((_, index) => (

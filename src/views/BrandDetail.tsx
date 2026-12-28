@@ -6,14 +6,19 @@ import { ChevronRight } from 'lucide-react';
 
 import RichText from '@/components/RichText';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
-import { getBrandLogoUrl } from '@/config/brandLogos';
+import { BRAND_PRODUCTS_LIMIT } from '@/components/shop/shop.constants';
 import { findBrandByName, getBrandProductsPath } from '@/helpers/catalog.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
 import { useBrandProductsQuery, useBrandsQuery } from '@/hooks/useCatalog.hooks';
+import type { CatalogBrand, CatalogProductList } from '@/types/catalog.types';
 
-const BRAND_PRODUCTS_LIMIT = 16;
+interface BrandDetailProps {
+  /** Both are sent with the page. Shown until the browser has its own copy. */
+  serverBrand?: CatalogBrand;
+  serverProducts?: CatalogProductList;
+}
 
-const BrandDetail = () => {
+const BrandDetail = ({ serverBrand, serverProducts }: BrandDetailProps) => {
   const { slug } = useParams<{ slug: string }>();
   const brandsQuery = useBrandsQuery();
   const brandProductsQuery = useBrandProductsQuery(
@@ -28,8 +33,11 @@ const BrandDetail = () => {
 
   const brands = brandsQuery.data?.results ?? [];
   const brand =
-    brands.find((item) => item.slug === slug) ?? (slug ? findBrandByName(brands, slug) : undefined);
-  const brandLogoUrl = brand?.imageUrl ?? (brand ? getBrandLogoUrl(brand.name) : null);
+    brands.find((item) => item.slug === slug) ??
+    (slug ? findBrandByName(brands, slug) : undefined) ??
+    (brandsQuery.data ? undefined : serverBrand);
+  const productList = brandProductsQuery.data ?? serverProducts;
+  const hasServerPrices = !brandProductsQuery.data && !brandProductsQuery.isError;
   const isInvalidBrand =
     Boolean(slug) &&
     brandsQuery.isSuccess &&
@@ -57,7 +65,7 @@ const BrandDetail = () => {
     );
   }
 
-  if ((brandsQuery.isLoading && !brand) || brandProductsQuery.isLoading) {
+  if ((brandsQuery.isLoading && !brand) || (brandProductsQuery.isLoading && !productList)) {
     return (
       <section className="mx-auto w-full max-w-[1320px] px-3 py-4 md:px-4 md:py-5">
         <div className="space-y-4">
@@ -79,7 +87,7 @@ const BrandDetail = () => {
     );
   }
 
-  if (brandProductsQuery.isError) {
+  if (brandProductsQuery.isError && !productList) {
     return (
       <section className="mx-auto w-full max-w-[1320px] px-3 py-4 md:px-4 md:py-5">
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-5 text-sm font-medium text-red-700">
@@ -90,8 +98,8 @@ const BrandDetail = () => {
     );
   }
 
-  const products = brandProductsQuery.data?.results ?? [];
-  const totalProducts = brandProductsQuery.data?.totalResults ?? brand?.productCount ?? 0;
+  const products = productList?.results ?? [];
+  const totalProducts = productList?.totalResults ?? brand?.productCount ?? 0;
   const brandTitle = brand?.name ?? slug;
 
   return (
@@ -120,11 +128,11 @@ const BrandDetail = () => {
 
       <section className="grid gap-4 overflow-hidden rounded-3xl bg-linear-to-br from-[#f1f5fa] via-white to-[#e8eef6] p-5 shadow-sm md:grid-cols-[0.7fr_1.3fr] md:p-7">
         <div className="flex min-h-[220px] items-center justify-center rounded-3xl border border-white/70 bg-white/90 p-6 shadow-sm">
-          {brandLogoUrl ? (
+          {brand?.imageUrl ? (
             <img
               sizes="auto, 480px"
-              srcSet={brand?.imageSrcSet ?? undefined}
-              src={brandLogoUrl}
+              srcSet={brand.imageSrcSet ?? undefined}
+              src={brand.imageUrl}
               alt={brandTitle}
               loading="lazy"
               className="max-h-[180px] w-full object-contain"
@@ -176,7 +184,7 @@ const BrandDetail = () => {
         </div>
       </section>
 
-      <section className="mt-6">
+      <section className={`mt-6 ${hasServerPrices ? 'server-prices' : ''}`}>
         <div className="mb-3">
           <h2 className="text-xl font-semibold text-[#132d4f] md:text-2xl">Products</h2>
           <p className="mt-1 text-sm text-[#607389]">
@@ -184,7 +192,7 @@ const BrandDetail = () => {
           </p>
         </div>
         <ShopProductGrid
-          currency={brandProductsQuery.data?.currency}
+          currency={productList?.currency}
           isError={false}
           isLoading={false}
           products={products}

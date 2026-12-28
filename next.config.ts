@@ -22,6 +22,9 @@ const permanentRedirects: Record<string, string> = {
   '/parcel-panel': '/track-order/',
   '/wishlist': '/profile/?tab=wishlist',
   '/latest-offer': '/on-sale/',
+  '/customer-care': '/contact/',
+  '/real-vs-fake': '/anti-counterfeit/',
+  '/shipping-policy/international-shipping': '/shipping-policy/',
   // Links in emails the old site already sent. The number in them is WordPress's
   // own id, not the order number, and is not saved here, so they cannot open one order.
   '/my-account/view-order/:id': '/profile/?tab=orders',
@@ -56,6 +59,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
   images: { unoptimized: true },
+  // Title, description and canonical go in <head> for everyone. Next sends them later, in <body>, to
+  // browsers and to Googlebot, and Google ignores a canonical there.
+  htmlLimitedBots: /.*/,
   trailingSlash: true, // the old site's addresses all end in "/"
   redirects: async () =>
     Object.entries(permanentRedirects).map(([source, destination]) => ({ source, destination, permanent: true })),

@@ -14,13 +14,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  EMAIL_REGEX,
-  getFullPhoneNumberError,
-  normalizeEmail,
-  normalizeEmailInput,
-} from '@/helpers/contact.helpers';
+import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
+import { getFullPhoneNumberError } from '@/helpers/phone.helpers';
 import { getPolicyPagePath } from '@/helpers/policy.helpers';
 import { useMyOrdersQuery } from '@/hooks/useOrders.hooks';
 import {
