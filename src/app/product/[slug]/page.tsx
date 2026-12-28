@@ -8,6 +8,7 @@ import {
   getBreadcrumbJsonLd,
   getCategoryTrail,
   getProduct,
+  getSeoText,
   toCategoryCrumbs,
   toDescription,
 } from '@/app/_seo/site';
@@ -30,22 +31,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (missing) notFound();
   if (!product) return { title: 'Product' };
 
-  const description = toDescription(product.shortDescription, product.description, product.name);
+  const { title, shareTitle, description } = getSeoText(
+    product,
+    product.shortDescription,
+    product.description,
+    product.name
+  );
   const image = primaryImage(product.images);
   const path = getProductPath(product.slug);
 
   return {
-    title: product.name,
+    title,
     description,
     alternates: { canonical: path },
     openGraph: {
       type: 'website',
-      title: product.name,
+      title: shareTitle,
       description,
       url: path,
       images: image ? [{ url: image, alt: product.name }] : undefined,
     },
-    twitter: { card: 'summary_large_image', title: product.name, description, images: image ? [image] : undefined },
+    twitter: { card: 'summary_large_image', title: shareTitle, description, images: image ? [image] : undefined },
   };
 }
 

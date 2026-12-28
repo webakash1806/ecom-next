@@ -19,6 +19,7 @@ const quickLinks = [
   { label: 'Shop', to: SHOP_PATH },
   { label: 'Categories', to: '/categories' },
   { label: 'Brands', to: '/brands' },
+  { label: 'About Us', to: '/about-us' },
   { label: 'Contact', to: '/contact' },
   { label: 'On Sale', to: '/on-sale' },
   { label: 'New Arrivals', to: `${SHOP_PATH}?sortBy=createdAt:desc` },

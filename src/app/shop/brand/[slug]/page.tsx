@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import HomeLayout from '@/Layout/HomeLayout';
 import { JsonLd } from '@/app/_seo/JsonLd';
-import { getBrand, getBrandProducts, getBreadcrumbJsonLd, toDescription } from '@/app/_seo/site';
+import { getBrand, getBrandProducts, getBreadcrumbJsonLd, getSeoText } from '@/app/_seo/site';
 import { getBrandPath } from '@/helpers/catalog.helpers';
 import { catalogBrandSchema } from '@/types/catalog.types';
 import View from '@/views/BrandDetail';
@@ -16,18 +16,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (missing) notFound();
   if (!brand) return { title: 'Brand' };
 
-  const description = toDescription(
+  const { title, shareTitle, description } = getSeoText(
+    brand,
     brand.description,
     `Shop genuine ${brand.name} printers, ink, toner and spares online.`
   );
   const path = getBrandPath(brand.slug);
 
   return {
-    title: brand.name,
+    title,
     description,
     alternates: { canonical: path },
     openGraph: {
-      title: brand.name,
+      title: shareTitle,
       description,
       url: path,
       images: brand.imageUrl ? [{ url: brand.imageUrl, alt: brand.name }] : undefined,

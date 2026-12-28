@@ -46,6 +46,7 @@ import {
 import { getAuthPath } from '@/helpers/auth.helpers';
 import {
   SHOP_PATH,
+  getAttributePagePath,
   getBrandPath,
   getBrandProductsPath,
   getCategoryPath,
@@ -1434,37 +1435,48 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                 </div>
               ) : null}
 
-              {activeTab === 'additional-information' ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-sm">
-                    <tbody>
-                      <tr className="border-b border-[#e8edf5]">
+              {/* Always on the page, so Google finds the links to the model and part pages. */}
+              <div className="overflow-x-auto" hidden={activeTab !== 'additional-information'}>
+                <table className="w-full border-collapse text-sm">
+                  <tbody>
+                    <tr className="border-b border-[#e8edf5]">
+                      <th className="w-1/3 bg-[#f7f9fd] px-3 py-2 text-left font-semibold text-[#1f3b5f]">
+                        Weight
+                      </th>
+                      <td className="px-3 py-2">{weightLabel || 'N/A'}</td>
+                    </tr>
+                    <tr className="border-b border-[#e8edf5]">
+                      <th className="w-1/3 bg-[#f7f9fd] px-3 py-2 text-left font-semibold text-[#1f3b5f]">
+                        Dimensions
+                      </th>
+                      <td className="px-3 py-2">{dimensionsLabelWithUnit || 'N/A'}</td>
+                    </tr>
+                    {visibleAttributes.map((attribute) => (
+                      <tr
+                        key={`${attribute.name}-${attribute.value}`}
+                        className="border-b border-[#e8edf5]"
+                      >
                         <th className="w-1/3 bg-[#f7f9fd] px-3 py-2 text-left font-semibold text-[#1f3b5f]">
-                          Weight
+                          {attribute.name}
                         </th>
-                        <td className="px-3 py-2">{weightLabel || 'N/A'}</td>
+                        <td className="px-3 py-2">
+                          {attribute.listPage ? (
+                            <Link
+                              to={getAttributePagePath(attribute.listPage.type, attribute.listPage.slug)}
+                              prefetch={false}
+                              className="text-[#1a4f87] underline underline-offset-2 hover:no-underline"
+                            >
+                              {attribute.value}
+                            </Link>
+                          ) : (
+                            attribute.value
+                          )}
+                        </td>
                       </tr>
-                      <tr className="border-b border-[#e8edf5]">
-                        <th className="w-1/3 bg-[#f7f9fd] px-3 py-2 text-left font-semibold text-[#1f3b5f]">
-                          Dimensions
-                        </th>
-                        <td className="px-3 py-2">{dimensionsLabelWithUnit || 'N/A'}</td>
-                      </tr>
-                      {visibleAttributes.map((attribute) => (
-                        <tr
-                          key={`${attribute.name}-${attribute.value}`}
-                          className="border-b border-[#e8edf5]"
-                        >
-                          <th className="w-1/3 bg-[#f7f9fd] px-3 py-2 text-left font-semibold text-[#1f3b5f]">
-                            {attribute.name}
-                          </th>
-                          <td className="px-3 py-2">{attribute.value}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
               {activeTab === 'qa' ? (
                 <div className="space-y-6">

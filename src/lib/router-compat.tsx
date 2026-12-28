@@ -99,6 +99,8 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   to: To;
   replace?: boolean;
   state?: unknown;
+  /** false: do not load the page ahead of a click, for long lists of links. */
+  prefetch?: boolean;
   children?: ReactNode;
 };
 

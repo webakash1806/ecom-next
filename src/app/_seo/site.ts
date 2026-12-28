@@ -75,6 +75,23 @@ export const toDescription = (...candidates: (string | null | undefined)[]): str
   return undefined;
 };
 
+/** The admin's SEO box; empty means the page makes its own. */
+type SeoFields = { metaTitle?: string | null; metaDescription?: string | null };
+
+/** What the SEO box says wins, exactly as typed; empty ones fall back to the name and the page's own text. */
+export const getSeoText = (
+  { name, metaTitle, metaDescription }: SeoFields & { name: string },
+  ...descriptions: Parameters<typeof toDescription>
+) => {
+  const typed = metaTitle?.trim();
+  return {
+    title: typed ? { absolute: typed } : name,
+    /** For link previews, which never add the shop's name. */
+    shareTitle: typed || name,
+    description: metaDescription?.trim() || toDescription(...descriptions),
+  };
+};
+
 export type ApiImage = { url: string; altText: string | null };
 
 type ApiVariation = {
@@ -88,7 +105,7 @@ type ApiVariation = {
   linkQuery?: string;
 };
 
-export type ApiProduct = {
+export type ApiProduct = SeoFields & {
   id: number;
   name: string;
   slug: string;
@@ -108,10 +125,16 @@ export type ApiProduct = {
 };
 
 export type ApiCategoryDetails = {
-  category: { id: number; name: string; slug: string; description: string | null; imageUrl: string | null };
+  category: SeoFields & {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    imageUrl: string | null;
+  };
 };
 
-export type ApiBrand = {
+export type ApiBrand = SeoFields & {
   name: string;
   slug: string;
   description: string | null;

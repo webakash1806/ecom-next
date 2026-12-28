@@ -95,6 +95,13 @@ export const productAttributeSchema = z.object({
   name: z.string().trim().min(1),
   value: z.string().nullable(),
   isVisible: z.boolean(),
+  /** The list of every product with this value: /compatible-model/x/, /product-code/x/, ... */
+  listPage: z
+    .object({
+      type: z.enum(['compatible-model', 'product-code', 'compatible-brand']),
+      slug: z.string().min(1),
+    })
+    .nullish(),
 });
 
 export const productVariationAttributeSchema = z.object({

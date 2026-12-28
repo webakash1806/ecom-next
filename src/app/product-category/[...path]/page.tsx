@@ -7,8 +7,8 @@ import {
   getBreadcrumbJsonLd,
   getCategoryDetails,
   getCategoryTrail,
+  getSeoText,
   toCategoryCrumbs,
-  toDescription,
 } from '@/app/_seo/site';
 import { getCategoryPath } from '@/helpers/catalog.helpers';
 import { categoryPageSchema } from '@/types/catalog.types';
@@ -26,15 +26,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = data?.category;
   if (!category) return { title: 'Category' };
 
-  const description = toDescription(category.description, `Shop ${category.name} online at the best prices.`);
+  const { title, shareTitle, description } = getSeoText(
+    category,
+    category.description,
+    `Shop ${category.name} online at the best prices.`
+  );
   const path = getCategoryPath(category.slug);
 
   return {
-    title: category.name,
+    title,
     description,
     alternates: { canonical: path },
     openGraph: {
-      title: category.name,
+      title: shareTitle,
       description,
       url: path,
       images: category.imageUrl ? [{ url: category.imageUrl, alt: category.name }] : undefined,
