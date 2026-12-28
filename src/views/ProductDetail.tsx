@@ -1,6 +1,14 @@
 'use client';
 
-import { type MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type MouseEvent as ReactMouseEvent,
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { FaFacebook, FaPinterest, FaWhatsapp, FaXTwitter } from 'react-icons/fa6';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -27,12 +35,9 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import { Navigation } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
 
 import RichText from '@/components/RichText';
+import type { ImagePreviewSliderProps } from '@/components/product/ImagePreviewSlider';
 import {
   formatPriceLabel,
   getProductDisplayPrice,
@@ -68,6 +73,20 @@ import type {
   CategoryLink,
 } from '@/types/catalog.types';
 import type { ProductQuestionStatus } from '@/types/productQuestions.types';
+
+/** The chosen picture alone: while the slider below loads, or when it can't. */
+const PreviewPicture = ({ images, initialSlide, productName }: ImagePreviewSliderProps) => (
+  <img
+    src={images[initialSlide]?.url}
+    alt={productName}
+    className="h-full w-full object-contain"
+  />
+);
+
+// The full-screen pictures bring a slider with them; loaded when they are opened.
+const ImagePreviewSlider = lazy(() =>
+  import('@/components/product/ImagePreviewSlider').catch(() => ({ default: PreviewPicture }))
+);
 
 const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 
@@ -1634,26 +1653,21 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
               </button>
             </div>
             <div className="relative h-[calc(100%-3rem)] [&_.swiper-button-disabled]:!pointer-events-auto [&_.swiper-button-disabled]:opacity-35">
-              <Swiper
-                modules={[Navigation]}
-                navigation
-                className="h-full"
-                initialSlide={previewImageIndex}
+              <Suspense
+                fallback={
+                  <PreviewPicture
+                    images={images}
+                    initialSlide={previewImageIndex}
+                    productName={product.name}
+                  />
+                }
               >
-                {images.map((image, index) => (
-                  <SwiperSlide key={`${image.id}-${index}`}>
-                    <div className="flex h-full w-full items-center justify-center overflow-hidden">
-                      <img
-                        sizes="100vw"
-                        srcSet={image.srcSet ?? undefined}
-                        src={image.url}
-                        alt={image.altText ?? `${product.name} ${index + 1}`}
-                        className="h-full w-full object-contain"
-                      />
-                    </div>
-                  </SwiperSlide>
-                ))}
-              </Swiper>
+                <ImagePreviewSlider
+                  images={images}
+                  initialSlide={previewImageIndex}
+                  productName={product.name}
+                />
+              </Suspense>
             </div>
           </div>
         </div>

@@ -2,12 +2,9 @@
 
 import { Link } from 'react-router-dom';
 
-import { ChevronLeft, ChevronRight, FileText, Grid2x2 } from 'lucide-react';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import { A11y, Navigation } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
+import { ChevronRight, FileText, Grid2x2 } from 'lucide-react';
 
+import Carousel from '@/components/Carousel';
 import RichText from '@/components/RichText';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import { CATEGORY_PRODUCTS_LIMIT } from '@/components/shop/shop.constants';
@@ -132,10 +129,6 @@ const CategoryDetail = ({ slug, serverPage, parents = [] }: CategoryDetailProps)
   }
 
   const { category, subcategories, banners, products } = page;
-  const bannerPrevClass = 'category-detail-banner-nav-prev';
-  const bannerNextClass = 'category-detail-banner-nav-next';
-  const subcategoryPrevClass = 'category-detail-subcategory-nav-prev';
-  const subcategoryNextClass = 'category-detail-subcategory-nav-next';
 
   return (
     <section className="mx-auto w-full max-w-[1320px] px-3 py-4 md:px-4 md:py-5">
@@ -221,51 +214,30 @@ const CategoryDetail = ({ slug, serverPage, parents = [] }: CategoryDetailProps)
 
         <div className="rounded-3xl bg-white/90">
           {banners.length > 0 ? (
-            <div className="relative w-full min-w-0 overflow-hidden rounded-[20px] [&_.swiper-button-disabled]:!pointer-events-auto [&_.swiper-button-disabled]:opacity-40 [&_.swiper-button-lock]:hidden">
-              <Swiper
-                modules={[A11y, Navigation]}
-                watchOverflow
-                navigation={{
-                  prevEl: `.${bannerPrevClass}`,
-                  nextEl: `.${bannerNextClass}`,
-                }}
-                slidesPerView={1}
-                spaceBetween={0}
-                className="w-full"
+            <div className="relative w-full min-w-0 overflow-hidden rounded-[20px]">
+              <Carousel
+                className="[--slides:1]"
+                prevLabel="Previous category banner"
+                nextLabel="Next category banner"
+                arrowClassName="h-9 w-9 md:flex border-slate-300 bg-white text-blue-700 hover:bg-blue-700 hover:text-white disabled:hover:bg-white disabled:hover:text-blue-700"
               >
                 {banners.map((banner, index) => (
-                  <SwiperSlide key={banner.id}>
-                    <Link
-                      to={getBannerRedirectPath(banner)}
-                      className="block aspect-[675/300] overflow-hidden rounded-[20px] bg-white"
-                    >
-                      <img
-                        sizes="auto, 675px"
-                        srcSet={banner.imageSrcSet ?? undefined}
-                        src={banner.imageUrl}
-                        alt={`${category.name} banner ${index + 1}`}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    </Link>
-                  </SwiperSlide>
+                  <Link
+                    key={banner.id}
+                    to={getBannerRedirectPath(banner)}
+                    className="block aspect-[675/300] overflow-hidden rounded-[20px] bg-white"
+                  >
+                    <img
+                      sizes="auto, 675px"
+                      srcSet={banner.imageSrcSet ?? undefined}
+                      src={banner.imageUrl}
+                      alt={`${category.name} banner ${index + 1}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </Link>
                 ))}
-              </Swiper>
-
-              <button
-                type="button"
-                aria-label="Previous category banner"
-                className={`${bannerPrevClass} absolute top-1/2 left-2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-blue-700 shadow-sm transition hover:bg-blue-700 hover:text-white md:flex`}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                type="button"
-                aria-label="Next category banner"
-                className={`${bannerNextClass} absolute top-1/2 right-2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-blue-700 shadow-sm transition hover:bg-blue-700 hover:text-white md:flex`}
-              >
-                <ChevronRight size={16} />
-              </button>
+              </Carousel>
             </div>
           ) : category.imageUrl ? (
             <div className="aspect-[675/300] overflow-hidden rounded-[20px] bg-white">
@@ -291,49 +263,17 @@ const CategoryDetail = ({ slug, serverPage, parents = [] }: CategoryDetailProps)
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold text-[#132d4f] md:text-2xl">Subcategories</h2>
           </div>
-          <div className="relative w-full min-w-0 overflow-hidden [&_.swiper-button-disabled]:!pointer-events-auto [&_.swiper-button-disabled]:opacity-40 [&_.swiper-button-lock]:hidden">
-            <Swiper
-              modules={[A11y, Navigation]}
-              watchOverflow
-              navigation={{
-                prevEl: `.${subcategoryPrevClass}`,
-                nextEl: `.${subcategoryNextClass}`,
-              }}
-              slidesPerView={2}
-              spaceBetween={10}
-              breakpoints={{
-                768: {
-                  slidesPerView: 3,
-                  spaceBetween: 12,
-                },
-                1024: {
-                  slidesPerView: 4,
-                  spaceBetween: 12,
-                },
-              }}
-              className="w-full [--gap:10px] [--slides:2] md:[--gap:12px] md:[--slides:3] lg:[--slides:4]"
+          <div className="relative w-full min-w-0 overflow-hidden">
+            <Carousel
+              className="[--gap:10px] [--slides:2] md:[--gap:12px] md:[--slides:3] lg:[--slides:4]"
+              prevLabel="Previous subcategory"
+              nextLabel="Next subcategory"
+              arrowClassName="h-9 w-9 md:flex border-slate-300 bg-white text-blue-700 hover:bg-blue-700 hover:text-white disabled:hover:bg-white disabled:hover:text-blue-700"
             >
               {subcategories.map((subcategory) => (
-                <SwiperSlide key={subcategory.id} className="!h-auto">
-                  <SubcategoryCarouselCard category={subcategory} />
-                </SwiperSlide>
+                <SubcategoryCarouselCard key={subcategory.id} category={subcategory} />
               ))}
-            </Swiper>
-
-            <button
-              type="button"
-              aria-label="Previous subcategory"
-              className={`${subcategoryPrevClass} absolute top-1/2 left-2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-blue-700 shadow-sm transition hover:bg-blue-700 hover:text-white md:flex`}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              aria-label="Next subcategory"
-              className={`${subcategoryNextClass} absolute top-1/2 right-2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-blue-700 shadow-sm transition hover:bg-blue-700 hover:text-white md:flex`}
-            >
-              <ChevronRight size={16} />
-            </button>
+            </Carousel>
           </div>
         </section>
       ) : null}

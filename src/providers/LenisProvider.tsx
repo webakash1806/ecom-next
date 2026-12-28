@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 
 interface LenisProviderProps {
   children: ReactNode;
@@ -59,24 +59,36 @@ export const LenisProvider = ({ children }: LenisProviderProps) => {
     }
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (prefersReducedMotion.matches) {
+    // It only smooths the mouse wheel, so phones and tablets don't load it.
+    if (prefersReducedMotion.matches || !window.matchMedia('(any-pointer: fine)').matches) {
       return;
     }
 
-    const lenis = new Lenis({
-      autoRaf: true,
-      smoothWheel: true,
-      syncTouch: false,
-      lerp: 0.08,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1,
-      prevent: shouldPreventLenis,
-    });
-    activeLenis = lenis;
+    let isGone = false;
+    let lenis: Lenis | undefined;
+
+    import('lenis')
+      .then(({ default: LenisScroller }) => {
+        if (isGone) return;
+        lenis = new LenisScroller({
+          autoRaf: true,
+          smoothWheel: true,
+          syncTouch: false,
+          lerp: 0.08,
+          wheelMultiplier: 0.9,
+          touchMultiplier: 1,
+          prevent: shouldPreventLenis,
+        });
+        activeLenis = lenis;
+      })
+      .catch(() => {
+        // Without it the page scrolls the browser's own way.
+      });
 
     return () => {
+      isGone = true;
       activeLenis = null;
-      lenis.destroy();
+      lenis?.destroy();
     };
   }, []);
 

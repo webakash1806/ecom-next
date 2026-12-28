@@ -1,10 +1,17 @@
 const productPlaceholderImage = '/assets/PrinterPointPlaceHolder.jpg';
 import type { CatalogProduct } from '@/types/catalog.types';
 
-const INR_CURRENCY_FORMATTER = new Intl.NumberFormat('en-IN', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
+// Same text as Intl gives for rupees. Starting Intl takes a phone about 35 ms, before the page
+// can be used, and most pages show nothing but plain rupee prices.
+const PLAIN_AMOUNT_PATTERN = /^\d{1,15}(\.\d{1,2})?$/;
+
+const formatPlainRupees = (amount: string): string => {
+  const [whole, paise = ''] = amount.split('.');
+  const digits = whole.replace(/^0+(?=\d)/, '');
+  const grouped = digits.replace(/\B(?=(\d\d)*\d{3}$)/g, ',');
+  const hasPaise = Number(paise) > 0;
+  return `₹${grouped}${hasPaise ? `.${paise.padEnd(2, '0').replace(/0$/, '')}` : ''}`;
+};
 
 const DEFAULT_CURRENCY = 'INR';
 const CURRENCY_CODE_PATTERN = /^[A-Z]{3}$/;
@@ -54,6 +61,10 @@ export const formatPriceLabel = (
   // The currency the amount is in, never the one the buyer picked: ₹179 must not read as $179.
   const resolvedCurrency = normalizeCurrencyCode(currency) ?? DEFAULT_CURRENCY;
 
+  if (resolvedCurrency === DEFAULT_CURRENCY && value && PLAIN_AMOUNT_PATTERN.test(value)) {
+    return formatPlainRupees(value);
+  }
+
   try {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -63,7 +74,7 @@ export const formatPriceLabel = (
     }).format(numericValue);
   } catch {
     const fallbackCurrencyPrefix = resolvedCurrency === DEFAULT_CURRENCY ? 'Rs' : resolvedCurrency;
-    return `${fallbackCurrencyPrefix} ${INR_CURRENCY_FORMATTER.format(numericValue)}`;
+    return `${fallbackCurrencyPrefix} ${numericValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
   }
 };
 

@@ -10,9 +10,7 @@ export type CountryCurrencyOption = {
   countryCode: string;
   countryName: string;
   currencyCode: string;
-  currencyName: string;
   currencySymbol: string;
-  flagEmoji: string;
   label: string;
 };
 
@@ -307,7 +305,7 @@ const normalizeCurrencyCode = (value?: string | null): string | undefined => {
 
 const extractCurrencyPart = (
   currencyCode: string,
-  currencyDisplay: 'name' | 'narrowSymbol' | 'symbol'
+  currencyDisplay: 'narrowSymbol' | 'symbol'
 ): string | undefined => {
   try {
     return new Intl.NumberFormat('en', {
@@ -317,7 +315,7 @@ const extractCurrencyPart = (
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     })
-      .formatToParts(currencyDisplay === 'name' ? 1 : 0)
+      .formatToParts(0)
       .find((part) => part.type === 'currency')
       ?.value?.trim();
   } catch {
@@ -325,17 +323,10 @@ const extractCurrencyPart = (
   }
 };
 
-const getCurrencyName = (currencyCode: string): string => {
-  const currencyName = extractCurrencyPart(currencyCode, 'name');
-
-  if (!currencyName) {
-    return currencyCode;
-  }
-
-  return currencyName.charAt(0).toUpperCase() + currencyName.slice(1);
-};
-
 const getCurrencySymbol = (currencyCode: string): string => {
+  // Nearly every visit. Known here so the page doesn't start Intl for it.
+  if (currencyCode === 'INR') return '₹';
+
   const narrowSymbol = extractCurrencyPart(currencyCode, 'narrowSymbol');
   const isAmbiguousSharedSymbol =
     narrowSymbol === 'Rs' || narrowSymbol === '₨' || narrowSymbol === 'Rs.';
@@ -345,18 +336,6 @@ const getCurrencySymbol = (currencyCode: string): string => {
   }
 
   return extractCurrencyPart(currencyCode, 'symbol') ?? currencyCode;
-};
-
-const getFlagEmoji = (countryCode: string): string => {
-  const normalizedCountryCode = countryCode.trim().toUpperCase();
-
-  if (!/^[A-Z]{2}$/.test(normalizedCountryCode)) {
-    return '';
-  }
-
-  return Array.from(normalizedCountryCode)
-    .map((letter) => String.fromCodePoint(127397 + letter.charCodeAt(0)))
-    .join('');
 };
 
 const formatCountryCurrencyLabel = (
@@ -369,85 +348,43 @@ const formatCountryCurrencyLabel = (
     : `${countryName} (${currencyCode} ${currencySymbol})`;
 };
 
-const uniqueCurrencyCodes = Array.from(new Set(Object.values(COUNTRY_CURRENCY_CODE_BY_ISO2))).sort(
-  (left, right) => left.localeCompare(right)
-);
-
-const CURRENCY_NAME_BY_CODE: Readonly<Record<string, string>> = Object.freeze(
-  uniqueCurrencyCodes.reduce<Record<string, string>>((accumulator, currencyCode) => {
-    accumulator[currencyCode] = getCurrencyName(currencyCode);
-    return accumulator;
-  }, {})
-);
-
-const CURRENCY_SYMBOL_BY_CODE: Readonly<Record<string, string>> = Object.freeze(
-  uniqueCurrencyCodes.reduce<Record<string, string>>((accumulator, currencyCode) => {
-    accumulator[currencyCode] = getCurrencySymbol(currencyCode);
-    return accumulator;
-  }, {})
-);
-
-export const COUNTRY_CURRENCY_OPTIONS = Object.freeze(
-  COUNTRY_RECORDS.map((country) => {
-    const currencyCode = COUNTRY_CURRENCY_CODE_BY_ISO2[country.iso2];
-    const currencyName = CURRENCY_NAME_BY_CODE[currencyCode] ?? currencyCode;
-    const currencySymbol = CURRENCY_SYMBOL_BY_CODE[currencyCode] ?? currencyCode;
-
-    return {
-      countryCode: country.iso2,
-      countryName: country.name,
-      currencyCode,
-      currencyName,
-      currencySymbol,
-      flagEmoji: getFlagEmoji(country.iso2),
-      label: formatCountryCurrencyLabel(country.name, currencyCode, currencySymbol),
-    };
-  }).filter((option): option is CountryCurrencyOption => Boolean(option.currencyCode))
-);
-
-export const COUNTRY_CURRENCY_OPTION_BY_ISO2: Readonly<Record<string, CountryCurrencyOption>> =
-  Object.freeze(
-    COUNTRY_CURRENCY_OPTIONS.reduce<Record<string, CountryCurrencyOption>>(
-      (accumulator, option) => {
-        accumulator[option.countryCode] = option;
-        return accumulator;
-      },
-      {}
-    )
-  );
-
-const countryCurrencyOptionsByCurrencyCode = COUNTRY_CURRENCY_OPTIONS.reduce<
-  Record<string, CountryCurrencyOption[]>
->((accumulator, option) => {
-  if (!accumulator[option.currencyCode]) {
-    accumulator[option.currencyCode] = [];
-  }
-
-  accumulator[option.currencyCode].push(option);
-  return accumulator;
-}, {});
-
-const DEFAULT_COUNTRY_BY_CURRENCY_CODE: Readonly<Record<string, string>> = Object.freeze(
-  Object.entries(countryCurrencyOptionsByCurrencyCode).reduce<Record<string, string>>(
-    (accumulator, [currencyCode, options]) => {
-      const preferredCountryCode = PREFERRED_COUNTRY_BY_CURRENCY_CODE[currencyCode];
-      const preferredOption = options.find((option) => option.countryCode === preferredCountryCode);
-      const defaultOption = preferredOption ?? options[0];
-
-      if (defaultOption) {
-        accumulator[currencyCode] = defaultOption.countryCode;
-      }
-
-      return accumulator;
-    },
-    {}
-  )
-);
-
 export const DEFAULT_COUNTRY_ISO2 = 'IN';
 
-export const DEFAULT_COUNTRY_CURRENCY_OPTION =
-  COUNTRY_CURRENCY_OPTION_BY_ISO2[DEFAULT_COUNTRY_ISO2] ?? COUNTRY_CURRENCY_OPTIONS[0];
+// Working out a currency's symbol is slow on phones, so each country is done when it is first
+// asked for. A page needs one of them; only the open country list needs all.
+const optionByIso2 = new Map<string, CountryCurrencyOption | undefined>();
+
+const getOptionByIso2 = (iso2: string): CountryCurrencyOption | undefined => {
+  if (!optionByIso2.has(iso2)) {
+    const countryName = COUNTRY_NAME_BY_ISO2[iso2];
+    const currencyCode = COUNTRY_CURRENCY_CODE_BY_ISO2[iso2];
+    const currencySymbol = countryName && currencyCode ? getCurrencySymbol(currencyCode) : '';
+
+    optionByIso2.set(
+      iso2,
+      currencySymbol
+        ? {
+            countryCode: iso2,
+            countryName,
+            currencyCode,
+            currencySymbol,
+            label: formatCountryCurrencyLabel(countryName, currencyCode, currencySymbol),
+          }
+        : undefined
+    );
+  }
+
+  return optionByIso2.get(iso2);
+};
+
+export const getCountryCurrencyOptions = (): CountryCurrencyOption[] =>
+  COUNTRY_RECORDS.map((country) => getOptionByIso2(country.iso2)).filter(
+    (option): option is CountryCurrencyOption => Boolean(option)
+  );
+
+export const DEFAULT_COUNTRY_CURRENCY_OPTION = getOptionByIso2(
+  DEFAULT_COUNTRY_ISO2
+) as CountryCurrencyOption;
 
 export const getCountryIso2 = (value?: string | null): string | undefined => {
   const normalizedValue = value?.trim();
@@ -481,7 +418,7 @@ export const getCountryCurrencyOption = (
   value?: string | null
 ): CountryCurrencyOption | undefined => {
   const countryCode = getCountryIso2(value);
-  return countryCode ? COUNTRY_CURRENCY_OPTION_BY_ISO2[countryCode] : undefined;
+  return countryCode ? getOptionByIso2(countryCode) : undefined;
 };
 
 export const findCountryCurrencyOptionByCurrencyCode = (
@@ -493,10 +430,12 @@ export const findCountryCurrencyOptionByCurrencyCode = (
     return undefined;
   }
 
-  const defaultCountryCode = DEFAULT_COUNTRY_BY_CURRENCY_CODE[currencyCode];
-  if (defaultCountryCode) {
-    return COUNTRY_CURRENCY_OPTION_BY_ISO2[defaultCountryCode];
-  }
+  const usesCurrency = (iso2?: string) =>
+    Boolean(iso2) && COUNTRY_CURRENCY_CODE_BY_ISO2[iso2 as string] === currencyCode;
+  const preferredCountryCode = PREFERRED_COUNTRY_BY_CURRENCY_CODE[currencyCode];
+  const countryCode = usesCurrency(preferredCountryCode)
+    ? preferredCountryCode
+    : COUNTRY_RECORDS.find((country) => usesCurrency(country.iso2))?.iso2;
 
-  return countryCurrencyOptionsByCurrencyCode[currencyCode]?.[0];
+  return countryCode ? getOptionByIso2(countryCode) : undefined;
 };

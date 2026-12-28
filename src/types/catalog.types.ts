@@ -233,7 +233,14 @@ export const categoryPageBannerSchema = z.object({
 
 export const categoryPageSchema = z.object({
   category: categoryFlatSchema,
-  subcategories: categoryChildSchema.array(),
+  // Sorted here, for the server and the browser alike, so the row doesn't change order on arrival.
+  subcategories: categoryChildSchema
+    .array()
+    .transform((items) =>
+      items.sort((left, right) =>
+        left.name.localeCompare(right.name, 'en', { sensitivity: 'base' })
+      )
+    ),
   banners: categoryPageBannerSchema.array(),
   products: catalogProductsResponseSchema,
 });

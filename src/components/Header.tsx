@@ -32,6 +32,7 @@ import {
   SelectTrigger,
 } from '@/components/ui/select';
 import { getAuthPath, getAuthenticatedFirstName } from '@/helpers/auth.helpers';
+import { getCountryCurrencyOptions } from '@/helpers/country.helpers';
 import { SHOP_PATH, getProductPath } from '@/helpers/catalog.helpers';
 import { debounce } from '@/helpers/timing.helpers';
 import { useCartQuery } from '@/hooks/useCart.hooks';
@@ -127,9 +128,12 @@ const Header: React.FC = () => {
   const mobileSearchContainerRef = useRef<HTMLDivElement | null>(null);
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [shouldLoadTranslate, setShouldLoadTranslate] = useState(false);
+  // A closed Select still builds all its rows (240 countries with flags) while the page loads.
+  // These lists are built when the buyer first reaches for them.
+  const [hasCountryList, setHasCountryList] = useState(false);
+  const [hasLanguageList, setHasLanguageList] = useState(false);
   const updateMyDetailsMutation = useUpdateMyDetailsMutation();
   const {
-    options: countryCurrencyOptions,
     selectedCountryCode,
     selectedOption: selectedCountryCurrencyOption,
     selectCountry,
@@ -644,10 +648,12 @@ const Header: React.FC = () => {
                 onValueChange={(value) => {
                   void handleCountryChange(value);
                 }}
+                onOpenChange={() => setHasCountryList(true)}
                 disabled={isCountrySelectionDisabled}
               >
                 <SelectTrigger
                   aria-label="Select country and currency"
+                  onFocus={() => setHasCountryList(true)}
                   translate="no"
                   className="h-8 w-full min-w-0 border-sky-100 bg-white py-1 text-xs font-semibold text-slate-700 shadow-none focus-visible:ring-0 lg:min-w-[220px] lg:min-w-[260px]"
                 >
@@ -666,29 +672,31 @@ const Header: React.FC = () => {
                     </span>
                   </div>
                 </SelectTrigger>
-                <SelectContent
-                  className="notranslate z-[110] max-h-80 max-w-[calc(100vw-1rem)] min-w-[min(20rem,calc(100vw-1rem))]"
-                  translate="no"
-                >
-                  {countryCurrencyOptions.map((countryCurrencyOption) => (
-                    <SelectItem
-                      key={countryCurrencyOption.countryCode}
-                      value={countryCurrencyOption.countryCode}
-                      className="notranslate flex-row items-center"
-                      translate="no"
-                    >
-                      <span className="inline-flex w-full min-w-0 items-center gap-2">
-                        <FlagImage
-                          iso2={countryCurrencyOption.countryCode.toLowerCase() as never}
-                          size="1rem"
-                          alt=""
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0 truncate">{countryCurrencyOption.label}</span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+                {hasCountryList ? (
+                  <SelectContent
+                    className="notranslate z-[110] max-h-80 max-w-[calc(100vw-1rem)] min-w-[min(20rem,calc(100vw-1rem))]"
+                    translate="no"
+                  >
+                    {getCountryCurrencyOptions().map((countryCurrencyOption) => (
+                      <SelectItem
+                        key={countryCurrencyOption.countryCode}
+                        value={countryCurrencyOption.countryCode}
+                        className="notranslate flex-row items-center"
+                        translate="no"
+                      >
+                        <span className="inline-flex w-full min-w-0 items-center gap-2">
+                          <FlagImage
+                            iso2={countryCurrencyOption.countryCode.toLowerCase() as never}
+                            size="1rem"
+                            alt=""
+                            aria-hidden="true"
+                          />
+                          <span className="min-w-0 truncate">{countryCurrencyOption.label}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                ) : null}
               </Select>
             </div>
 
@@ -697,6 +705,7 @@ const Header: React.FC = () => {
                 value={selectedLanguage}
                 onValueChange={handleLanguageChange}
                 onOpenChange={(isOpen) => {
+                  setHasLanguageList(true);
                   if (isOpen) {
                     setShouldLoadTranslate(true);
                   }
@@ -704,46 +713,49 @@ const Header: React.FC = () => {
               >
                 <SelectTrigger
                   aria-label="Select language"
+                  onFocus={() => setHasLanguageList(true)}
                   translate="no"
                   className="h-8 w-full min-w-0 border-sky-100 bg-white py-1 text-xs font-semibold text-slate-700 shadow-none focus-visible:ring-0 lg:max-w-[190px] lg:min-w-[145px]"
                 >
                   <span className="truncate text-left">{selectedLanguageLabel}</span>
                 </SelectTrigger>
-                <SelectContent
-                  className="notranslate z-[110] max-h-72 max-w-[calc(100vw-1rem)]"
-                  translate="no"
-                >
-                  <SelectGroup>
-                    <SelectLabel className="notranslate" translate="no">
-                      Indian Languages
-                    </SelectLabel>
-                    {indianLanguageOptions.map((language) => (
-                      <SelectItem
-                        key={language.value}
-                        value={language.value}
-                        className="notranslate"
-                        translate="no"
-                      >
-                        {language.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                  <SelectGroup>
-                    <SelectLabel className="notranslate" translate="no">
-                      International Languages
-                    </SelectLabel>
-                    {foreignLanguageOptions.map((language) => (
-                      <SelectItem
-                        key={language.value}
-                        value={language.value}
-                        className="notranslate"
-                        translate="no"
-                      >
-                        {language.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
+                {hasLanguageList ? (
+                  <SelectContent
+                    className="notranslate z-[110] max-h-72 max-w-[calc(100vw-1rem)]"
+                    translate="no"
+                  >
+                    <SelectGroup>
+                      <SelectLabel className="notranslate" translate="no">
+                        Indian Languages
+                      </SelectLabel>
+                      {indianLanguageOptions.map((language) => (
+                        <SelectItem
+                          key={language.value}
+                          value={language.value}
+                          className="notranslate"
+                          translate="no"
+                        >
+                          {language.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel className="notranslate" translate="no">
+                        International Languages
+                      </SelectLabel>
+                      {foreignLanguageOptions.map((language) => (
+                        <SelectItem
+                          key={language.value}
+                          value={language.value}
+                          className="notranslate"
+                          translate="no"
+                        >
+                          {language.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                ) : null}
               </Select>
             </div>
           </div>

@@ -1,11 +1,8 @@
 import { useState } from 'react';
 
-import { ChevronLeft, ChevronRight, Grid2x2 } from 'lucide-react';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import { A11y, Navigation } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
+import { ChevronRight, Grid2x2 } from 'lucide-react';
 
+import Carousel from '@/components/Carousel';
 import PrefetchLink from '@/components/PrefetchLink';
 import { SHOP_PATH, getCategoryPath } from '@/helpers/catalog.helpers';
 import { type CatalogCategoryNode, useCategoriesTreeQuery } from '@/hooks/useCatalog.hooks';
@@ -92,49 +89,18 @@ const CategoriesSection = () => {
             </p>
           ) : (
             <>
-              <Swiper
-                modules={[Navigation, A11y]}
-                watchOverflow
-                navigation={{
-                  prevEl: '.categories-nav-prev',
-                  nextEl: '.categories-nav-next',
-                  disabledClass: 'opacity-40 cursor-not-allowed !pointer-events-auto',
-                  lockClass: 'hidden',
-                }}
-                spaceBetween={4}
-                slidesPerView={2.8}
-                breakpoints={{
-                  320: { slidesPerView: 3.4, spaceBetween: 3 },
-                  420: { slidesPerView: 3.7, spaceBetween: 3 },
-                  640: { slidesPerView: 5.4, spaceBetween: 5 },
-                  768: { slidesPerView: 6.4, spaceBetween: 7 },
-                  1024: { slidesPerView: 9.6, spaceBetween: 8 },
-                  1280: { slidesPerView: 13, spaceBetween: 9 },
-                }}
-                className="w-full"
+              <Carousel
+                className="[--gap:4px] [--slides:2.8] min-[320px]:[--gap:3px] min-[320px]:[--slides:3.4] min-[420px]:[--slides:3.7] sm:[--gap:5px] sm:[--slides:5.4] md:[--gap:7px] md:[--slides:6.4] lg:[--gap:8px] lg:[--slides:9.6] xl:[--gap:9px] xl:[--slides:13]"
+                prevLabel="Previous categories"
+                nextLabel="Next categories"
+                arrowClassName="flex h-10 w-10 border-slate-300 bg-white text-blue-700 hover:bg-blue-700 hover:text-white disabled:hover:bg-white disabled:hover:text-blue-700"
+                arrowSize={18}
+                arrowStrokeWidth={2.5}
               >
                 {categories.map((category) => (
-                  <SwiperSlide key={category.id} className="h-auto">
-                    <CategoryCard category={category} />
-                  </SwiperSlide>
+                  <CategoryCard key={category.id} category={category} />
                 ))}
-              </Swiper>
-
-              <button
-                type="button"
-                aria-label="Previous categories"
-                className="categories-nav-prev absolute top-1/2 left-2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-blue-700 shadow-sm transition hover:bg-blue-700 hover:text-white disabled:hover:bg-white disabled:hover:text-blue-700 md:flex"
-              >
-                <ChevronLeft size={18} strokeWidth={2.5} />
-              </button>
-
-              <button
-                type="button"
-                aria-label="Next categories"
-                className="categories-nav-next absolute top-1/2 right-2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-blue-700 shadow-sm transition hover:bg-blue-700 hover:text-white disabled:hover:bg-white disabled:hover:text-blue-700 md:flex"
-              >
-                <ChevronRight size={18} strokeWidth={2.5} />
-              </button>
+              </Carousel>
             </>
           )}
         </div>

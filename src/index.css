@@ -4,6 +4,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Only the rupee sign, cut from Inter. Without it every price loads an 84 KB file for one character. */
+@font-face {
+  font-family: 'Inter Rupee';
+  src: url('./fonts/inter-rupee.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+
 :root {
   --background: hsl(210 40% 98.0392%);
   --foreground: hsl(222.2222 47.3684% 11.1765%);
@@ -37,7 +46,7 @@
   --sidebar-accent-foreground: hsl(208.125 72.7273% 43.1373%);
   --sidebar-border: hsl(212.7273 26.8293% 83.9216%);
   --sidebar-ring: hsl(208.125 72.7273% 43.1373%);
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter Rupee', var(--font-inter), system-ui, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: JetBrains Mono, monospace;
   --radius: 0.5rem;
@@ -92,7 +101,7 @@
   --sidebar-accent-foreground: hsl(0 0% 100%);
   --sidebar-border: hsl(212.3077 11.9266% 21.3725%);
   --sidebar-ring: hsl(208.125 72.7273% 43.1373%);
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter Rupee', var(--font-inter), system-ui, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: JetBrains Mono, monospace;
   --radius: 0.5rem;
@@ -202,10 +211,25 @@
   visibility: hidden;
 }
 
-/* Until Swiper starts, give the slides sent with the page the size Swiper will give them. */
-.swiper:not(.swiper-initialized) > .swiper-wrapper > .swiper-slide {
-  width: calc((100% - (var(--slides, 1) - 1) * var(--gap, 0px)) / var(--slides, 1));
-  margin-right: var(--gap, 0px);
+/* A row of slides the browser scrolls itself. Set --slides (how many fit) and --gap on it. */
+.carousel {
+  display: flex;
+  gap: var(--gap, 0px);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  user-select: none;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel > * {
+  flex: 0 0 calc((100% - (var(--slides, 1) - 1) * var(--gap, 0px)) / var(--slides, 1));
+  min-width: 0;
+  scroll-snap-align: start;
 }
 
 html.lenis,

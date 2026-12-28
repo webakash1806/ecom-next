@@ -1,15 +1,10 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import { A11y, Navigation } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
+import { ChevronRight } from 'lucide-react';
 
+import Carousel from '@/components/Carousel';
 import PrefetchLink from '@/components/PrefetchLink';
 import { getBrandPath } from '@/helpers/catalog.helpers';
 import { useBrandsQuery } from '@/hooks/useCatalog.hooks';
 import type { CatalogBrand } from '@/types/catalog.types';
-
-import './brands-section.css';
 
 const BrandsSection = () => {
   const { data, isLoading, isFetching, isError } = useBrandsQuery();
@@ -54,62 +49,30 @@ const BrandsSection = () => {
         </div>
 
         <div className="relative">
-          <Swiper
-            modules={[Navigation, A11y]}
-            watchOverflow
-            navigation={{
-              prevEl: '.brands-nav-prev',
-              nextEl: '.brands-nav-next',
-              disabledClass: 'opacity-40 cursor-not-allowed !pointer-events-auto',
-              lockClass: 'hidden',
-            }}
-            spaceBetween={4}
-            slidesPerView={3}
-            breakpoints={{
-              420: { slidesPerView: 3.8, spaceBetween: 4 },
-              640: { slidesPerView: 5.2, spaceBetween: 5 },
-              768: { slidesPerView: 6.4, spaceBetween: 6 },
-              1024: { slidesPerView: 8.8, spaceBetween: 10 },
-              1280: { slidesPerView: 10, spaceBetween: 14 },
-            }}
-            className="brands-swiper"
+          <Carousel
+            className="[--gap:4px] [--slides:3] min-[420px]:[--slides:3.8] sm:[--gap:5px] sm:[--slides:5.2] md:[--gap:6px] md:[--slides:6.4] lg:[--gap:10px] lg:[--slides:8.8] xl:[--gap:14px] xl:[--slides:10]"
+            prevLabel="Previous brands"
+            nextLabel="Next brands"
+            arrowClassName="flex h-10 w-10 border-[#c8d1e4] bg-white text-[#135ca3] hover:bg-[#135ca3] hover:text-white disabled:hover:bg-white disabled:hover:text-[#135ca3]"
+            arrowSize={18}
+            arrowStrokeWidth={2.5}
           >
             {isBrandsLoading &&
               Array.from({ length: 10 }).map((_, index) => (
-                <SwiperSlide key={`brand-skeleton-${index}`}>
-                  <article className="flex aspect-square w-full animate-pulse items-center justify-center overflow-hidden rounded-[10px] border border-[#aeb0b5] bg-white">
-                    <div className="h-8 w-16 rounded bg-slate-200" />
-                  </article>
-                </SwiperSlide>
+                <article key={`brand-skeleton-${index}`} className="flex aspect-square w-full animate-pulse items-center justify-center overflow-hidden rounded-[10px] border border-[#aeb0b5] bg-white">
+                  <div className="h-8 w-16 rounded bg-slate-200" />
+                </article>
               ))}
 
             {!isBrandsLoading &&
               brands.map((brand) => (
-                <SwiperSlide key={brand.name}>
-                  <PrefetchLink to={getBrandPath(brand.slug)}>
-                    <article className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-[10px] border border-[#aeb0b5] bg-white">
-                      {renderBrandCard(brand)}
-                    </article>
-                  </PrefetchLink>
-                </SwiperSlide>
+                <PrefetchLink key={brand.name} to={getBrandPath(brand.slug)}>
+                  <article className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-[10px] border border-[#aeb0b5] bg-white">
+                    {renderBrandCard(brand)}
+                  </article>
+                </PrefetchLink>
               ))}
-          </Swiper>
-
-          <button
-            type="button"
-            aria-label="Previous brands"
-            className="brands-nav-prev absolute top-1/2 left-2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#c8d1e4] bg-white text-[#135ca3] shadow-sm transition hover:bg-[#135ca3] hover:text-white disabled:hover:bg-white disabled:hover:text-[#135ca3] md:flex"
-          >
-            <ChevronLeft size={18} strokeWidth={2.5} />
-          </button>
-
-          <button
-            type="button"
-            aria-label="Next brands"
-            className="brands-nav-next absolute top-1/2 right-2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#c8d1e4] bg-white text-[#135ca3] shadow-sm transition hover:bg-[#135ca3] hover:text-white disabled:hover:bg-white disabled:hover:text-[#135ca3] md:flex"
-          >
-            <ChevronRight size={18} strokeWidth={2.5} />
-          </button>
+          </Carousel>
         </div>
 
         {isError && (

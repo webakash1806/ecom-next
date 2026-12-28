@@ -66,8 +66,6 @@ const BestSellingsSection = () => {
         prevAriaLabel="Previous new arrival products"
         nextAriaLabel="Next new arrival products"
         products={newArrivalProducts}
-        largeSlidesPerView={7}
-        carouselClassName="px-0.5 pt-3 pb-2"
       />
     </section>
   );

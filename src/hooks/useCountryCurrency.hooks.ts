@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 
 import { STORAGE_KEYS } from '@/config/constants';
 import {
-  COUNTRY_CURRENCY_OPTIONS,
   type CountryCurrencyOption,
   DEFAULT_COUNTRY_CURRENCY_OPTION,
   findCountryCurrencyOptionByCurrencyCode,
@@ -79,7 +78,6 @@ export const useCountryCurrencySelector = (preferredCurrency?: string | null) =>
   };
 
   return {
-    options: COUNTRY_CURRENCY_OPTIONS,
     selectedCountryCode: selectedOption.countryCode,
     selectedOption,
     selectCountry,

@@ -1,9 +1,6 @@
 import { ChevronRight, Grid2x2 } from 'lucide-react';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import { A11y, Navigation } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
 
+import Carousel from '@/components/Carousel';
 import PrefetchLink from '@/components/PrefetchLink';
 import {
   getProductCutPrice,
@@ -168,8 +165,6 @@ const CategoryShowcaseSection = ({
     ? getCategoryProductsPath(category.id)
     : getCategoryProductsPathBySlug(categorySlug);
   const heroBannerRoute = heroBanner ? getBannerRedirectPath(heroBanner) : getCategoryPath(categorySlug);
-  const prevCategoryClass = `${navKey}-cats-nav-prev`;
-  const nextCategoryClass = `${navKey}-cats-nav-next`;
 
   return (
     <section
@@ -228,53 +223,22 @@ const CategoryShowcaseSection = ({
               {categoryEmptyMessage}
             </p>
           ) : (
-            <div className="relative w-full min-w-0 overflow-hidden [&_.swiper-button-disabled]:!pointer-events-auto [&_.swiper-button-disabled]:cursor-not-allowed [&_.swiper-button-disabled]:opacity-40 [&_.swiper-button-lock]:hidden">
-              <Swiper
-                modules={[A11y, Navigation]}
-                watchOverflow
-                navigation={{
-                  prevEl: `.${prevCategoryClass}`,
-                  nextEl: `.${nextCategoryClass}`,
-                }}
-                slidesPerView={2}
-                spaceBetween={10}
-                breakpoints={{
-                  768: {
-                    slidesPerView: 2,
-                    spaceBetween: 12,
-                  },
-                  1024: {
-                    slidesPerView: 4,
-                    spaceBetween: 12,
-                  },
-                }}
-                className="w-full [--gap:10px] [--slides:2] md:[--gap:12px] lg:[--slides:4]"
+            <div className="relative w-full min-w-0 overflow-hidden">
+              <Carousel
+                className="[--gap:10px] [--slides:2] md:[--gap:12px] lg:[--slides:4]"
+                prevLabel={prevCategoryAriaLabel}
+                nextLabel={nextCategoryAriaLabel}
+                arrowClassName="h-9 w-9 md:flex border-slate-300 bg-white text-blue-700 hover:bg-blue-700 hover:text-white disabled:hover:bg-white disabled:hover:text-blue-700"
               >
                 {categories.map((item) => (
-                  <SwiperSlide key={item.id} className="!h-auto">
-                    <CategoryCard
-                      category={item}
-                      borderClassName={categoryCardBorderClassName}
-                      backgroundClassName={categoryCardBackgroundClassName}
-                    />
-                  </SwiperSlide>
+                  <CategoryCard
+                    key={item.id}
+                    category={item}
+                    borderClassName={categoryCardBorderClassName}
+                    backgroundClassName={categoryCardBackgroundClassName}
+                  />
                 ))}
-              </Swiper>
-
-              <button
-                type="button"
-                aria-label={prevCategoryAriaLabel}
-                className={`${prevCategoryClass} absolute top-1/2 left-2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-blue-700 shadow-sm transition hover:bg-blue-700 hover:text-white disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-blue-700 md:flex`}
-              >
-                <ChevronRight size={16} className="rotate-180" />
-              </button>
-              <button
-                type="button"
-                aria-label={nextCategoryAriaLabel}
-                className={`${nextCategoryClass} absolute top-1/2 right-2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-blue-700 shadow-sm transition hover:bg-blue-700 hover:text-white disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-blue-700 md:flex`}
-              >
-                <ChevronRight size={16} />
-              </button>
+              </Carousel>
             </div>
           )}
         </div>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 
 import '@/index.css';
@@ -11,8 +12,9 @@ import { SITE_NAME, SITE_URL, getShopSettings } from './_seo/site';
 import { buildTrackingScript } from './_seo/trackingScript';
 
 const FAVICON = '/assets/favicon.webp';
-const FONT =
-  'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap';
+// Served from our own site. Next also sizes the stand-in font like Inter, so the text doesn't jump
+// when Inter arrives. The rupee sign has its own small file, see index.css.
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const { tracking } = await getShopSettings();
@@ -45,11 +47,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const { logo, contact, social, tracking } = await getShopSettings();
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
-        {/* Here and not in index.css, so the font starts loading together with that file. */}
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href={FONT} />
         {tracking?.gtmId ? <TagManager code={buildTrackingScript(tracking)} /> : null}
       </head>
       <body>

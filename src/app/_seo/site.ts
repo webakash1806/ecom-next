@@ -7,6 +7,7 @@ import { BRAND_PRODUCTS_LIMIT, CATEGORY_PRODUCTS_LIMIT } from '@/components/shop
 import { type AttributePageType, getCategoryPath } from '@/helpers/catalog.helpers';
 import {
   HERO_BANNER_TYPE_SLUG,
+  CATEGORY_BANNER_TYPE_SLUG,
   type HomeServerData,
   PRINTER_CATEGORY_SLUG,
   publicBannersResponseSchema,
@@ -21,7 +22,11 @@ import {
   catalogProductsResponseSchema,
   categoryPageSchema,
 } from '@/types/catalog.types';
-import { type PolicyPageSlug, policyPageSchema } from '@/types/settings.types';
+import {
+  type PolicyPageSlug,
+  marqueeTextsResponseSchema,
+  policyPageSchema,
+} from '@/types/settings.types';
 
 import type { TrackingIds } from './trackingScript';
 
@@ -244,16 +249,22 @@ const quickGet = async (path: string): Promise<unknown> => {
 };
 
 /**
- * The top of the home page: the big banners and the Printers section with its products. Sent with
- * the page so they show at once. Anything missing here is loaded by the browser instead.
+ * The top of the home page: the big banners, the moving text, the category banners and the Printers
+ * section with its products. Sent with the page so they show at once and nothing pushes the rest
+ * down. Anything missing here is loaded by the browser instead.
  */
 export const getHomeServerData = async (): Promise<HomeServerData> => {
-  const [hero, printers] = await Promise.all([
+  const [hero, marquee, categoryBanners, printers] = await Promise.all([
     quickGet(`/banners?type=${HERO_BANNER_TYPE_SLUG}`),
+    quickGet('/settings/marquee-texts'),
+    quickGet(`/banners?type=${CATEGORY_BANNER_TYPE_SLUG}`),
     quickGet(`/categories/${PRINTER_CATEGORY_SLUG}/details?limit=20`),
   ]);
   return {
     hero: publicBannersResponseSchema.safeParse(hero).data?.results ?? null,
+    marqueeTexts: marqueeTextsResponseSchema.safeParse(marquee).data?.marqueeTexts ?? null,
+    categoryBanners:
+      publicBannersResponseSchema.safeParse(categoryBanners).data?.results ?? null,
     printers: categoryPageSchema.safeParse(printers).data ?? null,
   };
 };

@@ -127,10 +127,6 @@ export const catalogApi = appApi.injectEndpoints({
     }),
     getCategoryPage: builder.query<CatalogCategoryPage, { slug: string; limit?: number }>({
       query: ({ slug, limit }) => buildGetCategoryPageRequest(slug, limit),
-      transformResponse: (response: CatalogCategoryPage): CatalogCategoryPage => ({
-        ...response,
-        subcategories: sortItemsByName(response.subcategories),
-      }),
       providesTags: (_result, _error, { slug }) => [
         { type: 'Catalog', id: `category-page-${slug}` },
       ],
