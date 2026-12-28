@@ -7,7 +7,7 @@ const escapeHtml = (value: string) =>
 
 /**
  * The whole page as text, sent by the middleware. It loads nothing from the shop's code, so it
- * works whatever state the shop is in, and it opens the shop by itself when it is live again.
+ * works whatever state the shop is in. No timer: it asks again only when the visitor comes back to it.
  */
 export const maintenancePage = ({ logo, contact }: SiteStatus): string => {
   const name = escapeHtml(SITE_NAME);
@@ -77,7 +77,7 @@ p{animation-delay:.12s}.contacts{animation-delay:.2s}
 <img class="part" src="/assets/maintenance.webp" width="1500" height="960" alt="">
 <main>
 <h1>${name} is closed for maintenance</h1>
-<p>We are working on the website, so you cannot browse or order right now. Leave this page open and the shop comes back here by itself.</p>
+<p>We are working on the website, so you cannot browse or order right now. Please come back a little later, or refresh this page to check again.</p>
 <p><strong>Already ordered or paid?</strong> Your order is safe. We still confirm payments, and your order emails arrive as usual.</p>
 ${contacts.length ? `<div class="contacts">${contacts.join('')}</div>` : ''}
 </main>
@@ -90,7 +90,6 @@ ${contacts.length ? `<div class="contacts">${contacts.join('')}</div>` : ''}
       .then(function (status) { if (status.maintenance === false) location.reload(); })
       .catch(function () {});
   }
-  setInterval(check, 15000);
   document.addEventListener('visibilitychange', check);
   window.addEventListener('pageshow', function (event) { if (event.persisted) check(); });
 })();

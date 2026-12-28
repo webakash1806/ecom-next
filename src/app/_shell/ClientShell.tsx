@@ -15,7 +15,6 @@ import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { getApiErrorStatus, getAuthVerificationRequirement } from '@/helpers/error.helpers';
 import { useCurrentUserQuery } from '@/hooks/useAuth.hooks';
 import { applyGoogleTranslateDomPatch } from '@/lib/googleTranslateDomPatch';
-import { checkSiteStatus } from '@/lib/maintenance-watch';
 import { trackClick, trackSearch } from '@/lib/tracking';
 import { AppProviders } from '@/providers/AppProviders';
 import { prefetchLikelyRoutes } from '@/routing/route-modules';
@@ -67,29 +66,6 @@ const TrackingEvents = () => {
     const timer = window.setTimeout(() => trackSearch(searchWords), 1500);
     return () => window.clearTimeout(timer);
   }, [searchWords]);
-
-  return null;
-};
-
-/** Moves an open tab to the maintenance page soon after the shop is closed in the admin. */
-const MaintenanceWatch = () => {
-  useEffect(() => {
-    const check = () => {
-      if (!document.hidden) void checkSiteStatus();
-    };
-    // A page brought back by the Back button is an old copy.
-    const checkRestored = (event: PageTransitionEvent) => {
-      if (event.persisted) check();
-    };
-    const timer = window.setInterval(check, 15_000);
-    document.addEventListener('visibilitychange', check);
-    window.addEventListener('pageshow', checkRestored);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', check);
-      window.removeEventListener('pageshow', checkRestored);
-    };
-  }, []);
 
   return null;
 };
@@ -214,7 +190,6 @@ export const ClientShell = ({
 }) => (
   <AppProviders>
     <ThemeAndPrefetch />
-    <MaintenanceWatch />
     {/* These read search params, which needs their own Suspense boundary in Next. */}
     <Suspense fallback={null}>
       <ScrollToTop />

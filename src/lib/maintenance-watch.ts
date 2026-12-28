@@ -14,7 +14,7 @@ export const whilePaying =
     }
   };
 
-/** Reloads into the maintenance page if the shop's own server says it is on. */
+/** Asked only after the API refused a call (503): reloads if that was because of maintenance. */
 export const checkSiteStatus = async (): Promise<void> => {
   if (openPayments) return;
   try {
@@ -22,6 +22,6 @@ export const checkSiteStatus = async (): Promise<void> => {
     const { maintenance } = (await res.json()) as { maintenance: boolean | null };
     if (maintenance && !openPayments) window.location.reload();
   } catch {
-    // Offline or restarting: the next check tries again.
+    // Offline or restarting: the next refused call asks again.
   }
 };

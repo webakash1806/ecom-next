@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic';
 let lastSeen: boolean | undefined;
 
 /**
- * Asked by open tabs every few seconds, and by the backend right after a switch. The first to
- * bring a new status also clears everything the shop has saved, so nothing old is left.
+ * Asked by the backend right after a switch, by a shop tab whose API call was refused, and by a
+ * maintenance page the visitor comes back to. The first to bring a new status also clears everything the shop has saved, so nothing old is left.
  * `maintenance` is null when the status could not be read: tabs then stay as they are.
  */
 export const GET = async () => {

@@ -119,7 +119,7 @@ axiosInstance.interceptors.response.use(
     const status = error.response?.status;
     const url = config?.url ?? '';
 
-    // Refused because the shop is under maintenance: do not wait for the next check.
+    // Refused, maybe because the shop is under maintenance. There is no timer: this is how an open tab finds out.
     if (status === 503) void checkSiteStatus();
 
     const shouldTryRefresh =
