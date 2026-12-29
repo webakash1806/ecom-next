@@ -13,6 +13,8 @@ import type {
   CatalogProductVariation,
 } from '@/types/catalog.types';
 
+import { rememberSale } from './waiting-sales.ts';
+
 type TrackedItem = {
   /** The ID in the Google feed. Left out when the API gave none: a made-up one would match nothing. */
   item_id: string | undefined;
@@ -30,6 +32,7 @@ type Ecommerce = { currency: string; value: number; items: TrackedItem[] } & Rec
 declare global {
   interface Window {
     dataLayer?: unknown[];
+    google_tag_manager?: Record<string, unknown>;
   }
 }
 
@@ -172,6 +175,58 @@ const trackCartChange = (added: TrackedItem[], removed: TrackedItem[], currency:
   if (removed.length) emit('remove_from_cart', withValue(removed, currency));
 };
 
+// ── Sales ─────────────────────────────────────────────────────────────────────────────────
+
+/** Tells the shell that an order was placed or paid. The backend decides whether it is a sale. */
+export const SALE_EVENT = 'etasi:sale';
+
+const orderMayCount = (orderId: number): void => {
+  if (!window.dataLayer) return;
+  rememberSale(orderId);
+  window.dispatchEvent(new Event(SALE_EVENT));
+};
+
+/** One sale, as POST /orders/:id/sale returns it. */
+export type Sale = {
+  ecommerce: Ecommerce;
+  eventId: string;
+  buyer: Record<string, string | undefined>;
+  /** Our server told these already, so only the others may hear it from here. */
+  alreadySent: { ga4: boolean; meta: boolean };
+};
+
+type ReadyEntry = { event?: string; tracking?: { ga4Id: string | null; metaPixelId: string | null } };
+
+/**
+ * `onSent` runs only when Tag Manager has really loaded and finished its tags, so it never runs for
+ * a buyer who blocks it.
+ * ponytail: a blocker that lets Tag Manager in but stops Analytics itself goes unnoticed; compare
+ * the health box in the admin with Analytics if the numbers drift apart.
+ */
+export const trackPurchase = (sale: Sale, onSent: () => void): void => {
+  const ids = (window.dataLayer as ReadyEntry[] | undefined)?.find(
+    (entry) => entry.event === 'tracking_ready'
+  )?.tracking;
+  if (!window.dataLayer || !ids) return;
+  const { ga4, meta } = sale.alreadySent;
+  // A tag without its ID does not run, so take away the IDs of the services that know already.
+  window.dataLayer.push({
+    tracking: { ga4Id: ga4 ? null : ids.ga4Id, metaPixelId: meta ? null : ids.metaPixelId },
+  });
+  let isReported = false;
+  emit('purchase', sale.ecommerce, {
+    event_id: sale.eventId,
+    user_data: sale.buyer,
+    eventTimeout: 5000,
+    eventCallback: () => {
+      if (isReported || !window.google_tag_manager) return;
+      isReported = true;
+      onSent();
+    },
+  });
+  window.dataLayer.push({ tracking: { ga4Id: ids.ga4Id, metaPixelId: ids.metaPixelId } });
+};
+
 // ── Everything the shop does through its API ──────────────────────────────────────────────
 
 type ApiAction = {
@@ -265,7 +320,12 @@ export const trackApiAction = (action: unknown): void => {
     case 'verifyPayment':
       if (!(payload as { success: boolean }).success) {
         emit('payment_failed', undefined, { method: (args as { gateway: string }).gateway });
+        return;
       }
+      orderMayCount((payload as { orderId: number }).orderId);
+      return;
+    case 'placeOrder':
+      orderMayCount((payload as { id: number }).id);
       return;
     case 'login':
       emit('login', undefined, { method: (args as { loginMode?: string }).loginMode });

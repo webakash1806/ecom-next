@@ -1,4 +1,5 @@
 import { buildQueryParams } from '@/helpers/api.helpers';
+import { readVisitSource } from '@/lib/visit-source';
 import type {
   CreateOrderActionRequestPayload,
   GetMyActionRequestsQuery,
@@ -26,7 +27,7 @@ export const buildPlaceOrderRequest = (payload: PlaceOrderPayload): BaseQueryCon
   return {
     url: ORDER_BASE_PATH,
     method: 'POST',
-    data: placeOrderPayloadSchema.parse(payload),
+    data: { ...placeOrderPayloadSchema.parse(payload), source: readVisitSource() },
     schema: orderDetailSchema,
     responseLabel: 'place order response',
   };

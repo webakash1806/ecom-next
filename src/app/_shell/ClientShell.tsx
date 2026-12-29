@@ -20,7 +20,9 @@ import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { getApiErrorStatus, getAuthVerificationRequirement } from '@/helpers/error.helpers';
 import { useCurrentUserQuery } from '@/hooks/useAuth.hooks';
 import { applyGoogleTranslateDomPatch } from '@/lib/googleTranslateDomPatch';
+import { useReportSales } from '@/lib/sales';
 import { trackClick, trackSearch } from '@/lib/tracking';
+import { rememberVisit } from '@/lib/visit-source';
 import { AppProviders } from '@/providers/AppProviders';
 import { scrollToTop } from '@/providers/LenisProvider';
 import { prefetchLikelyRoutes } from '@/routing/route-modules';
@@ -59,6 +61,9 @@ const ScrollToTop = () => {
 /** Clicks and searches from anywhere in the shop; cart, sign-in and the rest come from the store. */
 const TrackingEvents = () => {
   const searchWords = new URLSearchParams(useLocation().search).get('search')?.trim();
+
+  useReportSales();
+  useEffect(rememberVisit, []);
 
   useEffect(() => {
     // Capture: product cards stop their button clicks from travelling up the page.

@@ -1,9 +1,16 @@
 // Checks which events the shop sends for what a buyer does. Run: node src/lib/tracking.check.mjs
 import assert from 'node:assert/strict';
 
-import { trackApiAction, trackCart } from './tracking.ts';
+import { trackApiAction, trackCart, trackPurchase } from './tracking.ts';
+import { readVisitSource, rememberVisit } from './visit-source.ts';
+import { forgetSale, readWaitingSales } from './waiting-sales.ts';
 
-globalThis.window = { dataLayer: [] };
+const stored = new Map();
+globalThis.localStorage = {
+  getItem: (key) => stored.get(key) ?? null,
+  setItem: (key, value) => stored.set(key, value),
+};
+globalThis.window = { dataLayer: [], dispatchEvent: () => true };
 const did = (endpointName, originalArgs, payload, result = 'fulfilled') => {
   window.dataLayer.length = 0;
   trackApiAction({ type: `api/x/${result}`, payload, meta: { arg: { endpointName, originalArgs } } });
@@ -70,6 +77,87 @@ assert.deepEqual(did('toggleWishlist', { productId: 10 }, { wishlisted: false })
 [sent] = did('applyCartCoupon', { code: 'save' }, { ...cart(line(1, 1)), coupon: { code: 'SAVE' } });
 assert.deepEqual([sent.event, sent.ecommerce.coupon], ['apply_coupon', 'SAVE']);
 assert.deepEqual(did('login', { loginMode: 'google' }, {})[0].method, 'google');
+
+// An order that was placed, or paid later, is remembered until the backend says it is done.
+forgetSale(1);
+stored.clear();
+assert.deepEqual(did('placeOrder', {}, { id: 41 }), []);
+assert.deepEqual(did('placeOrder', {}, undefined, 'rejected'), []);
+did('verifyPayment', { gateway: 'razorpay' }, { success: true, orderId: 42 });
+did('verifyPayment', { gateway: 'razorpay' }, { success: false, orderId: 43 });
+assert.deepEqual(readWaitingSales(), [41, 42]);
+forgetSale(41);
+assert.deepEqual(readWaitingSales(), [42]);
+
+// A sale: one event, confirmed once, and only when Tag Manager is there.
+const ids = { ga4Id: 'G-1', adsId: '2', metaPixelId: '3' };
+const sale = {
+  ecommerce: { transaction_id: 'PP-1', value: 118, currency: 'INR', items: [] },
+  eventId: 'purchase-PP-1', buyer: { meta_phone: 'x' }, alreadySent: { ga4: false, meta: false },
+};
+const report = (alreadySent) => {
+  window.dataLayer = [{ event: 'tracking_ready', tracking: ids }];
+  let confirmed = 0;
+  trackPurchase({ ...sale, alreadySent }, () => (confirmed += 1));
+  const entries = window.dataLayer.slice(1);
+  const purchase = entries.find((entry) => entry.event === 'purchase');
+  return { before: entries[0].tracking, after: entries.at(-1).tracking, purchase, confirmed: () => confirmed };
+};
+let sent1 = report({ ga4: false, meta: false });
+assert.deepEqual(sent1.before, { ga4Id: 'G-1', metaPixelId: '3' });
+assert.deepEqual([sent1.purchase.event_id, sent1.purchase.ecommerce.value], ['purchase-PP-1', 118]);
+sent1.purchase.eventCallback();
+assert.equal(sent1.confirmed(), 0, 'Tag Manager was blocked');
+window.google_tag_manager = {};
+sent1.purchase.eventCallback();
+sent1.purchase.eventCallback();
+assert.equal(sent1.confirmed(), 1);
+// Our server told Analytics and Facebook already: only Google Ads may hear it, then all is as before.
+sent1 = report({ ga4: true, meta: true });
+assert.deepEqual(sent1.before, { ga4Id: null, metaPixelId: null });
+assert.deepEqual(sent1.after, { ga4Id: 'G-1', metaPixelId: '3' });
+// No tracking script on the page: nothing is sent and nothing confirmed.
+window.dataLayer = [];
+trackPurchase(sale, () => assert.fail());
+assert.equal(window.dataLayer.length, 0);
+
+// Where the buyer came from.
+const visit = (href, referrer = '', cookies = '') => {
+  window.location = new URL(href);
+  globalThis.document = { referrer, cookie: cookies };
+  rememberVisit();
+  return readVisitSource();
+};
+const SHOP = 'https://printerpoint.co.in';
+stored.clear();
+assert.equal(visit(`${SHOP}/shop/`).landingPage, '/shop/');
+let from = visit(`${SHOP}/product/a/?gclid=G1&utm_campaign=diwali`, 'https://www.google.com/');
+assert.deepEqual([from.gclid, from.utmCampaign, from.referrer, from.landingPage], ['G1', 'diwali', 'www.google.com', '/product/a/']);
+// Coming back directly, from ourselves, from a payment or from Google sign-in keeps the ad.
+assert.equal(visit(`${SHOP}/`).gclid, 'G1');
+assert.equal(visit(`${SHOP}/`, `${SHOP}/shop/`).gclid, 'G1');
+assert.equal(visit(`${SHOP}/`, 'https://admin.printerpoint.co.in/').gclid, 'G1');
+assert.equal(visit(`${SHOP}/payment/callback/?order_id=1`, 'https://payments.cashfree.com/').gclid, 'G1');
+assert.equal(visit(`${SHOP}/profile/`, 'https://accounts.google.com/').gclid, 'G1');
+// A new source replaces the old one completely.
+from = visit(`${SHOP}/?fbclid=F1`, 'https://l.facebook.com/');
+assert.deepEqual([from.gclid, from.fbclid], [undefined, 'F1']);
+assert.match(from.fbc, /^fb\.1\.\d+\.F1$/);
+// After 90 days it is forgotten.
+const old = JSON.parse(stored.get('etasi:visit-source'));
+stored.set('etasi:visit-source', JSON.stringify({ ...old, at: Date.now() - 91 * 864e5 }));
+assert.equal(readVisitSource().fbclid, undefined);
+for (const session of ['_ga_ABC1=GS1.1.1798000000.1.0.0', '_ga_ABC1=GS2.1.s1798000000$o1$g0']) {
+  from = visit(`${SHOP}/`, '', `a=b; _ga=GA1.1.111.222; ${session}; _fbp=fb.1.2.3`);
+  assert.deepEqual([from.gaClientId, from.gaSessionId, from.fbp], ['111.222', '1798000000', 'fb.1.2.3']);
+}
+// Storage switched off must not stop an order.
+globalThis.localStorage = { getItem() { throw new Error('off'); }, setItem() { throw new Error('off'); } };
+rememberVisit();
+assert.equal(readVisitSource(), undefined);
+globalThis.window.dataLayer = [{ event: 'x' }];
+did('placeOrder', {}, { id: 44 });
+did('login', { loginMode: 'google' }, {});
 
 // Old values must not leak into the next event.
 assert.ok('ecommerce' in window.dataLayer[0] && window.dataLayer[0].ecommerce === null);
