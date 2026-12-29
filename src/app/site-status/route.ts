@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 import { revalidatePath } from 'next/cache';
 
 import { getSiteStatus } from '@/lib/site-status';
@@ -20,4 +22,15 @@ export const GET = async () => {
     revalidatePath('/', 'layout');
   }
   return Response.json({ maintenance }, { headers: { 'Cache-Control': 'no-store' } });
+};
+
+const digest = (value: string) => createHash('sha256').update(value).digest();
+
+/** Sent by the backend after an admin save: clears everything the shop has saved, so the change shows at once. */
+export const POST = (request: Request) => {
+  const secret = process.env.SHOP_REFRESH_SECRET;
+  const sent = request.headers.get('x-refresh-secret');
+  if (!secret || !sent || !timingSafeEqual(digest(sent), digest(secret))) return new Response(null, { status: 401 });
+  revalidatePath('/', 'layout');
+  return new Response(null, { status: 204 });
 };
