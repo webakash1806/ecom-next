@@ -1,0 +1,135 @@
+/*
+ * The look of text written in the admin's editor: products, categories, brands and policies.
+ * Same values as the editor itself (admin/src/components/blocks/editor-md/theme.ts), so customers
+ * see what was typed. The same file is in both projects: client-next/src and admin/src. Change both.
+ */
+@layer components {
+  .rich-text {
+    max-width: 100%;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 20px;
+    color: #101828;
+    overflow-wrap: break-word;
+
+    p {
+      margin-bottom: 8px;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      margin: 8px 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    h1 {
+      margin: 12px 0 8px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    h2 {
+      margin: 12px 0 8px;
+      font-size: 20px;
+    }
+    h3 {
+      font-size: 18px;
+    }
+    h4 {
+      font-size: 16px;
+    }
+    h6 {
+      font-size: 12px;
+    }
+
+    b,
+    strong {
+      font-weight: 600;
+    }
+
+    a {
+      color: #04528e;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    ul,
+    ol {
+      margin: 8px 0 8px 24px;
+      list-style: disc;
+    }
+    ol {
+      list-style: decimal;
+    }
+    li {
+      margin: 4px 0;
+    }
+
+    blockquote {
+      margin: 12px 0;
+      border-left: 4px solid #dbdbdb;
+      padding-left: 16px;
+      font-style: italic;
+      color: #6a7282;
+    }
+
+    img {
+      display: inline-block;
+      max-width: 100%;
+      height: auto;
+    }
+  }
+
+  /* `rich-table` is the same table while it is being typed in the admin's editor. */
+  .rich-text table,
+  .rich-table {
+    margin: 12px 0;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #dbdbdb;
+    border-radius: 8px;
+    /* Collapsed borders cannot have round corners. */
+    border-collapse: separate;
+    border-spacing: 0;
+
+    td,
+    th {
+      padding: 4px 8px;
+      text-align: left;
+      vertical-align: top;
+      /* Lines between the cells only; the table draws the outside. Old texts carry black lines. */
+      border: solid #dbdbdb !important;
+      border-width: 0 1px 1px 0 !important;
+    }
+    tr > :last-child {
+      border-right-width: 0 !important;
+    }
+    > tr:last-child > *,
+    > :last-child > tr:last-child > * {
+      border-bottom-width: 0 !important;
+    }
+    th {
+      background: #f3f4f6;
+      font-weight: 600;
+    }
+    /* The dark blue heading cells of the Anti-Counterfeit page were saved without their white text. */
+    td[style*='background-color: rgb(26, 58, 107)'] {
+      color: #fff;
+    }
+
+    /* On a phone a wide table scrolls by itself; the text around it stays. */
+    @media (width < 48rem) {
+      display: block;
+      overflow-x: auto;
+
+      td,
+      th {
+        width: auto !important;
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { ChevronRight } from 'lucide-react';
 
+import RichText from '@/components/RichText';
 import { handleApiError } from '@/helpers/error.helpers';
 import { getPolicyPageMeta, isPolicyPageSlug } from '@/helpers/policy.helpers';
 import { usePolicyPageQuery } from '@/hooks/useSettings.hooks';
@@ -121,10 +122,7 @@ const PolicyPage = ({ slug, serverContent }: PolicyPageProps) => {
 
       <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-8">
         {policyContent?.trim().length ? (
-          <div
-            className="max-w-none text-sm leading-7 text-slate-700 [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-200 [&_blockquote]:pl-4 [&_a]:text-[#1f5f99] [&_a]:underline [&_a]:underline-offset-2 [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h4]:mt-3 [&_h4]:mb-2 [&_h4]:text-base [&_h4]:font-semibold [&_h5]:mt-3 [&_h5]:mb-2 [&_h5]:font-semibold [&_h6]:mt-3 [&_h6]:mb-2 [&_h6]:text-xs [&_h6]:font-semibold [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-6 [&_p]:my-3 [&_strong]:font-semibold [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_table]:border [&_table]:border-slate-200 max-md:[&_table]:block max-md:[&_table]:overflow-x-auto [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_ul]:my-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-6"
-            dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
-          />
+          <RichText html={sanitizedHtml} />
         ) : (
           <p className="text-sm text-slate-600">This policy content is not available yet.</p>
         )}

@@ -133,7 +133,7 @@ const getPolicyForSupportType = (
     case 'SHIPMENT_LOGISTIC':
       return { label: 'Shipping Policy', path: '/shipping-policy' };
     case 'TECHNICAL_INSTALLATION':
-      return { label: 'Terms & Conditions', path: '/terms-of-service' };
+      return { label: 'Terms of Service', path: '/terms-of-service' };
     default:
       return {
         label: 'Order Cancellation Policy',

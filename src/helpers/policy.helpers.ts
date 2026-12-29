@@ -22,7 +22,7 @@ const policyPageMeta: Record<PolicyPageSlug, { title: string; summary: string }>
     summary: 'See return eligibility rules and return processing timelines.',
   },
   'terms-of-service': {
-    title: 'Terms & Conditions',
+    title: 'Terms of Service',
     summary: 'Review the terms that govern your use of the Etasi website and services.',
   },
   'privacy-policy': {
