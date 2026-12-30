@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: 'About Us',
   description:
     'Printer Point is an online shop for printers, printer spare parts, ink and toner. A unit of ETASI Group in Moga, Punjab, taking orders online since 2017.',
-  alternates: { canonical: '/about-us' },
+  alternates: { canonical: '/about' },
 };
 
 // The figures were counted on 28 December 2026 and rounded down: 44,602 delivered orders (first
@@ -27,7 +27,7 @@ export default async function Page() {
 
   return (
     <>
-      <JsonLd data={getBreadcrumbJsonLd([{ name: 'About Us', path: '/about-us' }])} />
+      <JsonLd data={getBreadcrumbJsonLd([{ name: 'About Us', path: '/about' }])} />
       <HomeLayout>
         <section className="mx-auto w-full max-w-[1200px] px-3 py-6 md:px-4 md:py-8">
           <article className="max-w-[72ch] text-base leading-7 text-slate-700 [&_a]:text-[#1f5f99] [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-[#1b2f4b] [&_li]:my-1 [&_p]:my-3 [&_ul]:list-disc [&_ul]:pl-6">

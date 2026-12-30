@@ -11,7 +11,7 @@ import { TagManager } from './_shell/TagManager';
 import { SITE_NAME, SITE_URL, getShopSettings } from './_seo/site';
 import { buildTrackingScript } from './_seo/trackingScript';
 
-const FAVICON = '/assets/favicon.webp';
+const FAVICON = '/assets/favicon.png'; // same file as the admin's
 // Served from our own site. Next also sizes the stand-in font like Inter, so the text doesn't jump
 // when Inter arrives. The rupee sign has its own small file, see index.css.
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -21,7 +21,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
-    icons: { icon: { url: FAVICON, type: 'image/webp' } },
+    icons: { icon: { url: FAVICON, type: 'image/png' } },
     openGraph: { siteName: SITE_NAME, type: 'website' },
     verification: {
       ...(tracking?.googleVerification ? { google: tracking.googleVerification } : {}),

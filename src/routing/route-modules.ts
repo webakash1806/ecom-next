@@ -91,7 +91,7 @@ const preloadByPathname = (pathname: string) => {
     return routeComponents.Home.preload();
   }
 
-  if (pathname === '/about-us') {
+  if (pathname === '/about') {
     return undefined;
   }
 

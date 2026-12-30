@@ -22,6 +22,10 @@ export const middleware = async () => {
   });
 };
 
-// Left alone: built files, pictures, the status check, and robots.txt, which must not answer 503
-// or Google stops reading the whole site.
-export const config = { matcher: ['/((?!_next/|assets/|site-status|robots\\.txt).*)'] };
+// Left alone: built files, pictures, the status check, and what Google reads by itself: robots.txt (at
+// 503 it stops reading the whole site), the sitemaps and the product feed.
+export const config = {
+  matcher: [
+    '/((?!_next/|assets/|site-status|robots\\.txt|[\\w-]*sitemap[\\w-]*\\.xml|google-feed\\.xml|woocommerce_gpf/).*)',
+  ],
+};

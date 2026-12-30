@@ -13,10 +13,10 @@ const permanentRedirects: Record<string, string> = {
   '/product': '/shop/',
   '/categories/:slug': '/product-category/:slug/',
   '/brands/:slug': '/shop/brand/:slug/',
-  '/about': '/about-us/',
   '/return-policy': '/returns-policy/',
   '/order-cancellation-policy': '/cancellation-policy/',
   // Old-site pages that have a different home here
+  '/about-us': '/about/',
   '/brand/:slug': '/shop/brand/:slug/',
   '/ts-shipment-tracking': '/track-order/',
   '/parcel-panel': '/track-order/',
@@ -35,7 +35,6 @@ const permanentRedirects: Record<string, string> = {
   '/checkout': '/cart/',
   '/contact-us': '/contact/',
   '/terms-and-conditions': '/terms-of-service/',
-  '/sitemap.xml': '/sitemap_index.xml',
   '/product_brand-sitemap.xml': '/brand-sitemap.xml',
   // Old numbered list pages: lists here load more on scroll
   '/:list(shop|shop/brand/[^/]+|compatible-model/[^/]+|product-code/[^/]+|compatible-brand/[^/]+)/page/:n(\\d+)':
@@ -71,6 +70,7 @@ const nextConfig: NextConfig = {
       : [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }],
   // All sitemap files come from one route: src/app/sitemaps/[file]/route.ts
   rewrites: async () => [
+    { source: '/sitemap.xml', destination: '/sitemaps/sitemap_index.xml' },
     { source: '/:file(sitemap_index\\.xml|[\\w-]+-sitemap\\d*\\.xml)', destination: '/sitemaps/:file' },
     { source: '/google-feed.xml', destination: googleFeed },
     // The old site's feed address. Remove once Merchant Center uses the one above.

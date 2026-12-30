@@ -1,7 +1,7 @@
 // Every sitemap file, under the names the old WordPress site used so the ones Google
 // already has keep working. next.config.ts sends /product-sitemap2.xml and the like here.
 //
-//   /sitemap_index.xml  the main one: lists the files below
+//   /sitemap_index.xml  the main one: lists the files below (also at /sitemap.xml)
 //   /page-sitemap.xml, /product-sitemap.xml, /product-sitemap2.xml, ...
 import { SITE_URL, apiGet, getAttributePages, getBrands } from '@/app/_seo/site';
 import {
@@ -78,6 +78,7 @@ const getPageEntries = async (): Promise<Entry[]> =>
     '/on-sale',
     '/deal-of-the-day',
     '/contact',
+    '/about',
     ...policyPageSlugValues.map(getPolicyPagePath),
   ].map((path) => ({ path }));
 
