@@ -1,16 +1,38 @@
-import { NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
-import { type SiteStatus, getSiteStatus } from '@/lib/site-status';
+import { getProductPath } from '@/helpers/catalog.helpers';
+import { type SiteStatus, getSiteStatus, getSlugByWordPressId } from '@/lib/site-status';
 import { maintenancePage } from '@/maintenance-page';
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://printerpoint.co.in';
 
 // Used only while the API cannot be reached, so a backend restart during maintenance does not
 // open the shop. Before the first answer the shop counts as live.
 let lastKnown: SiteStatus | null = null;
 
+/** WordPress' short product links, "/?p=123". Anything else, and one that could not be looked up, goes on. */
+const followShortLink = async ({ nextUrl }: NextRequest) => {
+  const id = nextUrl.searchParams.get('p');
+  if (nextUrl.pathname !== '/' || !id || !/^\d{1,10}$/.test(id)) return NextResponse.next();
+
+  const slug = await getSlugByWordPressId(id);
+  if (slug === undefined) return NextResponse.next();
+  // No such page: the shop's own "not found", with a 404.
+  if (slug === null) return NextResponse.rewrite(new URL('/no-such-link/', nextUrl));
+
+  // Not from the request: behind the server's proxy that says localhost.
+  const target = new URL(`${getProductPath(slug)}/`, SITE_URL);
+  // The rest is kept, as an ad's click ID may be in it.
+  nextUrl.searchParams.forEach((value, key) => {
+    if (key !== 'p' && key !== 'post_type') target.searchParams.append(key, value);
+  });
+  return NextResponse.redirect(target, 301);
+};
+
 /** Under maintenance, every address answers with the maintenance page instead of the shop. */
-export const middleware = async () => {
+export const middleware = async (request: NextRequest) => {
   lastKnown = (await getSiteStatus()) ?? lastKnown;
-  if (!lastKnown?.maintenance) return NextResponse.next();
+  if (!lastKnown?.maintenance) return followShortLink(request);
 
   return new NextResponse(maintenancePage(lastKnown), {
     status: 503, // tells Google to keep its pages and come back

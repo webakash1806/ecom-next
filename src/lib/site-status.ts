@@ -17,6 +17,20 @@ export type SiteStatus = {
   tracking?: TrackingIds | null;
 };
 
+/** The product WordPress knew by this number. null when there is none, undefined when it could not be read. */
+export const getSlugByWordPressId = async (id: string): Promise<string | null | undefined> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/products/woocommerce_gpf_${id}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3000),
+    });
+    if (res.ok) return ((await res.json()) as { slug: string }).slug;
+    return res.status === 404 ? null : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /** Asked fresh every time. null when it could not be read. */
 export const getSiteStatus = async (): Promise<SiteStatus | null> => {
   try {
