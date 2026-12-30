@@ -9,6 +9,7 @@ import {
   getBreadcrumbJsonLd,
   getShopProducts,
 } from '@/app/_seo/site';
+import { getAttributePageText } from '@/app/_seo/attributePageText';
 import { type AttributePageType, getAttributePagePath } from '@/helpers/catalog.helpers';
 import View from '@/views/Shop';
 
@@ -20,20 +21,20 @@ export const createAttributePage = (type: AttributePageType) => {
     const slug = decodeURIComponent((await params).slug);
     const { data, missing } = await getAttributePage(type, slug);
     if (missing) notFound();
-    return { slug, name: data?.name ?? slug };
+    return { ...data, slug, name: data?.name ?? slug };
   };
 
   return {
     generateMetadata: async ({ params }: Props): Promise<Metadata> => {
-      const { slug, name } = await load(params);
-      const path = getAttributePagePath(type, slug);
-      const description = `Shop printers, spares, ink and toner for ${name} online at the best prices.`;
+      const page = await load(params);
+      const path = getAttributePagePath(type, page.slug);
+      const { title, description } = getAttributePageText(type, page);
 
       return {
-        title: name,
+        title,
         description,
         alternates: { canonical: path },
-        openGraph: { title: name, description, url: path },
+        openGraph: { title, description, url: path },
       };
     },
     Page: async ({ params, searchParams }: Props) => {

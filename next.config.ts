@@ -36,8 +36,9 @@ const permanentRedirects: Record<string, string> = {
   '/contact-us': '/contact/',
   '/terms-and-conditions': '/terms-of-service/',
   '/product_brand-sitemap.xml': '/brand-sitemap.xml',
-  // Old numbered list pages: lists here load more on scroll
-  '/:list(shop|shop/brand/[^/]+|compatible-model/[^/]+|product-code/[^/]+|compatible-brand/[^/]+)/page/:n(\\d+)':
+  // Old numbered list pages. Only the shop has numbered pages of its own so far.
+  '/shop/page/:n(\\d+)': '/shop/?page=:n',
+  '/:list(shop/brand/[^/]+|compatible-model/[^/]+|product-code/[^/]+|compatible-brand/[^/]+)/page/:n(\\d+)':
     '/:list/',
   '/product-category/:path*/page/:n(\\d+)': '/product-category/:path*/',
 };

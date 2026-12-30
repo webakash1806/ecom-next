@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import ProductFiltersSidebar from '@/components/product/ProductFiltersSidebar';
 import ProductToolbar from '@/components/product/ProductToolbar';
+import ShopPagination from '@/components/shop/ShopPagination';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import { getProductNumericPrice } from '@/components/shop/shop-product.helpers';
 import {
@@ -357,6 +358,16 @@ const Shop = ({ fixedFilter, serverProducts }: ShopProps) => {
                     You have reached the end.
                   </div>
                 </div>
+              )}
+              {/* ponytail: shop page only for now; the model, code and brand pages follow */}
+              {fixedFilter ? null : (
+                <ShopPagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  getHref={(page) =>
+                    `/shop/?${applyShopSearchUpdates(searchParams, { page })}`.replace(/\?page=1$/, '')
+                  }
+                />
               )}
             </div>
           </div>

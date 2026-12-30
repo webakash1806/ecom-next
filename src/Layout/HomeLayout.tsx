@@ -2,11 +2,11 @@
 
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 
+import Footer from '@/components/Footer';
 import Header from '@/components/Header';
+import ServiceHighlights from '@/components/home/ServiceHighlights';
 
 const BottomNav = lazy(() => import('@/components/BottomNav'));
-const Footer = lazy(() => import('@/components/Footer'));
-const ServiceHighlights = lazy(() => import('@/components/home/ServiceHighlights'));
 
 type IdleWindow = Window & {
   cancelIdleCallback?: (handle: number) => void;
@@ -18,14 +18,14 @@ interface HomeLayoutProps {
 }
 
 const HomeLayout: React.FC<HomeLayoutProps> = ({ children }) => {
-  const [showDeferredChrome, setShowDeferredChrome] = useState(false);
+  const [showBottomNav, setShowBottomNav] = useState(false);
 
   useEffect(() => {
     const typedWindow = window as IdleWindow;
 
     if (typedWindow.requestIdleCallback) {
       const handle = typedWindow.requestIdleCallback(() => {
-        setShowDeferredChrome(true);
+        setShowBottomNav(true);
       });
 
       return () => {
@@ -34,7 +34,7 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ children }) => {
     }
 
     const timeoutId = window.setTimeout(() => {
-      setShowDeferredChrome(true);
+      setShowBottomNav(true);
     }, 0);
 
     return () => {
@@ -48,13 +48,14 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ children }) => {
 
       <main className="flex-1 pb-16 md:pb-0">{children}</main>
 
-      {showDeferredChrome ? (
-        <Suspense fallback={null}>
-          <div className="mb-16 md:mb-0">
-            <ServiceHighlights />
-            <Footer />
-          </div>
+      {/* Sent with the page: its links are for search engines that do not run the page's code too. */}
+      <div className="mb-16 md:mb-0">
+        <ServiceHighlights />
+        <Footer />
+      </div>
 
+      {showBottomNav ? (
+        <Suspense fallback={null}>
           <BottomNav />
         </Suspense>
       ) : null}

@@ -152,9 +152,10 @@ export const getCategoryDetails = (slug: string) =>
   );
 
 type ApiAttributePage = { slug: string; name: string };
+export type ApiAttributePageDetails = ApiAttributePage & { productCount?: number; mainCategories?: string[] };
 
 export const getAttributePage = (type: AttributePageType, slug: string) =>
-  apiLookup<ApiAttributePage>(`/products/attribute-pages/${type}/${encodeURIComponent(slug)}`);
+  apiLookup<ApiAttributePageDetails>(`/products/attribute-pages/${type}/${encodeURIComponent(slug)}`);
 
 /** null when the list could not be loaded. */
 export const getAttributePages = async (type: AttributePageType): Promise<ApiAttributePage[] | null> =>
@@ -361,7 +362,12 @@ const getProductList = async ({ url, params }: ReturnType<typeof buildGetProduct
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** The first products of a shop list. undefined when the browser should load them itself. */
+export const toQuery = (searchParams: Awaited<SearchParams>) =>
+  new URLSearchParams(
+    Object.entries(searchParams).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : []))
+  );
+
+/** One page of products of a shop list. undefined when the browser should load them itself. */
 export const getShopProducts = async (
   searchParams: SearchParams,
   fixedFilter?: { attribute: AttributePageType; term: string },
@@ -370,13 +376,10 @@ export const getShopProducts = async (
   // Already in the shop, changing a filter or scrolling: the browser is loading the list by now.
   if ((await headers()).get('sec-fetch-dest') === 'empty') return undefined;
 
-  const query = new URLSearchParams(
-    Object.entries(await searchParams).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : []))
-  );
-  const state = parseShopSearchState(query);
+  const state = parseShopSearchState(toQuery(await searchParams));
   // Prices are typed in the buyer's currency, which the server does not know. Category names are
   // looked up in the browser. Search words are endless, and each one would be kept on disk.
-  if (state.page > 1 || state.search || state.categorySlug || state.minPrice !== undefined || state.maxPrice !== undefined) {
+  if (state.search || state.categorySlug || state.minPrice !== undefined || state.maxPrice !== undefined) {
     return undefined;
   }
   return getProductList(

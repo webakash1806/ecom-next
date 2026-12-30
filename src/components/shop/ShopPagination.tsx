@@ -4,83 +4,67 @@ import { Button } from '@/components/ui/button';
 
 type ShopPaginationProps = {
   currentPage: number;
-  isDisabled?: boolean;
-  onPageChange: (page: number) => void;
+  getHref: (page: number) => string;
   totalPages: number;
 };
 
 const VISIBLE_PAGE_WINDOW = 5;
 
+/** The pages around this one, plus the first and the last. */
 const buildVisiblePages = (currentPage: number, totalPages: number): number[] => {
-  if (totalPages <= 0) {
-    return [];
-  }
-
-  const halfWindow = Math.floor(VISIBLE_PAGE_WINDOW / 2);
-  let start = Math.max(1, currentPage - halfWindow);
-  const end = Math.min(totalPages, start + VISIBLE_PAGE_WINDOW - 1);
-
-  if (end - start + 1 < VISIBLE_PAGE_WINDOW) {
-    start = Math.max(1, end - VISIBLE_PAGE_WINDOW + 1);
-  }
-
-  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  const start = Math.max(
+    1,
+    Math.min(currentPage - Math.floor(VISIBLE_PAGE_WINDOW / 2), totalPages - VISIBLE_PAGE_WINDOW + 1)
+  );
+  const around = Array.from({ length: VISIBLE_PAGE_WINDOW }, (_, index) => start + index);
+  return [...new Set([1, ...around, totalPages])].filter((page) => page <= totalPages);
 };
 
-const ShopPagination = ({
-  currentPage,
-  isDisabled = false,
-  onPageChange,
-  totalPages,
-}: ShopPaginationProps) => {
+/**
+ * Real links, so Google can reach the later products. Plain <a>, not Link: the list on screen adds
+ * the next page to itself, so jumping to a far page inside the app would leave a gap in it.
+ */
+const ShopPagination = ({ currentPage, getHref, totalPages }: ShopPaginationProps) => {
   if (totalPages <= 1) {
     return null;
   }
 
-  const visiblePages = buildVisiblePages(currentPage, totalPages);
-  const canGoPrevious = currentPage > 1;
-  const canGoNext = currentPage < totalPages;
+  const pages = buildVisiblePages(currentPage, totalPages);
 
   return (
-    <nav
-      aria-label="Product pagination"
-      className="mt-6 flex flex-wrap items-center justify-center gap-2"
-    >
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => onPageChange(currentPage - 1)}
-        disabled={!canGoPrevious || isDisabled}
-      >
-        <ChevronLeft size={16} />
-        Prev
-      </Button>
-
-      {visiblePages.map((page) => (
-        <Button
-          key={page}
-          type="button"
-          size="sm"
-          variant={page === currentPage ? 'default' : 'outline'}
-          onClick={() => onPageChange(page)}
-          disabled={isDisabled}
-          aria-current={page === currentPage ? 'page' : undefined}
-        >
-          {page}
+    <nav aria-label="Product pages" className="mt-6 flex flex-wrap items-center justify-center gap-2">
+      {currentPage > 1 ? (
+        <Button asChild size="sm" variant="outline">
+          <a href={getHref(currentPage - 1)}>
+            <ChevronLeft size={16} />
+            Prev
+          </a>
         </Button>
+      ) : null}
+
+      {pages.map((page, index) => (
+        <span key={page} className="contents">
+          {index > 0 && page - pages[index - 1] > 1 ? <span aria-hidden="true">…</span> : null}
+          <Button asChild size="sm" variant={page === currentPage ? 'default' : 'outline'}>
+            <a
+              href={getHref(page)}
+              aria-label={`Page ${page}`}
+              aria-current={page === currentPage ? 'page' : undefined}
+            >
+              {page}
+            </a>
+          </Button>
+        </span>
       ))}
 
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => onPageChange(currentPage + 1)}
-        disabled={!canGoNext || isDisabled}
-      >
-        Next
-        <ChevronRight size={16} />
-      </Button>
+      {currentPage < totalPages ? (
+        <Button asChild size="sm" variant="outline">
+          <a href={getHref(currentPage + 1)}>
+            Next
+            <ChevronRight size={16} />
+          </a>
+        </Button>
+      ) : null}
     </nav>
   );
 };

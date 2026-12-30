@@ -147,6 +147,13 @@ export const parseShopSearchState = (searchParams: URLSearchParams): ShopSearchS
   };
 };
 
+/** Which numbered page this is; null when it is filtered or sorted, which is no page of its own for Google. */
+export const getPlainListPage = (searchParams: URLSearchParams): number | null => {
+  const { page, sortBy, ...filters } = parseShopSearchState(searchParams);
+  const isPlain = sortBy === SHOP_DEFAULT_SORT && Object.values(filters).every((value) => value === undefined);
+  return isPlain ? page : null;
+};
+
 /** The product list the shop page asks for. The server uses it too, so both show the same products. */
 export const toShopProductsParams = (
   state: ShopSearchState,
