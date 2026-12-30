@@ -1,3 +1,4 @@
+import { buildTrackingScript } from '@/app/_seo/trackingScript';
 import type { SiteStatus } from '@/lib/site-status';
 
 const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || 'Printer Point';
@@ -42,9 +43,9 @@ const PICTURE = `<svg class="picture" viewBox="28 8 584 410" aria-hidden="true">
 
 /**
  * The whole page as text, sent by the middleware. It loads nothing from the shop's code, so it
- * works whatever state the shop is in. No timer: it asks again only when the visitor comes back to it.
+ * works whatever state the shop is in. Tag Manager counts its visits, under this page's title. No timer: it asks again only when the visitor comes back to it.
  */
-export const maintenancePage = ({ logo, contact }: SiteStatus): string => {
+export const maintenancePage = ({ logo, contact, tracking }: SiteStatus): string => {
   const name = escapeHtml(SITE_NAME);
   const contacts = [
     contact.whatsapp &&
@@ -62,6 +63,7 @@ export const maintenancePage = ({ logo, contact }: SiteStatus): string => {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Website under maintenance | ${name}</title>
 <meta name="theme-color" content="#ffffff">
+${tracking?.gtmId ? `<script>${buildTrackingScript(tracking)}</script>` : ''}
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">

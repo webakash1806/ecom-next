@@ -1,3 +1,4 @@
+import type { TrackingIds } from '@/app/_seo/trackingScript';
 import type { ShopContact } from '@/components/shop-contact';
 
 // Server only: is the shop live or under maintenance (admin: Settings, Website Status)?
@@ -8,7 +9,13 @@ const API_BASE_URL = (
   'http://localhost:3000/v1'
 ).replace(/\/+$/, '');
 
-export type SiteStatus = { maintenance: boolean; logo: string; contact: ShopContact };
+export type SiteStatus = {
+  maintenance: boolean;
+  logo: string;
+  contact: ShopContact;
+  /** Only sent under maintenance. */
+  tracking?: TrackingIds | null;
+};
 
 /** Asked fresh every time. null when it could not be read. */
 export const getSiteStatus = async (): Promise<SiteStatus | null> => {
