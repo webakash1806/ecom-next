@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 
 import HomeLayout from '@/Layout/HomeLayout';
 import { JsonLd } from '@/app/_seo/JsonLd';
@@ -8,8 +8,10 @@ import {
   getAttributePage,
   getBreadcrumbJsonLd,
   getShopProducts,
+  toQuery,
 } from '@/app/_seo/site';
-import { getAttributePageText } from '@/app/_seo/attributePageText';
+import { getAttributePageText } from '@/app/_seo/listPageText';
+import { getPlainListPage } from '@/components/shop/shop-query.helpers';
 import { type AttributePageType, getAttributePagePath } from '@/helpers/catalog.helpers';
 import View from '@/views/Shop';
 
@@ -25,10 +27,13 @@ export const createAttributePage = (type: AttributePageType) => {
   };
 
   return {
-    generateMetadata: async ({ params }: Props): Promise<Metadata> => {
+    generateMetadata: async ({ params, searchParams }: Props): Promise<Metadata> => {
       const page = await load(params);
-      const path = getAttributePagePath(type, page.slug);
-      const { title, description } = getAttributePageText(type, page);
+      const listPage = getPlainListPage(toQuery(await searchParams)) ?? 1;
+      const isLater = listPage > 1;
+      const path = `${getAttributePagePath(type, page.slug)}${isLater ? `/?page=${listPage}` : ''}`;
+      const { title: listTitle, description } = getAttributePageText(type, page);
+      const title = isLater ? `${listTitle} - Page ${listPage}` : listTitle;
 
       return {
         title,
@@ -41,6 +46,10 @@ export const createAttributePage = (type: AttributePageType) => {
       const { slug, name } = await load(params);
       const fixedFilter = { attribute: type, term: slug, title: name };
       const serverProducts = await getShopProducts(searchParams, fixedFilter);
+      // Past the end, such as an old link to a page that is no longer there
+      if (serverProducts && serverProducts.page > 1 && serverProducts.results.length === 0) {
+        permanentRedirect(`${getAttributePagePath(type, slug)}/`);
+      }
 
       return (
         <>

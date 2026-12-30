@@ -23,7 +23,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
-import type { AttributePageType } from '@/helpers/catalog.helpers';
+import { type AttributePageType, SHOP_PATH, getAttributePagePath } from '@/helpers/catalog.helpers';
 import {
   useBrandsQuery,
   useCategoriesTreeQuery,
@@ -227,6 +227,9 @@ const Shop = ({ fixedFilter, serverProducts }: ShopProps) => {
   const currentPage = productList?.page ?? searchState.page;
   const isInitialProductsLoading =
     isCategorySlugPendingResolution || (productsQuery.isLoading && !productList);
+  const listPath = fixedFilter
+    ? getAttributePagePath(fixedFilter.attribute, fixedFilter.term)
+    : SHOP_PATH;
   const hasMorePages = totalPages > 0 && currentPage < totalPages;
   const priceBoundValues = useMemo(() => {
     const numericPrices = (productsQuery.data?.results ?? [])
@@ -359,13 +362,13 @@ const Shop = ({ fixedFilter, serverProducts }: ShopProps) => {
                   </div>
                 </div>
               )}
-              {/* ponytail: shop page only for now; the model, code and brand pages follow */}
-              {fixedFilter ? null : (
+              {/* "N/A" lists thousands of unrelated products: no pages worth Google's time. */}
+              {fixedFilter?.term === 'n-a' ? null : (
                 <ShopPagination
                   currentPage={currentPage}
                   totalPages={totalPages}
                   getHref={(page) =>
-                    `/shop/?${applyShopSearchUpdates(searchParams, { page })}`.replace(/\?page=1$/, '')
+                    `${listPath}/?${applyShopSearchUpdates(searchParams, { page })}`.replace(/\?page=1$/, '')
                   }
                 />
               )}

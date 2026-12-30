@@ -140,6 +140,7 @@ export type ApiBrand = SeoFields & {
   description: string | null;
   imageUrl: string | null;
   productCount: number;
+  mainCategories?: string[];
 };
 
 /** Re-read each minute, not each hour: buyers see this price and stock until the browser has checked them. */
