@@ -229,11 +229,13 @@ export const catalogBrandsResponseSchema = z.object({
   totalResults: z.number().int().nonnegative(),
 });
 
+export const bannerRedirectTypeSchema = z.enum(['brand', 'category', 'product', 'policy', 'page']);
+
 export const categoryPageBannerSchema = z.object({
   id: z.number().int().positive(),
   imageUrl: z.string().trim().min(1),
   imageSrcSet: imageSrcSetSchema,
-  redirectType: z.enum(['brand', 'category', 'product']),
+  redirectType: bannerRedirectTypeSchema,
   redirectSlug: z.string().trim().min(1),
   sortOrder: z.number().int().nonnegative(),
 });

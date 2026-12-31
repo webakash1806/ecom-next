@@ -1,6 +1,9 @@
 import oldCategoryParents from '@/data/old-category-parents.json';
 import type { PublicBanner } from '@/types/banner.types';
 import type { CatalogBrand, CatalogProductVariation } from '@/types/catalog.types';
+import type { PolicyPageSlug } from '@/types/settings.types';
+
+import { getPolicyPagePath } from './policy.helpers';
 
 const HERO_BANNER_TYPE_TERMS = ['hero', 'slider', 'slide', 'carousel'];
 const CATEGORY_BANNER_TYPE_TERMS = ['category', 'strip', 'collection', 'tile'];
@@ -49,17 +52,25 @@ export const getProductPath = (slug: string): string => {
   return `/product/${isEncoded ? trimmedSlug : encodeURIComponent(trimmedSlug)}`;
 };
 
-export const getBannerRedirectPath = (
-  banner: Pick<PublicBanner, 'redirectType' | 'redirectSlug'>
-): string => {
-  switch (banner.redirectType) {
+/** Saved instead of a slug when a banner opens the page with all products, categories or brands. */
+const ALL = '*';
+
+export const getBannerRedirectPath = ({
+  redirectType,
+  redirectSlug,
+}: Pick<PublicBanner, 'redirectType' | 'redirectSlug'>): string => {
+  switch (redirectType) {
     case 'brand':
-      return getBrandPath(banner.redirectSlug);
+      return redirectSlug === ALL ? '/brands' : getBrandPath(redirectSlug);
     case 'category':
-      return getCategoryPath(banner.redirectSlug);
+      return redirectSlug === ALL ? '/categories' : getCategoryPath(redirectSlug);
+    case 'policy':
+      return getPolicyPagePath(redirectSlug as PolicyPageSlug);
+    case 'page':
+      return redirectSlug; // an address in the shop, such as /on-sale
     case 'product':
     default:
-      return getProductPath(banner.redirectSlug);
+      return redirectSlug === ALL ? SHOP_PATH : getProductPath(redirectSlug);
   }
 };
 
