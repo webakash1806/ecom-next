@@ -798,7 +798,7 @@ const Header: React.FC = () => {
                     setIsSearchResultsOpen(false);
                   }
                 }}
-                placeholder="Search for items..."
+                placeholder="Search by name or SKU"
                 autoComplete="off"
                 className="rounded-r-none"
               />
@@ -960,7 +960,7 @@ const Header: React.FC = () => {
                     setIsSearchResultsOpen(false);
                   }
                 }}
-                placeholder="Search for items..."
+                placeholder="Search by name or SKU"
                 autoFocus
                 autoComplete="off"
                 className="rounded-r-none"

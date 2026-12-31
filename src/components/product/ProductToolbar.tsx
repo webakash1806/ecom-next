@@ -88,7 +88,7 @@ const ProductToolbar = ({
           setSearchInput(nextValue);
           debouncedSearchSubmit(nextValue.trim());
         }}
-        placeholder="Search products..."
+        placeholder="Search by name or SKU"
         className={`${CONTROL_CLASS} focus:border-primary w-full min-w-0 border px-3 text-base text-slate-900 outline-none sm:w-auto sm:flex-1 sm:text-sm lg:ml-auto lg:max-w-[360px]`}
       />
 

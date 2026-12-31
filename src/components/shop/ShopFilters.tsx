@@ -86,7 +86,7 @@ const ShopFilters = ({
               type="search"
               value={searchInput}
               onChange={(event) => onSearchInputChange(event.target.value)}
-              placeholder="Search products..."
+              placeholder="Search by name or SKU"
               className="focus:border-primary h-10 w-full rounded-l-lg border border-slate-300 px-3 text-sm text-slate-900 outline-none"
             />
             <button
