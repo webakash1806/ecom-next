@@ -4,6 +4,7 @@ import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import HomeLayout from '@/Layout/HomeLayout';
+import AddressFormDrawer from '@/components/profile/AddressFormDrawer';
 import AddressesPanel from '@/components/profile/AddressesPanel';
 import CouponsPanel from '@/components/profile/CouponsPanel';
 import OrdersPanel from '@/components/profile/OrdersPanel';
@@ -15,14 +16,11 @@ import SupportPanel from '@/components/profile/SupportPanel';
 import TrackOrderPanel from '@/components/profile/TrackOrderPanel';
 import WishlistPanel from '@/components/profile/WishlistPanel';
 import {
-  COUNTRY_DIAL_CODE_BY_NAME,
   VALID_TABS,
   getPanelTitle,
   getSimplePanelRows,
 } from '@/components/profile/profile.constants';
 import type {
-  AddressFieldErrors,
-  AddressFormState,
   AddressNotice,
   FieldErrors,
   PhoneFieldMeta,
@@ -31,9 +29,6 @@ import type {
 } from '@/components/profile/profile.types';
 import {
   buildFullPhoneNumber,
-  createAddressFormState,
-  createAddressPayload,
-  createInitialAddressFormState,
   createInitialFormState,
   formatAddressEnumLabel,
   splitFullPhoneNumber,
@@ -49,20 +44,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
-import { getCountryIso2, getCountryName } from '@/helpers/country.helpers';
 import {
   getAddressErrorMessage,
   getAuthErrorMessage,
   handleApiError,
 } from '@/helpers/error.helpers';
 import { getFullPhoneNumberError } from '@/helpers/phone.helpers';
-import { debounce } from '@/helpers/timing.helpers';
-import {
-  useCreateAddressMutation,
-  useDeleteAddressMutation,
-  useMyAddressesQuery,
-  useUpdateAddressMutation,
-} from '@/hooks/useAddress.hooks';
+import { useDeleteAddressMutation, useMyAddressesQuery } from '@/hooks/useAddress.hooks';
 import {
   useLogoutMutation,
   useSendChangeEmailOtpMutation,
@@ -70,17 +58,11 @@ import {
   useVerifyChangeEmailMutation,
   useVerifyChangePhoneMutation,
 } from '@/hooks/useAuth.hooks';
-import { useLazyLocationLookupQuery } from '@/hooks/useLocation.hooks';
 import { useMyOrdersQuery } from '@/hooks/useOrders.hooks';
 import { useDeleteMyDetailsMutation, useUpdateMyDetailsMutation } from '@/hooks/useUser.hooks';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
-import type {
-  AddressLocation,
-  AddressPayload,
-  AddressType,
-  UserAddress,
-} from '@/types/address.types';
+import type { UserAddress } from '@/types/address.types';
 import type { OrderStatus } from '@/types/order.types';
 
 const isTab = (value: string | null): value is Tab => {
@@ -125,23 +107,15 @@ const Profile: React.FC = () => {
   const verifyChangeEmailMutation = useVerifyChangeEmailMutation();
   const sendChangePhoneOtpMutation = useSendChangePhoneOtpMutation();
   const verifyChangePhoneMutation = useVerifyChangePhoneMutation();
-  const createAddressMutation = useCreateAddressMutation();
-  const updateAddressMutation = useUpdateAddressMutation();
   const deleteAddressMutation = useDeleteAddressMutation();
-  const [lookupLocation] = useLazyLocationLookupQuery();
 
   const [formState, setFormState] = React.useState<ProfileFormState>(() =>
     createInitialFormState(user)
   );
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
-  const [addressFormState, setAddressFormState] = React.useState<AddressFormState>(() =>
-    createInitialAddressFormState()
-  );
-  const [addressFieldErrors, setAddressFieldErrors] = React.useState<AddressFieldErrors>({});
-  const [editingAddressId, setEditingAddressId] = React.useState<number | null>(null);
   const [addressNotice, setAddressNotice] = React.useState<AddressNotice | null>(null);
   const [isAddressDrawerOpen, setIsAddressDrawerOpen] = React.useState(false);
-  const [postalLookupLoading, setPostalLookupLoading] = React.useState(false);
+  const [addressToEdit, setAddressToEdit] = React.useState<UserAddress | null>(null);
   const [profileNotice, setProfileNotice] = React.useState<{
     tone: 'success' | 'error';
     message: string;
@@ -152,8 +126,6 @@ const Profile: React.FC = () => {
   const [phoneChangeOtpSentTo, setPhoneChangeOtpSentTo] = React.useState<string | null>(null);
   const [isEmailChangedVerified, setIsEmailChangedVerified] = React.useState(false);
   const [isPhoneChangedVerified, setIsPhoneChangedVerified] = React.useState(false);
-  const postalLookupAbortRef = React.useRef<{ abort?: () => void } | null>(null);
-  const postalLookupSequenceRef = React.useRef(0);
   const [pendingAddressDelete, setPendingAddressDelete] = React.useState<{
     addressId: number;
     confirmationLabel: string;
@@ -166,7 +138,6 @@ const Profile: React.FC = () => {
   const profileSaving = updateMyDetailsMutation.isPending;
   const deleteAccountPending = deleteMyDetailsMutation.isPending;
   const logoutPending = logoutMutation.isPending;
-  const addressSubmitting = createAddressMutation.isPending || updateAddressMutation.isPending;
   const addressDeletingId =
     deleteAddressMutation.isPending && typeof deleteAddressMutation.variables === 'number'
       ? deleteAddressMutation.variables
@@ -194,15 +165,6 @@ const Profile: React.FC = () => {
     setIsEmailChangedVerified(false);
     setIsPhoneChangedVerified(false);
   }, [user]);
-
-  React.useEffect(() => {
-    if (editingAddressId !== null) {
-      return;
-    }
-
-    setAddressFormState(createInitialAddressFormState());
-    setAddressFieldErrors({});
-  }, [editingAddressId, user]);
 
   // Start the scroll-loaded order list from the top whenever the tab changes.
   React.useEffect(() => {
@@ -261,269 +223,6 @@ const Profile: React.FC = () => {
     setPhoneChangeOtp('');
     setPhoneChangeOtpSentTo(null);
     setIsPhoneChangedVerified(false);
-  };
-
-  const updateAddressField = <TField extends keyof AddressFormState>(
-    field: TField,
-    value: AddressFormState[TField]
-  ) => {
-    setAddressFormState((current) => ({ ...current, [field]: value }));
-    setAddressFieldErrors((current) => ({ ...current, [field]: undefined }));
-    setAddressNotice(null);
-  };
-
-  const handleAddressFieldChange = (field: keyof AddressFormState, value: string) => {
-    updateAddressField(field, value as AddressFormState[keyof AddressFormState]);
-  };
-
-  const handleAddressPhoneChange = (fullPhoneNumber: string, meta: PhoneFieldMeta) => {
-    const nextPhoneState = splitFullPhoneNumber(fullPhoneNumber, meta.country?.dialCode);
-
-    setAddressFormState((current) => ({
-      ...current,
-      fullPhoneNumber,
-      country: meta.country?.name || current.country,
-      ...nextPhoneState,
-    }));
-    setAddressFieldErrors((current) => ({
-      ...current,
-      countryCode: undefined,
-      phoneNumber: undefined,
-      country: undefined,
-    }));
-    setAddressNotice(null);
-  };
-
-  const buildAddressCountryFields = React.useCallback(
-    (current: AddressFormState, countryName: string) => {
-      const mappedDialCode = COUNTRY_DIAL_CODE_BY_NAME[countryName];
-      const nextCountryCode = mappedDialCode || current.countryCode;
-      const normalizedPhoneNumber = current.phoneNumber.replace(/\D/g, '');
-      const normalizedLocalPhoneNumber = nextCountryCode
-        ? normalizedPhoneNumber.replace(/^0+/, '')
-        : normalizedPhoneNumber;
-      const nextFullPhoneNumber = nextCountryCode
-        ? `${nextCountryCode}${normalizedLocalPhoneNumber}`
-        : normalizedLocalPhoneNumber;
-
-      return {
-        country: countryName,
-        countryCode: nextCountryCode,
-        phoneNumber: normalizedLocalPhoneNumber,
-        fullPhoneNumber: nextFullPhoneNumber,
-      };
-    },
-    []
-  );
-
-  const runPostalLookup = React.useCallback(
-    async (postalCode: string, countryName: string, sequenceId: number) => {
-      const selectedCountryCode = getCountryIso2(countryName);
-
-      setAddressFieldErrors((current) => ({
-        ...current,
-        zip: undefined,
-      }));
-      postalLookupAbortRef.current?.abort?.();
-      const request = lookupLocation({
-        postalCode,
-        ...(selectedCountryCode ? { countryCode: selectedCountryCode } : {}),
-      });
-      postalLookupAbortRef.current = request;
-
-      try {
-        const location = await request.unwrap();
-
-        if (postalLookupSequenceRef.current !== sequenceId) {
-          return;
-        }
-
-        if (!location.city && !location.state && !location.countryCode) {
-          setAddressFieldErrors((current) => ({
-            ...current,
-            zip: 'Could not find location details for this postal code.',
-          }));
-          return;
-        }
-
-        const resolvedCountryName =
-          getCountryName(location.countryCode) ?? getCountryName(location.country) ?? undefined;
-
-        setAddressFormState((current) => ({
-          ...current,
-          ...(resolvedCountryName ? buildAddressCountryFields(current, resolvedCountryName) : {}),
-          zip: postalCode,
-          city: location.city?.trim() || current.city,
-          state: location.state?.trim() || current.state,
-        }));
-        setAddressFieldErrors((current) => ({
-          ...current,
-          zip: undefined,
-          city: undefined,
-          state: undefined,
-          country: undefined,
-          countryCode: undefined,
-        }));
-      } catch (error) {
-        if ((error as { name?: string }).name === 'AbortError') {
-          return;
-        }
-
-        if (postalLookupSequenceRef.current !== sequenceId) {
-          return;
-        }
-
-        setAddressFieldErrors((current) => ({
-          ...current,
-          zip: 'Unable to fetch postal code details right now.',
-        }));
-      } finally {
-        if (postalLookupAbortRef.current === request) {
-          postalLookupAbortRef.current = null;
-        }
-
-        if (postalLookupSequenceRef.current === sequenceId) {
-          setPostalLookupLoading(false);
-        }
-      }
-    },
-    [buildAddressCountryFields, lookupLocation]
-  );
-
-  const debouncedPostalLookup = React.useMemo(
-    () => debounce(runPostalLookup, 450),
-    [runPostalLookup]
-  );
-
-  const cancelPostalLookup = React.useCallback(() => {
-    postalLookupSequenceRef.current += 1;
-    debouncedPostalLookup.cancel();
-    postalLookupAbortRef.current?.abort?.();
-    postalLookupAbortRef.current = null;
-    setPostalLookupLoading(false);
-  }, [debouncedPostalLookup]);
-
-  React.useEffect(() => {
-    return () => {
-      cancelPostalLookup();
-    };
-  }, [cancelPostalLookup]);
-
-  const queuePostalLookup = React.useCallback(
-    (postalCode: string, countryName: string, immediate: boolean = false) => {
-      const normalizedPostalCode = postalCode.trim().toUpperCase();
-
-      if (normalizedPostalCode.length < 3) {
-        cancelPostalLookup();
-        return;
-      }
-
-      const sequenceId = postalLookupSequenceRef.current + 1;
-      postalLookupSequenceRef.current = sequenceId;
-      setPostalLookupLoading(true);
-
-      if (immediate) {
-        debouncedPostalLookup.flush(normalizedPostalCode, countryName, sequenceId);
-        return;
-      }
-
-      debouncedPostalLookup(normalizedPostalCode, countryName, sequenceId);
-    },
-    [cancelPostalLookup, debouncedPostalLookup]
-  );
-
-  const handleAddressCountryChange = (countryName: string) => {
-    setAddressFormState((current) => {
-      return {
-        ...current,
-        ...buildAddressCountryFields(current, countryName),
-      };
-    });
-    setAddressFieldErrors((current) => ({
-      ...current,
-      country: undefined,
-      countryCode: undefined,
-      phoneNumber: undefined,
-    }));
-    setAddressNotice(null);
-
-    if (addressFormState.zip.trim().length >= 3) {
-      queuePostalLookup(addressFormState.zip, countryName, true);
-    }
-  };
-
-  const handleAddressZipChange = (postalCode: string) => {
-    updateAddressField('zip', postalCode);
-    queuePostalLookup(postalCode, addressFormState.country);
-  };
-
-  const resetAddressForm = React.useCallback(
-    (clearNotice: boolean = true) => {
-      setEditingAddressId(null);
-      setAddressFormState(createInitialAddressFormState());
-      setAddressFieldErrors({});
-      cancelPostalLookup();
-
-      if (clearNotice) {
-        setAddressNotice(null);
-      }
-    },
-    [cancelPostalLookup]
-  );
-
-  const validateAddressForm = (): boolean => {
-    const nextErrors: AddressFieldErrors = {};
-    const payload = createAddressPayload(addressFormState);
-    const phoneError = getFullPhoneNumberError(
-      buildFullPhoneNumber(payload.countryCode, payload.phoneNumber)
-    );
-
-    if (!payload.name) {
-      nextErrors.name = 'First name is required.';
-    }
-
-    if (phoneError) {
-      nextErrors.phoneNumber = phoneError;
-    }
-
-    if (!payload.countryCode && !nextErrors.phoneNumber) {
-      nextErrors.phoneNumber = 'Country code is required.';
-    }
-
-    if (!payload.address) {
-      nextErrors.address = 'Address is required.';
-    }
-
-    if (!payload.city) {
-      nextErrors.city = 'City is required.';
-    }
-
-    if (!payload.state) {
-      nextErrors.state = 'State is required.';
-    }
-
-    if (!payload.zip) {
-      nextErrors.zip = 'ZIP / postal code is required.';
-    }
-
-    if (!payload.country) {
-      nextErrors.country = 'Country is required.';
-    }
-
-    if (!['shipping', 'billing'].includes(payload.addressType)) {
-      nextErrors.addressType = 'Select a valid address type.';
-    }
-
-    if (!['home', 'office', 'permanent'].includes(payload.addressLocation)) {
-      nextErrors.addressLocation = 'Select a valid address location.';
-    }
-
-    setAddressFieldErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
-
-  const handleAddressZipBlur = (postalCode: string) => {
-    queuePostalLookup(postalCode, addressFormState.country, true);
   };
 
   const validateForm = (): boolean => {
@@ -745,69 +444,10 @@ const Profile: React.FC = () => {
     }
   };
 
-  const startEditingAddress = (address: UserAddress) => {
-    setEditingAddressId(address.id);
-    setAddressFormState(createAddressFormState(address));
-    setAddressFieldErrors({});
-    setIsAddressDrawerOpen(true);
-    setAddressNotice({
-      tone: 'info',
-      message: `Editing ${formatAddressEnumLabel(address.addressLocation)} address.`,
-    });
-  };
-
-  const openAddAddressDrawer = () => {
-    resetAddressForm(false);
-    setIsAddressDrawerOpen(true);
-  };
-
-  const closeAddressDrawer = () => {
-    setIsAddressDrawerOpen(false);
-    if (editingAddressId !== null) {
-      resetAddressForm(false);
-    }
-  };
-
-  const handleAddressSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (!validateAddressForm()) {
-      return;
-    }
-
-    const payload = createAddressPayload(addressFormState);
-    const validatedPayload: AddressPayload = {
-      ...payload,
-      addressType: payload.addressType as AddressType,
-      addressLocation: payload.addressLocation as AddressLocation,
-    };
+  const openAddressDrawer = (address: UserAddress | null) => {
     setAddressNotice(null);
-
-    try {
-      if (editingAddressId === null) {
-        await createAddressMutation.mutateAsync(validatedPayload);
-      } else {
-        await updateAddressMutation.mutateAsync({
-          addressId: editingAddressId,
-          payload: validatedPayload,
-        });
-      }
-
-      resetAddressForm(false);
-      setAddressNotice({
-        tone: 'success',
-        message:
-          editingAddressId === null
-            ? 'Address added successfully.'
-            : 'Address updated successfully.',
-      });
-      setIsAddressDrawerOpen(false);
-    } catch (error: unknown) {
-      setAddressNotice({
-        tone: 'error',
-        message: getAddressErrorMessage(editingAddressId === null ? 'create' : 'update', error),
-      });
-    }
+    setAddressToEdit(address);
+    setIsAddressDrawerOpen(true);
   };
 
   const requestDeleteAddress = (addressId: number) => {
@@ -832,10 +472,6 @@ const Profile: React.FC = () => {
 
     try {
       await deleteAddressMutation.mutateAsync(addressId);
-
-      if (editingAddressId === addressId) {
-        resetAddressForm();
-      }
 
       setAddressNotice({
         tone: 'success',
@@ -1032,29 +668,13 @@ const Profile: React.FC = () => {
               ) : activeTab === 'addresses' ? (
                 <AddressesPanel
                   user={user}
-                  isAddressDrawerOpen={isAddressDrawerOpen}
-                  editingAddressId={editingAddressId}
-                  addressFormState={addressFormState}
-                  addressFieldErrors={addressFieldErrors}
                   addressNotice={addressNotice}
                   addressesError={addressesError}
                   addresses={addresses}
                   addressesLoading={addressesLoading}
-                  addressSubmitting={addressSubmitting}
                   addressDeletingId={addressDeletingId}
-                  postalLookupLoading={postalLookupLoading}
-                  onAddressFieldChange={handleAddressFieldChange}
-                  onAddressCountryChange={handleAddressCountryChange}
-                  onAddressPhoneChange={handleAddressPhoneChange}
-                  onAddressZipChange={handleAddressZipChange}
-                  onAddressZipBlur={(postalCode) => {
-                    handleAddressZipBlur(postalCode);
-                  }}
-                  onAddressSubmit={handleAddressSubmit}
-                  onResetAddressForm={() => resetAddressForm()}
-                  onOpenAddAddressDrawer={openAddAddressDrawer}
-                  onCloseAddressDrawer={closeAddressDrawer}
-                  onStartEditingAddress={startEditingAddress}
+                  onOpenAddAddressDrawer={() => openAddressDrawer(null)}
+                  onStartEditingAddress={openAddressDrawer}
                   onDeleteAddress={requestDeleteAddress}
                 />
               ) : activeTab === 'track' ? (
@@ -1089,6 +709,13 @@ const Profile: React.FC = () => {
           </div>
         </div>
       </div>
+      <AddressFormDrawer
+        isOpen={isAddressDrawerOpen}
+        addressToEdit={addressToEdit}
+        onClose={() => setIsAddressDrawerOpen(false)}
+        onSaved={(message) => setAddressNotice({ tone: 'success', message })}
+        user={user}
+      />
       <AlertDialog
         open={pendingAddressDelete !== null}
         onOpenChange={(open) => {

@@ -400,6 +400,28 @@ export const getCountryIso2 = (value?: string | null): string | undefined => {
   return COUNTRY_ISO2_BY_NAME[normalizedValue];
 };
 
+// Several countries share these codes.
+const MAIN_COUNTRY_BY_DIAL_CODE: Readonly<Record<string, string>> = { '+1': 'US', '+7': 'RU' };
+
+/** The country a mobile number belongs to. It can differ from the country of the address. */
+export const getPhoneCountryIso2 = (
+  dialCode?: string | null,
+  addressCountry?: string | null
+): string => {
+  const addressIso2 = getCountryIso2(addressCountry) ?? DEFAULT_COUNTRY_ISO2;
+  const digits = (dialCode ?? '').replace(/\D/g, '');
+
+  if (!digits || countryRecordByIso2[addressIso2]?.dialCode === `+${digits}`) {
+    return addressIso2;
+  }
+
+  return (
+    MAIN_COUNTRY_BY_DIAL_CODE[`+${digits}`] ??
+    COUNTRY_RECORDS.find((country) => country.dialCode === `+${digits}`)?.iso2 ??
+    addressIso2
+  );
+};
+
 export const getCountryName = (value?: string | null): string | undefined => {
   const normalizedValue = value?.trim();
 

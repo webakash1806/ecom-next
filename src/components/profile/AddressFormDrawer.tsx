@@ -15,10 +15,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { getAddressFields } from '@/helpers/address-fields.helpers';
 import {
   COUNTRY_DIAL_CODE_BY_NAME,
   getCountryIso2,
   getCountryName,
+  getPhoneCountryIso2,
 } from '@/helpers/country.helpers';
 import { getAddressErrorMessage } from '@/helpers/error.helpers';
 import { getFullPhoneNumberError } from '@/helpers/phone.helpers';
@@ -53,6 +55,7 @@ interface AddressFormDrawerProps {
   isOpen: boolean;
   addressToEdit: UserAddress | null;
   onClose: () => void;
+  onSaved?: (message: string) => void;
   user: unknown;
 }
 
@@ -60,6 +63,7 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
   isOpen,
   addressToEdit,
   onClose,
+  onSaved,
   user,
 }) => {
   const addressFormId = 'address-drawer-form';
@@ -75,6 +79,9 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
   const [postalLookupLoading, setPostalLookupLoading] = React.useState(false);
   const postalLookupAbortRef = React.useRef<{ abort?: () => void } | null>(null);
   const postalLookupSequenceRef = React.useRef(0);
+
+  const addressFields = getAddressFields(addressFormState.country);
+  const phoneCountry = getPhoneCountryIso2(addressFormState.countryCode, addressFormState.country);
 
   const updateAddressField = <TField extends keyof AddressFormState>(
     field: TField,
@@ -95,35 +102,27 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
     setAddressFormState((current) => ({
       ...current,
       fullPhoneNumber,
-      country: meta.country?.name || current.country,
       ...nextPhoneState,
     }));
     setAddressFieldErrors((current) => ({
       ...current,
       countryCode: undefined,
       phoneNumber: undefined,
-      country: undefined,
     }));
     setAddressNotice(null);
   };
 
   const buildAddressCountryFields = React.useCallback(
     (current: AddressFormState, countryName: string) => {
-      const mappedDialCode = COUNTRY_DIAL_CODE_BY_NAME[countryName];
-      const nextCountryCode = mappedDialCode || current.countryCode;
-      const normalizedPhoneNumber = current.phoneNumber.replace(/\D/g, '');
-      const normalizedLocalPhoneNumber = nextCountryCode
-        ? normalizedPhoneNumber.replace(/^0+/, '')
-        : normalizedPhoneNumber;
-      const nextFullPhoneNumber = nextCountryCode
-        ? `${nextCountryCode}${normalizedLocalPhoneNumber}`
-        : normalizedLocalPhoneNumber;
+      // A mobile already typed keeps its own code.
+      const nextCountryCode = current.phoneNumber.trim()
+        ? current.countryCode
+        : COUNTRY_DIAL_CODE_BY_NAME[countryName] || current.countryCode;
 
       return {
         country: countryName,
         countryCode: nextCountryCode,
-        phoneNumber: normalizedLocalPhoneNumber,
-        fullPhoneNumber: nextFullPhoneNumber,
+        fullPhoneNumber: buildFullPhoneNumber(nextCountryCode, current.phoneNumber),
       };
     },
     []
@@ -132,6 +131,12 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
   const runPostalLookup = React.useCallback(
     async (postalCode: string, countryName: string, sequenceId: number) => {
       const selectedCountryCode = getCountryIso2(countryName);
+      // Abroad the buyer types the place in, so a code we cannot find is not an error.
+      const showLookupError = (message: string) => {
+        if (selectedCountryCode === 'IN') {
+          setAddressFieldErrors((current) => ({ ...current, zip: message }));
+        }
+      };
 
       setAddressFieldErrors((current) => ({
         ...current,
@@ -152,10 +157,7 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
         }
 
         if (!location.city && !location.state && !location.countryCode) {
-          setAddressFieldErrors((current) => ({
-            ...current,
-            zip: 'Could not find location details for this postal code.',
-          }));
+          showLookupError('Could not find location details for this postal code.');
           return;
         }
 
@@ -167,7 +169,9 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
           ...(resolvedCountryName ? buildAddressCountryFields(current, resolvedCountryName) : {}),
           zip: postalCode,
           city: location.city?.trim() || current.city,
-          state: location.state?.trim() || current.state,
+          state: getAddressFields(resolvedCountryName ?? current.country).hasState
+            ? location.state?.trim() || current.state
+            : current.state,
         }));
         setAddressFieldErrors((current) => ({
           ...current,
@@ -186,10 +190,7 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
           return;
         }
 
-        setAddressFieldErrors((current) => ({
-          ...current,
-          zip: 'Unable to fetch postal code details right now.',
-        }));
+        showLookupError('Unable to fetch postal code details right now.');
       } finally {
         if (postalLookupAbortRef.current === request) {
           postalLookupAbortRef.current = null;
@@ -246,10 +247,14 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
   );
 
   const handleAddressCountryChange = (countryName: string) => {
+    cancelPostalLookup();
     setAddressFormState((current) => {
       return {
         ...current,
         ...buildAddressCountryFields(current, countryName),
+        city: '',
+        state: '',
+        zip: '',
       };
     });
     setAddressFieldErrors((current) => ({
@@ -257,12 +262,11 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
       country: undefined,
       countryCode: undefined,
       phoneNumber: undefined,
+      city: undefined,
+      state: undefined,
+      zip: undefined,
     }));
     setAddressNotice(null);
-
-    if (addressFormState.zip.trim().length >= 3) {
-      queuePostalLookup(addressFormState.zip, countryName, true);
-    }
   };
 
   const handleAddressZipChange = (postalCode: string) => {
@@ -310,11 +314,11 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
       nextErrors.city = 'City is required.';
     }
 
-    if (!payload.state) {
-      nextErrors.state = 'State is required.';
+    if (addressFields.hasState && !payload.state) {
+      nextErrors.state = `${addressFields.stateLabel} is required.`;
     }
 
-    if (!payload.zip) {
+    if (addressFields.hasPostcode && !payload.zip) {
       nextErrors.zip = 'ZIP / postal code is required.';
     }
 
@@ -364,10 +368,7 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
       }
 
       resetAddressForm(false);
-      setAddressNotice({
-        tone: 'success',
-        message: !addressToEdit ? 'Address added successfully.' : 'Address updated successfully.',
-      });
+      onSaved?.(!addressToEdit ? 'Address added successfully.' : 'Address updated successfully.');
       onClose();
     } catch (error: unknown) {
       setAddressNotice({
@@ -419,7 +420,7 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
         <DrawerHeader className="pr-14">
           <DrawerTitle>{!addressToEdit ? 'Add a new address' : 'Edit saved address'}</DrawerTitle>
           <DrawerDescription>
-            Fill name, phone, complete address, city, ZIP, country, type, and location.
+            Fill name, phone, country, complete address, type, and location.
           </DrawerDescription>
         </DrawerHeader>
 
@@ -454,6 +455,8 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
                 value={addressFormState.fullPhoneNumber}
                 onChange={handleAddressPhoneChange}
                 placeholder="Enter phone number with country code"
+                defaultCountry={phoneCountry}
+                country={phoneCountry}
                 error={addressFieldErrors.phoneNumber ?? addressFieldErrors.countryCode}
                 required
               />
@@ -466,6 +469,14 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
                 error={addressFieldErrors.addressType}
               />
 
+              <ProfileSelect
+                label="Country"
+                value={addressFormState.country}
+                onChange={handleAddressCountryChange}
+                options={COUNTRY_OPTIONS}
+                error={addressFieldErrors.country}
+              />
+
               <ProfileTextarea
                 label="Street Address"
                 value={addressFormState.address}
@@ -475,37 +486,39 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
               />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Input
-                    label="ZIP / Postal Code"
-                    value={addressFormState.zip}
-                    onChange={(event) => {
-                      const normalizedZip = normalizePostalCode(event.target.value);
-                      handleAddressZipChange(normalizedZip);
-                    }}
-                    onBlur={(event) => {
-                      const normalizedZip = normalizePostalCode(event.target.value).trim();
-                      handleAddressFieldChange('zip', normalizedZip);
-                      handleAddressZipBlur(normalizedZip);
-                    }}
-                    placeholder="SW1A 1AA"
-                    autoComplete="postal-code"
-                    error={addressFieldErrors.zip}
-                    required
-                    nativeRequired
-                    suffix={
-                      postalLookupLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-[#657084]" />
-                      ) : undefined
-                    }
-                  />
-                  {postalLookupLoading && !addressFieldErrors.zip ? (
-                    <p className="flex items-center gap-1 text-xs font-medium text-[#7e8795]">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      Looking up postal details...
-                    </p>
-                  ) : null}
-                </div>
+                {addressFields.hasPostcode ? (
+                  <div className="space-y-1.5">
+                    <Input
+                      label="ZIP / Postal Code"
+                      value={addressFormState.zip}
+                      onChange={(event) => {
+                        const normalizedZip = normalizePostalCode(event.target.value);
+                        handleAddressZipChange(normalizedZip);
+                      }}
+                      onBlur={(event) => {
+                        const normalizedZip = normalizePostalCode(event.target.value).trim();
+                        handleAddressFieldChange('zip', normalizedZip);
+                        handleAddressZipBlur(normalizedZip);
+                      }}
+                      placeholder="SW1A 1AA"
+                      autoComplete="postal-code"
+                      error={addressFieldErrors.zip}
+                      required
+                      nativeRequired
+                      suffix={
+                        postalLookupLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-[#657084]" />
+                        ) : undefined
+                      }
+                    />
+                    {postalLookupLoading && !addressFieldErrors.zip ? (
+                      <p className="flex items-center gap-1 text-xs font-medium text-[#7e8795]">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Looking up postal details...
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 <Input
                   label="City"
@@ -517,27 +530,19 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
                   required
                   nativeRequired
                 />
-              </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  label="State"
-                  value={addressFormState.state}
-                  onChange={(event) => handleAddressFieldChange('state', event.target.value)}
-                  placeholder="State"
-                  autoComplete="address-level1"
-                  error={addressFieldErrors.state}
-                  required
-                  nativeRequired
-                />
-
-                <ProfileSelect
-                  label="Country"
-                  value={addressFormState.country}
-                  onChange={handleAddressCountryChange}
-                  options={COUNTRY_OPTIONS}
-                  error={addressFieldErrors.country}
-                />
+                {addressFields.hasState ? (
+                  <Input
+                    label={addressFields.stateLabel}
+                    value={addressFormState.state}
+                    onChange={(event) => handleAddressFieldChange('state', event.target.value)}
+                    placeholder={addressFields.stateLabel}
+                    autoComplete="address-level1"
+                    error={addressFieldErrors.state}
+                    required
+                    nativeRequired
+                  />
+                ) : null}
               </div>
 
               <div className="w-full space-y-1.5 text-left">

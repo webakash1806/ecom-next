@@ -49,7 +49,11 @@ export const backendAddressPayloadSchema = z.object({
   isDefault: z.boolean().optional(),
 });
 
-export const backendAddressPatchPayloadSchema = backendAddressPayloadSchema.partial();
+// null empties a box the new country does not have.
+export const backendAddressPatchPayloadSchema = backendAddressPayloadSchema.partial().extend({
+  state: z.string().trim().max(255).nullable().optional(),
+  postcode: z.string().trim().max(20).nullable().optional(),
+});
 
 export const backendUserAddressSchema = z.object({
   id: z.number().int().positive(),
@@ -133,11 +137,11 @@ export const toBackendAddressPatchPayload = (
   }
 
   if (typeof payload.state === 'string') {
-    nextPayload.state = normalizeStateForCountry(payload.state, payload.country);
+    nextPayload.state = normalizeStateForCountry(payload.state, payload.country) ?? null;
   }
 
   if (typeof payload.zip === 'string') {
-    nextPayload.postcode = payload.zip.trim() || undefined;
+    nextPayload.postcode = payload.zip.trim() || null;
   }
 
   if (typeof payload.country === 'string') {

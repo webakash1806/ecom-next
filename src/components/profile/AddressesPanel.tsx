@@ -1,108 +1,37 @@
 import React from 'react';
 
-import { Info, Loader2, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Loader2, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import {
-  Drawer,
-  DrawerBody,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { PhoneInput } from '@/components/ui/phone-input';
 import type { AuthUser } from '@/helpers/auth.helpers';
-import { cn } from '@/lib/utils';
 
-import { NoticeBanner, PanelShell, ProfileSelect, ProfileTextarea } from './ProfileFormControls';
-import {
-  ADDRESS_LOCATION_OPTIONS,
-  ADDRESS_TYPE_OPTIONS,
-  COUNTRY_OPTIONS,
-} from './profile.constants';
-import type {
-  AddressFieldErrors,
-  AddressFormState,
-  AddressNotice,
-  PhoneFieldMeta,
-  UserAddress,
-} from './profile.types';
+import { NoticeBanner, PanelShell } from './ProfileFormControls';
+import type { AddressNotice, UserAddress } from './profile.types';
 import { formatAddressEnumLabel } from './profile.utils';
 
 interface AddressesPanelProps {
   user: AuthUser | null;
-  isAddressDrawerOpen: boolean;
-  editingAddressId: number | null;
-  addressFormState: AddressFormState;
-  addressFieldErrors: AddressFieldErrors;
   addressNotice: AddressNotice | null;
   addressesError: string | null;
   addresses: UserAddress[];
   addressesLoading: boolean;
-  addressSubmitting: boolean;
   addressDeletingId: number | null;
-  postalLookupLoading: boolean;
-  onAddressFieldChange: (
-    field: keyof AddressFormState,
-    value: AddressFormState[keyof AddressFormState]
-  ) => void;
-  onAddressCountryChange: (country: string) => void;
-  onAddressPhoneChange: (fullPhoneNumber: string, meta: PhoneFieldMeta) => void;
-  onAddressZipChange: (postalCode: string) => void;
-  onAddressZipBlur: (postalCode: string) => void;
-  onAddressSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
-  onResetAddressForm: () => void;
   onOpenAddAddressDrawer: () => void;
-  onCloseAddressDrawer: () => void;
   onStartEditingAddress: (address: UserAddress) => void;
   onDeleteAddress: (addressId: number) => void;
 }
 
 const AddressesPanel: React.FC<AddressesPanelProps> = ({
   user,
-  isAddressDrawerOpen,
-  editingAddressId,
-  addressFormState,
-  addressFieldErrors,
   addressNotice,
   addressesError,
   addresses,
   addressesLoading,
-  addressSubmitting,
   addressDeletingId,
-  postalLookupLoading,
-  onAddressFieldChange,
-  onAddressCountryChange,
-  onAddressPhoneChange,
-  onAddressZipChange,
-  onAddressZipBlur,
-  onAddressSubmit,
-  onResetAddressForm,
   onOpenAddAddressDrawer,
-  onCloseAddressDrawer,
   onStartEditingAddress,
   onDeleteAddress,
 }) => {
-  const addressFormId = 'address-drawer-form';
-  const fullNameParts = addressFormState.name.trim().split(/\s+/).filter(Boolean);
-  const firstNameValue = fullNameParts[0] ?? '';
-  const lastNameValue = fullNameParts.slice(1).join(' ');
-  const normalizePostalCode = (value: string) =>
-    value
-      .toUpperCase()
-      .replace(/[^A-Z0-9\s-]/g, '')
-      .replace(/\s+/g, ' ')
-      .trimStart()
-      .slice(0, 12);
-  const updateNameFromParts = (firstName: string, lastName: string) => {
-    const merged = `${firstName} ${lastName}`.trim();
-    onAddressFieldChange('name', merged);
-  };
-
   return (
     <PanelShell title="My Address">
       <section className="space-y-4">
@@ -153,7 +82,9 @@ const AddressesPanel: React.FC<AddressesPanelProps> = ({
                     </p>
                     <p className="mt-2 text-[0.9rem] text-[#5f6b7c]">{address.address}</p>
                     <p className="mt-1 text-[0.88rem] text-[#7e8795]">
-                      {address.city}, {address.state}, {address.zip}, {address.country}
+                      {[address.city, address.state, address.zip, address.country]
+                        .filter(Boolean)
+                        .join(', ')}
                     </p>
                   </div>
 
@@ -163,7 +94,7 @@ const AddressesPanel: React.FC<AddressesPanelProps> = ({
                       variant="outline"
                       size="xs"
                       onClick={() => onStartEditingAddress(address)}
-                      disabled={addressSubmitting || addressDeletingId === address.id}
+                      disabled={addressDeletingId === address.id}
                     >
                       <Pencil size={14} />
                       Edit
@@ -174,7 +105,7 @@ const AddressesPanel: React.FC<AddressesPanelProps> = ({
                       variant="outline"
                       size="xs"
                       onClick={() => onDeleteAddress(address.id)}
-                      disabled={addressDeletingId === address.id || addressSubmitting}
+                      disabled={addressDeletingId === address.id}
                     >
                       {addressDeletingId === address.id ? (
                         <>
@@ -205,202 +136,6 @@ const AddressesPanel: React.FC<AddressesPanelProps> = ({
           </div>
         )}
       </section>
-
-      <Drawer
-        open={isAddressDrawerOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            onCloseAddressDrawer();
-          }
-        }}
-      >
-        <DrawerContent side="right" className="w-full max-w-[560px] p-0 sm:max-w-[560px]">
-          <DrawerHeader className="pr-14">
-            <DrawerTitle>
-              {editingAddressId === null ? 'Add a new address' : 'Edit saved address'}
-            </DrawerTitle>
-            <DrawerDescription>
-              Fill name, phone, complete address, city, ZIP, country, type, and location.
-            </DrawerDescription>
-          </DrawerHeader>
-
-          <DrawerBody className="px-5 py-4">
-            <form id={addressFormId} onSubmit={onAddressSubmit}>
-              <div className="grid grid-cols-1 gap-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Input
-                    label="First Name"
-                    value={firstNameValue}
-                    onChange={(event) => updateNameFromParts(event.target.value, lastNameValue)}
-                    placeholder="First name"
-                    autoComplete="given-name"
-                    error={addressFieldErrors.name}
-                  />
-                  <Input
-                    label="Last Name"
-                    value={lastNameValue}
-                    onChange={(event) => updateNameFromParts(firstNameValue, event.target.value)}
-                    placeholder="Last name"
-                    autoComplete="family-name"
-                  />
-                </div>
-
-                <PhoneInput
-                  label="Phone Number"
-                  value={addressFormState.fullPhoneNumber}
-                  onChange={onAddressPhoneChange}
-                  placeholder="Enter phone number with country code"
-                  error={addressFieldErrors.phoneNumber ?? addressFieldErrors.countryCode}
-                />
-
-                <ProfileSelect
-                  label="Address Type"
-                  value={addressFormState.addressType}
-                  onChange={(value) => onAddressFieldChange('addressType', value)}
-                  options={ADDRESS_TYPE_OPTIONS}
-                  error={addressFieldErrors.addressType}
-                />
-
-                <ProfileTextarea
-                  label="Street Address"
-                  value={addressFormState.address}
-                  onChange={(value) => onAddressFieldChange('address', value)}
-                  placeholder="Street, area, landmark"
-                  error={addressFieldErrors.address}
-                />
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Input
-                      label="ZIP / Postal Code"
-                      value={addressFormState.zip}
-                      onChange={(event) => {
-                        const normalizedZip = normalizePostalCode(event.target.value);
-                        onAddressZipChange(normalizedZip);
-                      }}
-                      onBlur={(event) => {
-                        const normalizedZip = normalizePostalCode(event.target.value).trim();
-                        onAddressFieldChange('zip', normalizedZip);
-                        onAddressZipBlur(normalizedZip);
-                      }}
-                      placeholder="SW1A 1AA"
-                      autoComplete="postal-code"
-                      error={addressFieldErrors.zip}
-                      suffix={
-                        postalLookupLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#657084]" />
-                        ) : undefined
-                      }
-                    />
-                    {postalLookupLoading && !addressFieldErrors.zip ? (
-                      <p className="flex items-center gap-1 text-xs font-medium text-[#7e8795]">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Looking up postal details...
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <Input
-                    label="City"
-                    value={addressFormState.city}
-                    onChange={(event) => onAddressFieldChange('city', event.target.value)}
-                    placeholder="City"
-                    autoComplete="address-level2"
-                    error={addressFieldErrors.city}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Input
-                    label="State"
-                    value={addressFormState.state}
-                    onChange={(event) => onAddressFieldChange('state', event.target.value)}
-                    placeholder="State"
-                    autoComplete="address-level1"
-                    error={addressFieldErrors.state}
-                  />
-
-                  <ProfileSelect
-                    label="Country"
-                    value={addressFormState.country}
-                    onChange={onAddressCountryChange}
-                    options={COUNTRY_OPTIONS}
-                    error={addressFieldErrors.country}
-                  />
-                </div>
-
-                <div className="w-full space-y-1.5 text-left">
-                  <Label
-                    className={addressFieldErrors.addressLocation ? 'text-destructive' : undefined}
-                  >
-                    Address Location
-                  </Label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {ADDRESS_LOCATION_OPTIONS.map((option) => {
-                      const isSelected = addressFormState.addressLocation === option.value;
-                      return (
-                        <label
-                          key={option.value}
-                          className={cn(
-                            'cursor-pointer rounded-xl border px-2 py-2 text-center text-xs font-semibold transition-all sm:text-sm',
-                            isSelected
-                              ? 'border-[#24548b] bg-[#f4f9ff] text-[#24548b]'
-                              : 'border-[#d5e3f0] bg-white text-[#4f5968] hover:bg-[#f7fbff]',
-                            addressFieldErrors.addressLocation && 'border-destructive/60'
-                          )}
-                        >
-                          <input
-                            type="radio"
-                            name="address-location"
-                            value={option.value}
-                            checked={isSelected}
-                            onChange={() => onAddressFieldChange('addressLocation', option.value)}
-                            className="sr-only"
-                          />
-                          {option.label}
-                        </label>
-                      );
-                    })}
-                  </div>
-                  {addressFieldErrors.addressLocation && (
-                    <p className="text-destructive font-outfit mt-1 flex items-center gap-1 text-xs font-semibold">
-                      <Info className="h-3.5 w-3.5" />
-                      {addressFieldErrors.addressLocation}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </form>
-          </DrawerBody>
-
-          <DrawerFooter className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                onResetAddressForm();
-                onCloseAddressDrawer();
-              }}
-              disabled={addressSubmitting}
-            >
-              Cancel
-            </Button>
-
-            <Button type="submit" form={addressFormId} disabled={!user || addressSubmitting}>
-              {addressSubmitting ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" />
-                  Saving...
-                </>
-              ) : editingAddressId === null ? (
-                'Save Address'
-              ) : (
-                'Update Address'
-              )}
-            </Button>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
     </PanelShell>
   );
 };

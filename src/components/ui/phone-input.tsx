@@ -11,6 +11,7 @@ import { type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js'
 import { Info } from 'lucide-react';
 
 import { Label } from '@/components/ui/label';
+import { COUNTRY_DIAL_CODE_BY_NAME, getCountryName } from '@/helpers/country.helpers';
 import { cn } from '@/lib/utils';
 
 // Browsers autofill tel fields as "+919876543210", "919876543210" or "09876543210".
@@ -41,6 +42,8 @@ export interface PhoneInputProps {
   country?: CountryIso2;
 }
 
+const getDialCode = (iso2?: string) => COUNTRY_DIAL_CODE_BY_NAME[getCountryName(iso2) ?? ''];
+
 const PhoneInput = React.forwardRef<PhoneInputRefType | null, PhoneInputProps>(
   (
     {
@@ -63,6 +66,26 @@ const PhoneInput = React.forwardRef<PhoneInputRefType | null, PhoneInputProps>(
     const resolvedDefaultCountry = (defaultCountry || 'in').toLowerCase() as CountryIso2;
     const resolvedCountry = country?.toLowerCase() as CountryIso2 | undefined;
 
+    const [box, setBox] = React.useState({
+      country: resolvedCountry,
+      start: resolvedCountry,
+      now: resolvedCountry,
+      key: 0,
+    });
+
+    // `start` begins the box, `now` is the code it shows. A new code from outside starts the box again,
+    // in the same render, so the old box never answers with its old code. One picked in the box itself
+    // is already shown.
+    if (box.country !== resolvedCountry) {
+      const isShown = !resolvedCountry || getDialCode(resolvedCountry) === getDialCode(box.now);
+      setBox({
+        country: resolvedCountry,
+        start: isShown ? box.start : resolvedCountry,
+        now: isShown ? box.now : resolvedCountry,
+        key: isShown ? box.key : box.key + 1,
+      });
+    }
+
     // The native listener sits on the input itself, so it runs before React's root-level change
     // handler and records what autofill/paste actually put in, ahead of the library's mask.
     const rawInputValueRef = React.useRef('');
@@ -81,24 +104,17 @@ const PhoneInput = React.forwardRef<PhoneInputRefType | null, PhoneInputProps>(
       inputElement.addEventListener('input', captureRawValue);
 
       return () => inputElement.removeEventListener('input', captureRawValue);
-    }, [generatedId]);
+    }, [generatedId, box.key]);
 
     const handleChange = React.useCallback<PhoneInputProps['onChange']>(
       (phone, meta) => {
+        setBox((current) => ({ ...current, now: meta.country.iso2 }));
         onChange(parseRawPhone(rawInputValueRef.current, meta.country.iso2) ?? phone, meta);
       },
       [onChange]
     );
 
-    React.useImperativeHandle(ref, () => phoneInputRef.current!, []);
-
-    React.useEffect(() => {
-      if (!resolvedCountry || !phoneInputRef.current) {
-        return;
-      }
-
-      phoneInputRef.current.setCountry(resolvedCountry, { focusOnInput: false });
-    }, [resolvedCountry]);
+    React.useImperativeHandle(ref, () => phoneInputRef.current!, [box.key]);
 
     return (
       <div className="w-full space-y-1 text-left">
@@ -127,8 +143,9 @@ const PhoneInput = React.forwardRef<PhoneInputRefType | null, PhoneInputProps>(
           }
         >
           <InternationalPhoneInput
+            key={box.key}
             ref={phoneInputRef}
-            defaultCountry={resolvedDefaultCountry}
+            defaultCountry={box.start ?? resolvedDefaultCountry}
             value={value}
             onChange={handleChange}
             disableDialCodeAndPrefix
