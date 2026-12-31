@@ -419,7 +419,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
     ? Math.max(0, Math.min(5, Number.parseFloat(product.averageRating) || 0))
     : 0;
   const ratingCount = product?.ratingCount ?? 0;
-  const reviewCount = ratingCount;
+  const orderCount = product?.orderCount ?? 0;
   const resolvedBrand =
     product?.brandId != null
       ? (brandsData?.results.find((brand) => brand.id === product.brandId) ?? null)
@@ -924,12 +924,24 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
             </h1>
 
             <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#1e4e84]">
-              <RatingStars rating={rating} />
-              <span className="text-[#6f7f98]">({ratingCount})</span>
-              <span>{reviewCount} Reviews</span>
-              <span className="text-[#a1adbf]">|</span>
-              <span>0 Orders</span>
-              <span className="text-[#a1adbf]">|</span>
+              {ratingCount > 0 ? (
+                <>
+                  <RatingStars rating={rating} />
+                  <span className="text-[#6f7f98]">({ratingCount})</span>
+                  <span>
+                    {ratingCount} {ratingCount === 1 ? 'Review' : 'Reviews'}
+                  </span>
+                  <span className="text-[#a1adbf]">|</span>
+                </>
+              ) : null}
+              {orderCount > 0 ? (
+                <>
+                  <span>
+                    {orderCount.toLocaleString('en-IN')} {orderCount === 1 ? 'Order' : 'Orders'}
+                  </span>
+                  <span className="text-[#a1adbf]">|</span>
+                </>
+              ) : null}
               <span>{isWishlisted ? 'In Wish List' : 'Wish List'}</span>
             </div>
 

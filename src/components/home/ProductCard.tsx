@@ -236,17 +236,20 @@ const ProductCard = ({
       </div>
 
       <div className="mt-2.5 flex flex-1 flex-col">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-0.5 text-amber-500">
-            {Array.from({ length: fullStars }).map((_, index) => (
-              <Star key={`full-${index}`} size={12} fill="currentColor" />
-            ))}
-            {hasHalfStar && <StarHalf size={12} fill="currentColor" />}
-            {Array.from({ length: emptyStars }).map((_, index) => (
-              <Star key={`empty-${index}`} size={12} />
-            ))}
-            <span className="ml-1 text-xs font-medium text-slate-500">({reviewCount})</span>
-          </div>
+        {/* As tall as the sale badge, so titles line up on cards with nothing here. */}
+        <div className="mb-1.5 flex min-h-[18px] items-center justify-between gap-2">
+          {reviewCount > 0 ? (
+            <div className="flex items-center gap-0.5 text-amber-500">
+              {Array.from({ length: fullStars }).map((_, index) => (
+                <Star key={`full-${index}`} size={12} fill="currentColor" />
+              ))}
+              {hasHalfStar && <StarHalf size={12} fill="currentColor" />}
+              {Array.from({ length: emptyStars }).map((_, index) => (
+                <Star key={`empty-${index}`} size={12} />
+              ))}
+              <span className="ml-1 text-xs font-medium text-slate-500">({reviewCount})</span>
+            </div>
+          ) : null}
           {isOnSale ? (
             <span className="shrink-0 rounded bg-rose-600 px-1.5 py-1 text-[10px] leading-none font-bold tracking-wide text-white uppercase shadow-sm">
               On sale

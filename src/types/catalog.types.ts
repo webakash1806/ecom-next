@@ -137,6 +137,7 @@ export const productReviewSchema = z.object({
 
 export const catalogProductDetailSchema = z.object({
   id: z.number().int().positive(),
+  orderCount: z.number().int().nonnegative().optional().default(0),
   /** This product's ID in the Google feed; the ad tags must send the same one. */
   feedId: z.string().optional(),
   name: z.string().trim().min(1),
