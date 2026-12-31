@@ -121,7 +121,7 @@ export default async function Page({ params, searchParams }: Props) {
           ])}
         />
       ) : null}
-      <HomeLayout>
+      <HomeLayout hasBottomNav={false}>
         <View serverProduct={catalogProductDetailSchema.safeParse(product).data} trail={trail} />
       </HomeLayout>
     </>

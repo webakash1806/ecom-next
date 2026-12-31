@@ -4,6 +4,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   Suspense,
   lazy,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -25,6 +26,7 @@ import {
   CircleX,
   CreditCard,
   Heart,
+  House,
   Link2,
   Mail,
   Minus,
@@ -35,6 +37,8 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
+import { Dialog as DialogPrimitive } from 'radix-ui';
+import { toast } from 'sonner';
 
 import RichText from '@/components/RichText';
 import type { ImagePreviewSliderProps } from '@/components/product/ImagePreviewSlider';
@@ -183,7 +187,7 @@ const normalizeQuantityInput = (value: string): number => {
 
 const RatingStars = ({ rating }: { rating: number }) => {
   return (
-    <div className="flex items-center gap-1 text-[#f68b2e]">
+    <div className="flex items-center gap-1 text-amber-500">
       {Array.from({ length: 5 }).map((_, index) => {
         const starNumber = index + 1;
         const filled = rating >= starNumber;
@@ -212,7 +216,7 @@ const getQuestionStatusClassName = (status: ProductQuestionStatus): string => {
     case 'approved':
       return 'border-emerald-200 bg-emerald-50 text-emerald-700';
     case 'rejected':
-      return 'border-rose-200 bg-rose-50 text-rose-700';
+      return 'border-red-200 bg-red-50 text-red-700';
     default:
       return 'border-amber-200 bg-amber-50 text-amber-700';
   }
@@ -266,6 +270,19 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
     tone: 'success' | 'error';
     message: string;
   } | null>(null);
+  // null until the page runs: phones show the bar at once, larger screens wait.
+  const [isBuyBarVisible, setIsBuyBarVisible] = useState<boolean | null>(null);
+  const watchBuyButtons = useCallback((node: HTMLDivElement) => {
+    // The header covers the top of the page, so buttons behind it are out of sight.
+    const headerHeight = document.querySelector('header')?.offsetHeight ?? 0;
+    const observer = new IntersectionObserver(
+      // A fast scroll reports several positions at once; the last one is now.
+      (entries) => setIsBuyBarVisible(!entries[entries.length - 1].isIntersecting),
+      { rootMargin: `-${headerHeight}px 0px 0px` }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const imageFrameRef = useRef<HTMLDivElement | null>(null);
   const shareMenuRef = useRef<HTMLDivElement | null>(null);
   const productQuestionsQuery = useProductQuestionsQuery(
@@ -388,7 +405,6 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
     (selectedVariation?.price ?? selectedVariation?.regularPrice)
       ? selectedVariation
       : (product ?? null);
-  const mrpPrice = activePriceSource?.regularPrice ?? null;
   const regularPrice = activePriceSource
     ? (activePriceSource.regularPrice ?? activePriceSource.price ?? null)
     : null;
@@ -396,7 +412,8 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
   const salePrice = activePriceSource?.onSale ? (activePriceSource.salePrice ?? null) : null;
   const isOnSaleLabelVisible = Boolean(activePriceSource?.onSale);
   const finalPriceForDiscount = isOnSaleLabelVisible ? salePrice : displayPrice;
-  const hasPrice = Number(finalPriceForDiscount ?? displayPrice) > 0;
+  const finalPrice = finalPriceForDiscount ?? displayPrice;
+  const hasPrice = Number(finalPrice) > 0;
   const discountPercent =
     regularPrice && finalPriceForDiscount
       ? getDiscountPercent(regularPrice, finalPriceForDiscount)
@@ -561,6 +578,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
     if (quantityError || quantityStockLimitMessage) {
       setCartActionError(quantityError || quantityStockLimitMessage);
+      if (isBuyBarVisible) toast.error(quantityError || quantityStockLimitMessage);
       return;
     }
 
@@ -577,8 +595,10 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
       }
 
       setCartActionSuccess('Added to cart successfully.');
+      if (isBuyBarVisible) toast.success('Added to cart successfully.');
     } catch (error) {
       setCartActionError(handleApiError(error).message);
+      if (isBuyBarVisible) toast.error(handleApiError(error).message);
     }
   };
 
@@ -679,6 +699,12 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
     }, 0);
   };
 
+  const openImagePreview = () => {
+    const selectedIndex = images.findIndex((image) => image.id === selectedImage?.id);
+    setPreviewImageIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    setIsImagePreviewOpen(true);
+  };
+
   const copyProductLink = async () => {
     if (!shareUrl) return;
     setShareActionMessage(null);
@@ -709,7 +735,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
   if (!slug) {
     return (
-      <section className="bg-[#f0f2f7] px-4 py-6 md:px-8">
+      <section className="bg-background px-4 py-6 md:px-8">
         <div className="max-w-8xl mx-auto rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-600">
           Invalid product link.
         </div>
@@ -719,12 +745,12 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
   if (isLoading && !product) {
     return (
-      <section className="bg-[#f0f2f7] px-4 py-6 md:px-8">
-        <div className="max-w-8xl mx-auto rounded-md border border-[#d9deea] bg-white p-4 md:p-6">
+      <section className="bg-background px-4 py-6 md:px-8">
+        <div className="max-w-8xl mx-auto rounded-md border border-input bg-white p-4 md:p-6">
           <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.8fr)]">
-            <div className="h-[560px] animate-pulse rounded-md bg-slate-100" />
-            <div className="h-[560px] animate-pulse rounded-md bg-slate-100" />
-            <div className="h-[560px] animate-pulse rounded-md bg-slate-100 md:max-xl:hidden" />
+            <div className="h-[560px] animate-pulse rounded-md bg-muted" />
+            <div className="h-[560px] animate-pulse rounded-md bg-muted" />
+            <div className="h-[560px] animate-pulse rounded-md bg-muted md:max-xl:hidden" />
           </div>
         </div>
       </section>
@@ -733,7 +759,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
   if (!product || getApiErrorStatus(error) === 404) {
     return (
-      <section className="bg-[#f0f2f7] px-4 py-6 md:px-8">
+      <section className="bg-background px-4 py-6 md:px-8">
         <div className="max-w-8xl mx-auto rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-600">
           We could not load this product right now.
         </div>
@@ -743,30 +769,34 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
   return (
     <section
-      className={`bg-[#f0f2f7] p-2 sm:p-3 md:p-4 [&_button]:cursor-pointer ${hasServerPrices ? 'server-prices' : ''}`}
+      className={`bg-background p-2 sm:p-3 md:p-4 [&_button]:cursor-pointer ${hasServerPrices ? 'server-prices' : ''}`}
     >
       <div className="max-w-8xl mx-auto">
-        <nav aria-label="breadcrumb" className="mb-4">
-          <ol className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#4e6382]">
+        {/* One line always: a long path slides sideways on phones. */}
+        <nav
+          aria-label="breadcrumb"
+          className="mb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <ol className="mx-auto flex w-max items-center gap-0.5 text-xs text-muted-foreground">
             <li>
-              <Link to="/" className="hover:text-[#1b4f89]">
-                Home
+              <Link to="/" aria-label="Home" className="hover:text-primary">
+                <House size={14} />
               </Link>
             </li>
             <li aria-hidden>
-              <ChevronRight size={16} />
+              <ChevronRight size={12} />
             </li>
             <li>
-              <Link to={SHOP_PATH} className="hover:text-[#1b4f89]">
+              <Link to={SHOP_PATH} className="hover:text-primary">
                 Products
               </Link>
             </li>
             {trail.map((category) => (
               <li key={category.id} className="contents">
                 <span aria-hidden>
-                  <ChevronRight size={16} />
+                  <ChevronRight size={12} />
                 </span>
-                <Link to={getCategoryPath(category.slug)} className="hover:text-[#1b4f89]">
+                <Link to={getCategoryPath(category.slug)} className="hover:text-primary">
                   {category.name}
                 </Link>
               </li>
@@ -776,107 +806,101 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
         <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:grid-cols-[minmax(0,3.5fr)_minmax(0,5.5fr)_minmax(0,3fr)] xl:items-start">
           <div className="h-full min-w-0 xl:self-stretch">
-            <article className="min-w-0 rounded-md border border-[#d9deea] bg-white p-2 md:p-4 md:sticky md:top-28 md:z-10 lg:top-40">
+            <article className="min-w-0 rounded-md border border-input bg-white p-2 md:p-4 md:sticky md:top-28 md:z-10 lg:top-40">
               <div ref={imageFrameRef} className="relative aspect-square w-full">
                 {isOnSaleLabelVisible ? (
-                  <span className="absolute top-1 left-1 z-10 rounded-md border border-red-600 bg-red-600 px-2 py-0.5 text-xs font-semibold text-white shadow-sm">
+                  <span className="absolute top-1 left-1 z-10 rounded-md border border-rose-600 bg-rose-600 px-2 py-0.5 text-xs font-semibold text-white shadow-sm">
                     Sale
                   </span>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsShareMenuOpen((previous) => !previous);
-                  }}
-                  aria-label="Share product"
-                  className="absolute top-0 right-1 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-gray-200 text-[#20334b] hover:text-[#0b141f]"
-                >
-                  <Share size={20} strokeWidth={2.5} />
-                </button>
-                {isShareMenuOpen ? (
-                  <div
-                    ref={shareMenuRef}
-                    className="absolute top-8 right-2 z-20 w-[160px] rounded-md border border-[#c3cce0] bg-[#f7f9fd] py-2 shadow-[0_4px_12px_rgba(0,0,0,0.08)]"
+                <div ref={shareMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsShareMenuOpen((previous) => !previous);
+                    }}
+                    aria-label="Share product"
+                    aria-expanded={isShareMenuOpen}
+                    className="absolute top-0 right-1 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent text-foreground hover:text-primary"
                   >
-                    {/* Upward pointing arrow */}
-                    <div className="absolute -top-[5px] right-[7px] h-2.5 w-2.5 rotate-45 border-t border-l border-[#c3cce0] bg-[#f7f9fd]" />
+                    <Share size={20} strokeWidth={2.5} />
+                  </button>
+                  {isShareMenuOpen ? (
+                    <div className="absolute top-8 right-2 z-20 w-[160px] rounded-md border border-input bg-popover py-2 shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
+                      {/* Upward pointing arrow */}
+                      <div className="absolute -top-[5px] right-[7px] h-2.5 w-2.5 rotate-45 border-t border-l border-input bg-popover" />
 
-                    <div className="relative z-10 flex flex-col justify-between gap-2 px-3 py-1.5">
-                      <button
-                        type="button"
-                        className="flex items-center gap-3 text-sm font-medium text-[#112338]"
-                        onClick={handleEmailShareClick}
-                      >
-                        <Mail size={16} />
-                        <span>Email</span>
-                      </button>
+                      <div className="relative z-10 flex flex-col justify-between gap-2 px-3 py-1.5 text-sm font-medium text-foreground">
+                        <button
+                          type="button"
+                          className="flex items-center gap-3 text-sm font-medium text-foreground"
+                          onClick={handleEmailShareClick}
+                        >
+                          <Mail size={16} />
+                          <span>Email</span>
+                        </button>
 
-                      <PinterestShareButton
-                        url={shareUrl}
-                        media={shareImageUrl}
-                        description={product.name}
-                        className="relative z-10 flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm font-medium text-[#112338] hover:bg-[#e7edf5]"
-                        onShareWindowClose={() => setIsShareMenuOpen(false)}
-                      >
-                        <FaPinterest size={16} className="text-[#bd081c]" />
-                        <span>Pinterest</span>
-                      </PinterestShareButton>
+                        <PinterestShareButton
+                          url={shareUrl}
+                          media={shareImageUrl}
+                          description={product.name}
+                          className="relative z-10 flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm font-medium text-foreground hover:bg-muted"
+                          onShareWindowClose={() => setIsShareMenuOpen(false)}
+                        >
+                          <FaPinterest size={16} className="text-[#bd081c]" />
+                          <span>Pinterest</span>
+                        </PinterestShareButton>
 
-                      <FacebookShareButton
-                        url={shareUrl}
-                        hashtag="#product"
-                        className="relative z-10 flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm font-medium text-[#112338] hover:bg-[#e7edf5]"
-                        onShareWindowClose={() => setIsShareMenuOpen(false)}
-                      >
-                        <FaFacebook size={16} className="text-[#1877f2]" />
-                        <span>Facebook</span>
-                      </FacebookShareButton>
+                        <FacebookShareButton
+                          url={shareUrl}
+                          hashtag="#product"
+                          className="relative z-10 flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm font-medium text-foreground hover:bg-muted"
+                          onShareWindowClose={() => setIsShareMenuOpen(false)}
+                        >
+                          <FaFacebook size={16} className="text-[#1877f2]" />
+                          <span>Facebook</span>
+                        </FacebookShareButton>
 
-                      <TwitterShareButton
-                        url={shareUrl}
-                        title={product.name}
-                        className="relative z-10 flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm font-medium text-[#112338] hover:bg-[#e7edf5]"
-                        onShareWindowClose={() => setIsShareMenuOpen(false)}
-                      >
-                        <div className="flex h-[16px] w-[16px] items-center justify-center rounded-full bg-[#111] text-white">
-                          <FaXTwitter size={10} />
-                        </div>
-                        <span>X</span>
-                      </TwitterShareButton>
-                      <WhatsappShareButton
-                        url={shareUrl}
-                        title={product.name}
-                        className="relative z-10 flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm font-medium text-[#112338] hover:bg-[#e7edf5]"
-                        onShareWindowClose={() => setIsShareMenuOpen(false)}
-                      >
-                        <FaWhatsapp size={16} className="text-[#25D366]" />
-                        <span>WhatsApp</span>
-                      </WhatsappShareButton>
+                        <TwitterShareButton
+                          url={shareUrl}
+                          title={product.name}
+                          className="relative z-10 flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm font-medium text-foreground hover:bg-muted"
+                          onShareWindowClose={() => setIsShareMenuOpen(false)}
+                        >
+                          <div className="flex h-[16px] w-[16px] items-center justify-center rounded-full bg-[#111] text-white">
+                            <FaXTwitter size={10} />
+                          </div>
+                          <span>X</span>
+                        </TwitterShareButton>
+                        <WhatsappShareButton
+                          url={shareUrl}
+                          title={product.name}
+                          className="relative z-10 flex w-full items-center gap-3 px-3 py-1.5 text-left text-sm font-medium text-foreground hover:bg-muted"
+                          onShareWindowClose={() => setIsShareMenuOpen(false)}
+                        >
+                          <FaWhatsapp size={16} className="text-[#25D366]" />
+                          <span>WhatsApp</span>
+                        </WhatsappShareButton>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void copyProductLink();
-                        }}
-                        className="text-md relative z-10 flex w-full items-center gap-3 text-left text-[#112338] hover:bg-[#e7edf5]"
-                      >
-                        <Link2 size={16} />
-                        <span>Copy Link</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void copyProductLink();
+                          }}
+                          className="relative z-10 text-sm flex w-full items-center gap-3 text-left text-foreground hover:bg-muted"
+                        >
+                          <Link2 size={16} />
+                          <span>Copy Link</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ) : null}
+                  ) : null}
+                </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    const selectedIndex = images.findIndex(
-                      (image) => image.id === selectedImage?.id
-                    );
-                    setPreviewImageIndex(selectedIndex >= 0 ? selectedIndex : 0);
-                    setIsImagePreviewOpen(true);
-                  }}
+                  onClick={openImagePreview}
                   aria-label="Open image preview"
-                  className="absolute top-11 right-1 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1f67a9] text-white"
+                  className="absolute top-11 right-1 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-white"
                 >
                   <Camera size={18} />
                 </button>
@@ -885,10 +909,11 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                   srcSet={selectedImage?.srcSet ?? undefined}
                   src={selectedImage?.url ?? FALLBACK_PRODUCT_IMAGE}
                   alt={selectedImage?.altText ?? product.name}
-                  className="h-full w-full object-contain"
+                  onClick={openImagePreview}
+                  className="h-full w-full cursor-zoom-in object-contain"
                 />
               </div>
-              <div className="mt-3 grid grid-cols-6 gap-2">
+              <div className="mt-2 grid grid-cols-6 gap-2">
                 {images.slice(0, 6).map((image, index) => {
                   const isSelected = image.id === selectedImage?.id;
 
@@ -898,7 +923,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                       type="button"
                       onClick={() => setSelectedImageId(image.id)}
                       className={`rounded border p-1 ${
-                        isSelected ? 'border-[#1b63a0]' : 'border-[#d8deea] hover:border-[#93a4bd]'
+                        isSelected ? 'border-primary' : 'border-input hover:border-muted-foreground'
                       }`}
                     >
                       <img
@@ -913,100 +938,74 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                 })}
               </div>
               {shareActionMessage ? (
-                <p className="mt-3 text-xs font-medium text-[#1f5f99]">{shareActionMessage}</p>
+                <p className="mt-3 text-xs font-medium text-primary">{shareActionMessage}</p>
               ) : null}
             </article>
           </div>
 
-          <article className="min-w-0 rounded-md border border-[#d9deea] bg-white p-4 md:self-start lg:p-5">
-            <h1 className="text-xl leading-[1.2] font-semibold text-[#0e2746] md:text-2xl">
+          <article className="min-w-0 rounded-md border border-input bg-white p-4 md:self-start">
+            <h1 className="text-xl leading-[1.2] font-semibold text-foreground md:text-2xl">
               {product.name}
             </h1>
 
-            <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#1e4e84]">
-              {ratingCount > 0 ? (
-                <>
-                  <RatingStars rating={rating} />
-                  <span className="text-[#6f7f98]">({ratingCount})</span>
-                  <span>
-                    {ratingCount} {ratingCount === 1 ? 'Review' : 'Reviews'}
-                  </span>
-                  <span className="text-[#a1adbf]">|</span>
-                </>
-              ) : null}
-              {orderCount > 0 ? (
-                <>
+            {ratingCount > 0 || orderCount > 0 ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
+                {ratingCount > 0 ? (
+                  <>
+                    <RatingStars rating={rating} />
+                    <span className="text-muted-foreground">({ratingCount})</span>
+                    <span>
+                      {ratingCount} {ratingCount === 1 ? 'Review' : 'Reviews'}
+                    </span>
+                  </>
+                ) : null}
+                {ratingCount > 0 && orderCount > 0 ? (
+                  <span className="text-muted-foreground/50">|</span>
+                ) : null}
+                {orderCount > 0 ? (
                   <span>
                     {orderCount.toLocaleString('en-IN')} {orderCount === 1 ? 'Order' : 'Orders'}
                   </span>
-                  <span className="text-[#a1adbf]">|</span>
-                </>
-              ) : null}
-              <span>{isWishlisted ? 'In Wish List' : 'Wish List'}</span>
-            </div>
+                ) : null}
+              </div>
+            ) : null}
 
-            <div className="mt-5 space-y-3">
-              {hasPrice ? (
-                <div className="md:text-md flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <p className="min-w-[180px] md:max-lg:min-w-[130px] text-[#1f3551]">MRP:</p>
-                  <p className="font-semibold text-[#1f3551] line-through">
-                    {priceLabel(regularPrice ?? mrpPrice)}
+            <div className="mt-6 space-y-2">
+              {/* null means no saving, so no old price is crossed out. */}
+              {hasPrice && discountPercent !== null ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <p className="min-w-28 text-foreground">MRP:</p>
+                  <p className="font-semibold text-foreground line-through">
+                    {priceLabel(regularPrice)}
                   </p>
                 </div>
               ) : null}
-              <div className="md:text-md flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <p
-                  className={
-                    isOnSaleLabelVisible
-                      ? 'min-w-[180px] md:max-lg:min-w-[130px] font-semibold text-[#1f3551]'
-                      : 'text-md min-w-[180px] md:max-lg:min-w-[130px] font-semibold text-[#0f2745] md:text-lg'
-                  }
-                >
-                  Regular Price:
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:text-base">
+                <p className="min-w-28 font-semibold text-foreground">
+                  {hasPrice && discountPercent !== null ? 'Sale Price:' : 'Price:'}
                 </p>
-                <p
-                  className={
-                    isOnSaleLabelVisible
-                      ? 'font-semibold text-[#1f3551] line-through'
-                      : 'text-base leading-none font-bold text-[#1f67a9] md:text-2xl'
-                  }
-                >
-                  {priceLabel(hasPrice ? displayPrice : null)}
+                <p className="text-base leading-none font-bold text-primary md:text-2xl">
+                  {priceLabel(hasPrice ? finalPrice : null)}
                 </p>
-                {!isOnSaleLabelVisible && discountPercent ? (
-                  <p className="rounded bg-rose-600 px-2 py-1 text-[11px] leading-none font-bold text-white shadow-sm">
+                {hasPrice && discountPercent ? (
+                  <p className="rounded bg-rose-600 px-2 py-1 text-xs leading-none font-bold text-white shadow-sm">
                     {discountPercent}% OFF
                   </p>
                 ) : null}
               </div>
-              {isOnSaleLabelVisible ? (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:text-base">
-                  <p className="text-md min-w-[180px] md:max-lg:min-w-[130px] font-semibold text-[#0f2745] md:text-lg">
-                    Sale Price:
-                  </p>
-                  <p className="text-base leading-none font-bold text-[#1f67a9] md:text-2xl">
-                    {priceLabel(salePrice)}
-                  </p>
-                  {discountPercent ? (
-                    <p className="rounded bg-rose-600 px-2 py-1 text-[11px] leading-none font-bold text-white shadow-sm">
-                      {discountPercent}% OFF
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
             </div>
 
-            <div className="mt-4 flex items-center gap-3 rounded-md border border-[#e7ebf2] bg-[#f8fbff] px-3 py-2 text-sm text-[#445d7f]">
-              <BadgeCheck size={18} className="text-slate-400" />
+            <div className="mt-4 flex items-center gap-3 rounded-md border border-input bg-primary/5 px-3 py-2 text-sm text-foreground">
+              <BadgeCheck size={18} className="text-muted-foreground" />
               <span>{warrantyLabel}</span>
             </div>
 
             {hasVariations ? (
-              <div className="mt-6 space-y-3">
+              <div className="mt-6 space-y-2">
                 <div className="flex flex-wrap items-center gap-1">
-                  <p className="text-base font-normal text-[#132d4f] md:text-lg">Choose option :</p>
+                  <p className="text-base font-normal text-foreground">Choose option :</p>
                   {selectedVariationLabel ? (
-                    <span className="text-base font-semibold text-[#132d4f] md:text-lg">
+                    <span className="text-base font-semibold text-foreground">
                       {selectedVariationLabel}
                     </span>
                   ) : null}
@@ -1048,38 +1047,37 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                         }}
                         className={`rounded-xl border px-3 py-2 text-left transition ${
                           isSelected
-                            ? 'border-[#1f67a9] bg-[#f0f7ff] shadow-sm'
-                            : 'border-[#d8deea] bg-white hover:border-[#9eb2cd]'
+                            ? 'border-primary bg-primary/5 shadow-sm'
+                            : 'border-input bg-white hover:border-muted-foreground'
                         }`}
                       >
-                        <p className="text-sm font-semibold text-[#173458]">
+                        <p className="text-sm font-semibold text-foreground">
                           {getVariationLabel(variation)}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <p className="text-sm font-bold text-[#1f67a9]">
+                          <p className="text-sm font-bold text-primary">
                             {priceLabel(
                               (variation.onSale
                                 ? (variationSalePrice ?? variationPrice)
                                 : variationPrice) ?? product.price
                             )}
                           </p>
-                          {variationRegularPrice &&
-                          (variation.onSale || variationRegularPrice !== variationPrice) ? (
-                            <p className="text-[11px] font-semibold text-[#5f748d] line-through">
+                          {variationDiscountPercent !== null ? (
+                            <p className="text-xs font-semibold text-muted-foreground line-through">
                               {priceLabel(variationRegularPrice)}
                             </p>
                           ) : null}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <p
-                            className={`text-[11px] font-medium ${
+                            className={`text-xs font-medium ${
                               variationInStock ? 'text-emerald-700' : 'text-red-600'
                             }`}
                           >
                             {getStockStatusLabel(variation.stockStatus, variation.stockQuantity)}
                           </p>
                           {variationDiscountPercent ? (
-                            <p className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white shadow-sm">
+                            <p className="rounded bg-rose-600 px-1.5 py-0.5 text-xs leading-none font-bold text-white shadow-sm">
                               {variationDiscountPercent}% OFF
                             </p>
                           ) : null}
@@ -1091,7 +1089,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
               </div>
             ) : null}
 
-            <div className="mt-5 flex flex-wrap items-center gap-3 text-sm font-medium">
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm font-medium">
               <span
                 className={`inline-flex rounded-full border px-3 py-1 ${
                   inStock
@@ -1104,7 +1102,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
             </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-4">
-              <p className="text-base font-semibold text-[#132d4f] md:text-lg">Quantity :</p>
+              <p className="text-base font-semibold text-foreground">Quantity :</p>
               <div className="inline-flex h-10 items-center overflow-hidden rounded-[8px] border border-black/[0.145] bg-white">
                 <button
                   type="button"
@@ -1115,7 +1113,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                       setQuantityError(null);
                     }
                   }}
-                  className="inline-flex h-full w-10 items-center justify-center text-[#2d6eb1]"
+                  className="inline-flex h-full w-10 items-center justify-center text-primary"
                   aria-label="Decrease quantity"
                 >
                   <Minus size={14} />
@@ -1170,7 +1168,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                       event.preventDefault();
                     }
                   }}
-                  className="h-full w-14 [appearance:textfield] border-x border-black/[0.145] px-2 text-center text-base font-semibold text-[#1d3f6a] outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className="h-full w-14 [appearance:textfield] border-x border-black/[0.145] px-2 text-center text-base font-semibold text-foreground outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   aria-label="Quantity"
                 />
                 <button
@@ -1193,7 +1191,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                       setQuantityError(null);
                     }
                   }}
-                  className="inline-flex h-full w-10 items-center justify-center text-[#2d6eb1] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-full w-10 items-center justify-center text-primary disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Increase quantity"
                 >
                   <Plus size={14} />
@@ -1206,7 +1204,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
               ) : null}
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3 md:max-lg:gap-2">
+            <div ref={watchBuyButtons} className="mt-4 flex flex-wrap items-center gap-2">
               {inStock && !hasPrice ? (
                 <Button asChild size="lg">
                   <Link to="/contact">Contact us for price</Link>
@@ -1220,6 +1218,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                       void addToCart(true);
                     }}
                     size="lg"
+                    className="max-sm:flex-1 max-sm:px-3"
                   >
                     {addCartItemMutation.isPending ? 'Processing...' : 'Buy now'}
                   </Button>
@@ -1230,6 +1229,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                       void addToCart(false);
                     }}
                     size="lg"
+                    className="max-sm:flex-1 max-sm:px-3"
                   >
                     <ShoppingCart size={18} />
                     {addCartItemMutation.isPending ? 'Adding...' : 'Add to cart'}
@@ -1248,26 +1248,28 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                 }}
                 variant="outline"
                 size="lg"
-                className={isWishlisted ? 'text-[#d11f38]' : undefined}
+                className={`max-sm:w-12 max-sm:px-0 ${isWishlisted ? 'text-rose-600' : ''}`}
               >
                 <Heart size={18} fill={isWishlisted ? 'currentColor' : 'none'} />
-                {isWishlistPending ? 'Saving...' : isWishlisted ? 'Saved' : 'Save'}
+                <span className="max-sm:sr-only">
+                  {isWishlistPending ? 'Saving...' : isWishlisted ? 'Saved' : 'Save'}
+                </span>
               </Button>
             </div>
 
             {cartActionSuccess ? (
-              <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+              <p className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
                 {cartActionSuccess}
               </p>
             ) : null}
             {cartActionError ? (
-              <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                 {cartActionError}
               </p>
             ) : null}
             {wishlistActionNotice ? (
               <p
-                className={`mt-3 rounded-md border px-3 py-2 text-sm ${
+                className={`mt-4 rounded-md border px-3 py-2 text-sm ${
                   wishlistActionNotice.tone === 'success'
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                     : 'border-red-200 bg-red-50 text-red-700'
@@ -1277,38 +1279,38 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
               </p>
             ) : null}
 
-            <dl className="md:text-md mt-8 space-y-3 text-sm leading-tight text-[#142f52]">
+            <dl className="mt-6 space-y-2 text-sm leading-tight text-foreground">
               <div>
                 <dt className="inline font-semibold">Categories:</dt>
                 <dd className="inline pl-2">
                   {product.categories.length > 0 ? (
                     product.categories.map((category, index) => (
                       <span key={category.id}>
-                        {index > 0 ? <span className="text-[#1f5f99]">, </span> : null}
+                        {index > 0 ? ', ' : null}
                         <Link
                           to={getCategoryPath(category.slug)}
-                          className="text-[#1f5f99] hover:underline"
+                          className="text-primary hover:underline"
                         >
                           {category.name}
                         </Link>
                       </span>
                     ))
                   ) : (
-                    <span className="text-[#1f5f99]">Uncategorized</span>
+                    <span>Uncategorized</span>
                   )}
                 </dd>
               </div>
               <div>
                 <dt className="inline font-semibold">Product Sku:</dt>
-                <dd className="inline pl-2 text-[#1f5f99]">{skuLabel}</dd>
+                <dd className="inline pl-2">{skuLabel}</dd>
               </div>
               <div>
                 <dt className="inline font-semibold">Product Brand:</dt>
                 <dd className="inline pl-2">
                   {brandRoute === null ? (
-                    <span className="text-[#1f5f99]">N/A</span>
+                    <span>N/A</span>
                   ) : (
-                    <Link to={brandRoute} className="text-[#1f5f99] hover:underline">
+                    <Link to={brandRoute} className="text-primary hover:underline">
                       {productBrand}
                     </Link>
                   )}
@@ -1318,7 +1320,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
           </article>
 
           <aside className="min-w-0 space-y-4 md:max-xl:col-span-2 xl:row-span-2 xl:self-start">
-            <div className="rounded-md border border-[#d9deea] bg-white">
+            <div className="rounded-md border border-input bg-white">
               {[
                 { icon: Truck, label: 'Fast Delivery all across the country' },
                 { icon: CreditCard, label: 'Safe Payment' },
@@ -1327,24 +1329,24 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
               ].map((item, index) => (
                 <div
                   key={item.label}
-                  className={`flex items-center gap-4 p-2 text-sm text-[#445d7f] md:p-3 ${
-                    index === 0 ? '' : 'border-t border-[#e7ebf2]'
+                  className={`flex items-center gap-3 px-4 py-2 text-sm text-muted-foreground md:py-3 ${
+                    index === 0 ? '' : 'border-t border-input'
                   }`}
                 >
-                  <item.icon size={18} className="text-slate-400" />
+                  <item.icon size={18} className="text-muted-foreground" />
                   <span>{item.label}</span>
                 </div>
               ))}
             </div>
 
-            <h2 className="text-lg font-semibold text-[#152f52] md:text-xl">You May Also Like</h2>
+            <h2 className="text-xl font-semibold text-foreground">You May Also Like</h2>
 
             <div className="space-y-2">
               {relatedProductsQuery.isLoading
                 ? Array.from({ length: 2 }).map((_, index) => (
                     <div
                       key={`related-skeleton-${index}`}
-                      className="h-32 animate-pulse rounded-md border border-[#d9deea] bg-white"
+                      className="h-32 animate-pulse rounded-md border border-input bg-white"
                     />
                   ))
                 : null}
@@ -1353,7 +1355,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                 ? relatedProducts.map((relatedProduct) => (
                     <article
                       key={relatedProduct.id}
-                      className="rounded-md border border-[#d9deea] bg-white p-4"
+                      className="rounded-md border border-input bg-white p-4"
                     >
                       <Link
                         to={`/product/${relatedProduct.slug}`}
@@ -1367,10 +1369,10 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                           className="h-16 w-16 shrink-0 object-contain"
                         />
                         <div className="min-w-0">
-                          <h3 className="md:text-md line-clamp-2 text-sm leading-tight font-medium text-[#1b2f4b]">
+                          <h3 className="line-clamp-2 text-sm leading-tight font-medium text-foreground">
                             {relatedProduct.name}
                           </h3>
-                          <p className="mt-2 text-base font-bold text-[#162e50] md:text-lg">
+                          <p className="mt-2 text-base font-bold text-foreground">
                             {getProductDisplayPrice(
                               relatedProduct,
                               relatedProductsQuery.data?.currency ?? product?.currency
@@ -1383,23 +1385,23 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                 : null}
 
               {!relatedProductsQuery.isLoading && relatedProducts.length === 0 ? (
-                <div className="rounded-md border border-[#d9deea] bg-white p-4 text-sm text-[#657a98] md:text-base">
+                <div className="rounded-md border border-input bg-white p-4 text-sm text-muted-foreground md:text-base">
                   No related products found.
                 </div>
               ) : null}
             </div>
           </aside>
 
-          <section className="mt-6 min-w-0 rounded-md border border-[#d9deea] bg-white md:col-span-2 xl:mt-0 xl:self-start">
-            <div className="border-b border-[#e8edf5] px-4 md:px-6">
-              <div className="flex flex-wrap items-start gap-8">
+          <section className="min-w-0 rounded-md border border-input bg-white md:col-span-2 xl:self-start">
+            <div className="border-b border-input px-4">
+              <div className="flex flex-wrap items-start gap-x-4 sm:gap-x-6">
                 <button
                   type="button"
                   onClick={() => setActiveTab('description')}
-                  className={`border-b-2 py-3 text-sm font-semibold ${
+                  className={`border-b-2 py-3 text-xs font-semibold sm:text-sm ${
                     activeTab === 'description'
-                      ? 'border-[#1a4f87] text-[#1a4f87]'
-                      : 'border-transparent text-[#5d708c] hover:text-[#1a4f87]'
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted-foreground hover:text-primary'
                   }`}
                 >
                   Description
@@ -1407,10 +1409,10 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('additional-information')}
-                  className={`border-b-2 py-3 text-sm font-semibold ${
+                  className={`border-b-2 py-3 text-xs font-semibold sm:text-sm ${
                     activeTab === 'additional-information'
-                      ? 'border-[#1a4f87] text-[#1a4f87]'
-                      : 'border-transparent text-[#5d708c] hover:text-[#1a4f87]'
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted-foreground hover:text-primary'
                   }`}
                 >
                   Additional information
@@ -1418,10 +1420,10 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('qa')}
-                  className={`border-b-2 py-3 text-sm font-semibold ${
+                  className={`border-b-2 py-3 text-xs font-semibold sm:text-sm ${
                     activeTab === 'qa'
-                      ? 'border-[#1a4f87] text-[#1a4f87]'
-                      : 'border-transparent text-[#5d708c] hover:text-[#1a4f87]'
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted-foreground hover:text-primary'
                   }`}
                 >
                   Product QnA's
@@ -1429,7 +1431,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
               </div>
             </div>
 
-            <div className="p-4 text-sm leading-7 text-[#475b78] md:p-6">
+            <div className="p-4 text-sm leading-7 text-foreground [&_.rich-text>:first-child]:mt-0!">
               {activeTab === 'description' ? (
                 <div>
                   {product.description || product.shortDescription ? (
@@ -1444,14 +1446,14 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
               <div className="overflow-x-auto" hidden={activeTab !== 'additional-information'}>
                 <table className="w-full border-collapse text-sm">
                   <tbody>
-                    <tr className="border-b border-[#e8edf5]">
-                      <th className="w-1/3 bg-[#f7f9fd] px-3 py-2 text-left font-semibold text-[#1f3b5f]">
+                    <tr className="border-b border-input">
+                      <th className="w-1/3 bg-muted px-3 py-2 text-left font-semibold text-foreground">
                         Weight
                       </th>
                       <td className="px-3 py-2">{weightLabel || 'N/A'}</td>
                     </tr>
-                    <tr className="border-b border-[#e8edf5]">
-                      <th className="w-1/3 bg-[#f7f9fd] px-3 py-2 text-left font-semibold text-[#1f3b5f]">
+                    <tr className="border-b border-input">
+                      <th className="w-1/3 bg-muted px-3 py-2 text-left font-semibold text-foreground">
                         Dimensions
                       </th>
                       <td className="px-3 py-2">{dimensionsLabelWithUnit || 'N/A'}</td>
@@ -1459,9 +1461,9 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                     {visibleAttributes.map((attribute) => (
                       <tr
                         key={`${attribute.name}-${attribute.value}`}
-                        className="border-b border-[#e8edf5]"
+                        className="border-b border-input"
                       >
-                        <th className="w-1/3 bg-[#f7f9fd] px-3 py-2 text-left font-semibold text-[#1f3b5f]">
+                        <th className="w-1/3 bg-muted px-3 py-2 text-left font-semibold text-foreground">
                           {attribute.name}
                         </th>
                         <td className="px-3 py-2">
@@ -1472,7 +1474,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                                 attribute.listPage.slug
                               )}
                               prefetch={false}
-                              className="text-[#1a4f87] underline underline-offset-2 hover:no-underline"
+                              className="text-primary underline underline-offset-2 hover:no-underline"
                             >
                               {attribute.value}
                             </Link>
@@ -1488,13 +1490,13 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
               {activeTab === 'qa' ? (
                 <div className="space-y-6">
-                  <div className="rounded-md border border-[#d9e4f0] bg-[#f8fbff] p-4">
+                  <div className="rounded-md border border-input bg-primary/5 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-base font-semibold text-[#1b3557]">
+                        <h3 className="text-base font-semibold text-foreground">
                           Ask a question about this product
                         </h3>
-                        <p className="mt-1 text-sm leading-6 text-[#60748f]">
+                        <p className="mt-1 text-sm leading-6 text-foreground">
                           Questions appear publicly only after an admin answers and approves them.
                         </p>
                       </div>
@@ -1525,7 +1527,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                         maxLength={2000}
                       />
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-xs text-[#7b8ba1]">
+                        <p className="text-xs text-muted-foreground">
                           Registered users can submit questions. Max 2000 characters.
                         </p>
                         <Button
@@ -1555,20 +1557,22 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-3">
-                      <h3 className="text-base font-semibold text-[#1b3557]">Customer Questions</h3>
+                      <h3 className="text-base font-semibold text-foreground">
+                        Customer Questions
+                      </h3>
                       <button
                         type="button"
                         onClick={() => {
                           void productQuestionsQuery.refetch();
                         }}
-                        className="text-sm font-semibold text-[#1f5f99] hover:underline"
+                        className="text-sm font-semibold text-primary hover:underline"
                       >
                         Refresh
                       </button>
                     </div>
 
                     {productQuestionsQuery.isLoading ? (
-                      <div className="rounded-md border border-[#d9deea] bg-white px-4 py-6 text-sm text-[#60748f]">
+                      <div className="rounded-md border border-input bg-white px-4 py-6 text-sm text-muted-foreground">
                         Loading questions...
                       </div>
                     ) : null}
@@ -1582,11 +1586,11 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                     {!productQuestionsQuery.isLoading &&
                     !productQuestionsError &&
                     publicQuestions.length === 0 ? (
-                      <div className="rounded-md border border-dashed border-[#d9deea] bg-[#fafcff] px-4 py-8 text-center">
-                        <h4 className="text-base font-semibold text-[#1b3557]">
+                      <div className="rounded-md border border-dashed border-input bg-primary/5 px-4 py-8 text-center">
+                        <h4 className="text-base font-semibold text-foreground">
                           No approved questions yet
                         </h4>
-                        <p className="mt-1 text-sm text-[#60748f]">
+                        <p className="mt-1 text-sm text-foreground">
                           Be the first to ask a question about this product.
                         </p>
                       </div>
@@ -1604,35 +1608,35 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                           return (
                             <article
                               key={question.id}
-                              className="rounded-md border border-[#d9deea] bg-white p-4"
+                              className="rounded-md border border-input bg-white p-4"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-3">
-                                <p className="text-sm font-semibold text-[#1b3557]">
+                                <p className="text-sm font-semibold text-foreground">
                                   {askerNameParts.join(' ') || 'Verified customer'}
                                 </p>
-                                <p className="text-xs text-[#7b8ba1]">
+                                <p className="text-xs text-muted-foreground">
                                   {formatQuestionDate(question.createdAt)}
                                 </p>
                               </div>
-                              <p className="mt-3 text-sm leading-7 text-[#475b78]">
+                              <p className="mt-3 text-sm leading-7 text-foreground">
                                 {question.content}
                               </p>
 
                               {question.answer ? (
-                                <div className="mt-4 rounded-md border border-[#dce8f6] bg-[#f5f9ff] p-4">
+                                <div className="mt-4 rounded-md border border-input bg-primary/5 p-4">
                                   <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <p className="text-xs font-semibold tracking-wide text-[#35618f] uppercase">
+                                    <p className="text-xs font-semibold tracking-wide text-primary uppercase">
                                       Team Printer Point
                                     </p>
                                     <span
-                                      className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${getQuestionStatusClassName(
+                                      className={`rounded-full border px-3 py-1 text-xs font-semibold ${getQuestionStatusClassName(
                                         question.answer.status
                                       )}`}
                                     >
                                       {toQuestionStatusLabel(question.answer.status)}
                                     </span>
                                   </div>
-                                  <p className="mt-2 text-sm leading-7 text-[#475b78]">
+                                  <p className="mt-2 text-sm leading-7 text-foreground">
                                     {question.answer.content}
                                   </p>
                                 </div>
@@ -1648,28 +1652,93 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
           </section>
         </div>
       </div>
-      {isImagePreviewOpen ? (
-        <div
-          className="fixed inset-0 z-[120] bg-black/80 p-3 md:p-6"
-          onClick={() => setIsImagePreviewOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Product image preview"
-        >
-          <div
-            className="mx-auto h-full w-full max-w-6xl rounded-md bg-white p-3 md:p-4"
-            onClick={(event) => event.stopPropagation()}
+      {/* On phones it stands where other pages have the bottom menu. */}
+      <div
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-input bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] ${
+          isBuyBarVisible === null ? 'md:invisible' : isBuyBarVisible ? '' : 'invisible'
+        }`}
+      >
+        <div className="mx-auto flex max-w-8xl items-center gap-2 md:gap-4">
+          <img
+            src={selectedImage?.url ?? FALLBACK_PRODUCT_IMAGE}
+            srcSet={selectedImage?.srcSet ?? undefined}
+            sizes="48px"
+            alt=""
+            loading="lazy"
+            className="hidden h-12 w-12 shrink-0 rounded border border-input object-contain p-0.5 md:block"
+          />
+          <div className="hidden min-w-0 flex-1 md:block">
+            <p className="truncate text-sm font-semibold text-foreground">{product.name}</p>
+            {selectedVariationLabel ? (
+              <p className="truncate text-xs text-muted-foreground">{selectedVariationLabel}</p>
+            ) : null}
+          </div>
+          <div className="min-w-0 flex-1 leading-tight md:flex-none md:text-right">
+            <p className="text-base font-bold text-primary">
+              {priceLabel(hasPrice ? finalPrice : null)}
+            </p>
+            {hasPrice && discountPercent !== null ? (
+              <p className="text-xs text-muted-foreground line-through">
+                {priceLabel(regularPrice)}
+              </p>
+            ) : null}
+          </div>
+          {!inStock ? (
+            <p className="text-sm font-semibold text-red-700">Out of stock</p>
+          ) : !hasPrice ? (
+            <Button asChild size="lg">
+              <Link to="/contact">Contact us</Link>
+            </Button>
+          ) : (
+            <div className="flex shrink-0 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="max-md:w-12 max-md:px-0"
+                disabled={addCartItemMutation.isPending || maxAddable === 0}
+                onClick={() => {
+                  void addToCart(false);
+                }}
+              >
+                <ShoppingCart size={18} />
+                <span className="max-md:sr-only">Add to cart</span>
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                disabled={addCartItemMutation.isPending || maxAddable === 0}
+                onClick={() => {
+                  void addToCart(true);
+                }}
+              >
+                {addCartItemMutation.isPending ? 'Processing...' : 'Buy now'}
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+      <DialogPrimitive.Root open={isImagePreviewOpen} onOpenChange={setIsImagePreviewOpen}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay
+            className="fixed inset-0 z-[120] bg-black/80"
+            data-lenis-prevent=""
+          />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            data-lenis-prevent=""
+            className="fixed inset-3 z-[120] mx-auto max-w-6xl rounded-md bg-white p-3 outline-none md:inset-6 md:p-4"
           >
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-semibold text-[#13365b] md:text-base">Image Preview</p>
-              <button
-                type="button"
-                onClick={() => setIsImagePreviewOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#d5ddeb] text-[#274b73]"
+              <DialogPrimitive.Title className="text-sm font-semibold text-foreground md:text-base">
+                Image Preview
+              </DialogPrimitive.Title>
+              <DialogPrimitive.Close
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-input text-foreground"
                 aria-label="Close image preview"
               >
                 <CircleX size={18} />
-              </button>
+              </DialogPrimitive.Close>
             </div>
             <div className="relative h-[calc(100%-3rem)] [&_.swiper-button-disabled]:!pointer-events-auto [&_.swiper-button-disabled]:opacity-35">
               <Suspense
@@ -1688,9 +1757,9 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                 />
               </Suspense>
             </div>
-          </div>
-        </div>
-      ) : null}
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </section>
   );
 };
