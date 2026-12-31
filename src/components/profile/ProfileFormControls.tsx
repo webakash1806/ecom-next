@@ -13,11 +13,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
-import {
-  AUTH_LABEL_CLASSNAME,
-  AUTH_SELECT_TRIGGER_CLASSNAME,
-  AUTH_TEXTAREA_CLASSNAME,
-} from './profile.constants';
+import { AUTH_LABEL_CLASSNAME } from './profile.constants';
 import type { AddressNotice, SimplePanelRow } from './profile.types';
 
 export const PanelShell: React.FC<{ title: string; children: React.ReactNode }> = ({
@@ -81,10 +77,7 @@ export const ProfileSelect: React.FC<{
     <div className="w-full space-y-1.5 text-left">
       <Label className={cn(AUTH_LABEL_CLASSNAME, error && 'text-destructive')}>{label}</Label>
       <Select value={value || undefined} onValueChange={onChange}>
-        <SelectTrigger
-          aria-invalid={error ? 'true' : undefined}
-          className={AUTH_SELECT_TRIGGER_CLASSNAME}
-        >
+        <SelectTrigger aria-invalid={error ? 'true' : undefined}>
           <SelectValue placeholder={label} />
         </SelectTrigger>
         <SelectContent>
@@ -120,7 +113,6 @@ export const ProfileTextarea: React.FC<{
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? 'true' : undefined}
         placeholder={placeholder}
-        className={AUTH_TEXTAREA_CLASSNAME}
       />
       {error && (
         <p className="text-destructive font-outfit mt-1 flex items-center gap-1 text-xs font-semibold">

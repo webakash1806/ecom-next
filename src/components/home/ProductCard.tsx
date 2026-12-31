@@ -4,9 +4,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, Heart, ShoppingCart, Star, StarHalf } from 'lucide-react';
 
 import { isProductInStock, PRICE_ON_REQUEST } from '@/components/shop/shop-product.helpers';
+import { buttonVariants } from '@/components/ui/button';
 import { handleApiError } from '@/helpers/error.helpers';
 import { useProductCardActions } from '@/hooks/useProductCardActions';
 import { useToggleWishlistMutation, useWishlistProductState } from '@/hooks/useWishlist.hooks';
+import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { getAuthPath } from '@/helpers/auth.helpers';
@@ -162,13 +164,13 @@ const ProductCard = ({
               }
             : undefined
       }
-      className={`group relative flex h-full w-full flex-col rounded-md border border-slate-300 bg-white p-1.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-slate-400 hover:shadow-lg ${
+      className={`group relative flex h-full w-full flex-col rounded-[8px] border border-slate-300 bg-white p-1.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-slate-400 hover:shadow-lg ${
         isInteractive ? 'cursor-pointer' : ''
       }`}
     >
       {shouldUseNativeLink ? (
         <Link to={productHref!} className="block" aria-label={`Open ${title}`}>
-          <div className="relative overflow-hidden rounded-md border border-slate-200 bg-white">
+          <div className="relative overflow-hidden rounded-[8px] border border-slate-200 bg-white">
             <img
               sizes="auto, 240px"
               srcSet={imageSrcSet ?? undefined}
@@ -185,7 +187,7 @@ const ProductCard = ({
           </div>
         </Link>
       ) : (
-        <div className="relative overflow-hidden rounded-md border border-slate-200 bg-white">
+        <div className="relative overflow-hidden rounded-[8px] border border-slate-200 bg-white">
           <img
             sizes="auto, 240px"
             srcSet={imageSrcSet ?? undefined}
@@ -271,7 +273,10 @@ const ProductCard = ({
           <Link
             to="/contact"
             onClick={(event) => event.stopPropagation()}
-            className="border-primary text-primary hover:bg-primary hover:text-primary-foreground mt-2.5 inline-flex h-8 w-full items-center justify-center rounded border px-3 text-xs font-semibold transition"
+            className={cn(
+              buttonVariants({ variant: 'outline', size: 'sm' }),
+              'text-primary mt-2.5 h-8 w-full text-xs'
+            )}
           >
             Contact us for price
           </Link>
@@ -286,7 +291,7 @@ const ProductCard = ({
                   event.stopPropagation();
                   handleQuickViewClick();
                 }}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 w-full cursor-pointer rounded px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60"
+                className={cn(buttonVariants({ size: 'sm' }), 'h-8 w-full text-xs')}
               >
                 Choose Options
               </button>
@@ -300,7 +305,10 @@ const ProductCard = ({
                     event.stopPropagation();
                     void handleAddToCartClick();
                   }}
-                  className="border-primary text-primary hover:bg-primary hover:text-primary-foreground inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border transition"
+                  className={cn(
+                    buttonVariants({ variant: 'outline', size: 'icon-sm' }),
+                    'text-primary size-8'
+                  )}
                 >
                   <ShoppingCart size={14} />
                 </button>
@@ -311,7 +319,7 @@ const ProductCard = ({
                     event.stopPropagation();
                     void handleBuyNowClick();
                   }}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 flex-1 cursor-pointer rounded px-3 text-xs font-semibold transition"
+                  className={cn(buttonVariants({ size: 'sm' }), 'h-8 flex-1 text-xs')}
                 >
                   {resolvedIsBuyingNow ? 'Processing...' : 'Buy now'}
                 </button>
@@ -320,7 +328,7 @@ const ProductCard = ({
           </div>
         ) : (
           <div
-            className="cursor-disabled mt-2.5 inline-flex h-8 w-full items-center justify-center rounded border border-red-300 bg-red-50 px-3 text-xs font-semibold text-red-700"
+            className="cursor-disabled mt-2.5 inline-flex h-8 w-full items-center justify-center rounded-[8px] border border-red-300 bg-red-50 px-3 text-xs font-semibold text-red-700"
             aria-label="Out of stock"
           >
             Out of stock

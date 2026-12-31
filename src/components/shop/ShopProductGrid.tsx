@@ -43,7 +43,7 @@ const ShopProductGrid = ({
         {Array.from({ length: 10 }).map((_, index) => (
           <div
             key={`shop-product-skeleton-${index}`}
-            className="h-[360px] animate-pulse rounded-md border border-slate-200 bg-slate-100"
+            className="h-[360px] animate-pulse rounded-[8px] border border-slate-200 bg-slate-100"
           />
         ))}
       </section>

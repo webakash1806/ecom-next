@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { debounce, throttle } from '@/helpers/timing.helpers';
 import type { CatalogSortBy } from '@/types/catalog.types';
 
@@ -24,9 +25,6 @@ type ProductToolbarProps = {
   selectedSortBy: CatalogSortBy;
   totalResults: number;
 };
-
-// One look for every control: 44px tall for fingers, 40px beside the desktop sidebar.
-const CONTROL_CLASS = 'h-11 rounded-lg border-slate-300 bg-white shadow-none lg:h-10';
 
 const ProductToolbar = ({
   activeFiltersCount,
@@ -79,25 +77,21 @@ const ProductToolbar = ({
         </p>
       </div>
 
-      <input
-        type="search"
-        aria-label="Search products"
-        value={searchInput}
-        onChange={(event) => {
-          const nextValue = event.target.value;
-          setSearchInput(nextValue);
-          debouncedSearchSubmit(nextValue.trim());
-        }}
-        placeholder="Search by name or SKU"
-        className={`${CONTROL_CLASS} focus:border-primary w-full min-w-0 border px-3 text-base text-slate-900 outline-none sm:w-auto sm:flex-1 sm:text-sm lg:ml-auto lg:max-w-[360px]`}
-      />
+      <div className="w-full min-w-0 sm:w-auto sm:flex-1 lg:ml-auto lg:max-w-[360px]">
+        <Input
+          type="search"
+          aria-label="Search products"
+          value={searchInput}
+          onChange={(event) => {
+            const nextValue = event.target.value;
+            setSearchInput(nextValue);
+            debouncedSearchSubmit(nextValue.trim());
+          }}
+          placeholder="Search by name or SKU"
+        />
+      </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onOpenFilters}
-        className={`${CONTROL_CLASS} px-4 lg:hidden`}
-      >
+      <Button type="button" variant="outline" onClick={onOpenFilters} className="lg:hidden">
         <SlidersHorizontal size={16} />
         Filters
         {activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
@@ -108,7 +102,7 @@ const ProductToolbar = ({
           value={selectedSortBy}
           onValueChange={(value) => onSortByChange(value as CatalogSortBy)}
         >
-          <SelectTrigger aria-label="Sort products" className={`${CONTROL_CLASS} text-left leading-tight`}>
+          <SelectTrigger aria-label="Sort products">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -122,12 +116,7 @@ const ProductToolbar = ({
       </div>
 
       {canReset ? (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onResetFilters}
-          className={`${CONTROL_CLASS} w-11 px-0 lg:w-auto lg:px-4`}
-        >
+        <Button type="button" variant="outline" onClick={onResetFilters}>
           <RotateCcw size={16} />
           <span className="sr-only lg:not-sr-only">Reset</span>
         </Button>

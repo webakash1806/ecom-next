@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const AlertDialog = AlertDialogPrimitive.Root;
@@ -84,10 +85,7 @@ const AlertDialogAction = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Action
     ref={ref}
-    className={cn(
-      'inline-flex h-10 items-center justify-center rounded-lg bg-[#dc3545] px-4 text-sm font-semibold text-white transition hover:opacity-90 focus:outline-none disabled:pointer-events-none disabled:opacity-50',
-      className
-    )}
+    className={cn(buttonVariants({ variant: 'destructive' }), className)}
     {...props}
   />
 ));
@@ -99,10 +97,7 @@ const AlertDialogCancel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Cancel
     ref={ref}
-    className={cn(
-      'inline-flex h-10 items-center justify-center rounded-lg border border-[#d0d7e2] bg-white px-4 text-sm font-medium text-[#2f343d] transition hover:bg-[#f5f8fc] focus:outline-none disabled:pointer-events-none disabled:opacity-50',
-      className
-    )}
+    className={cn(buttonVariants({ variant: 'outline' }), className)}
     {...props}
   />
 ));

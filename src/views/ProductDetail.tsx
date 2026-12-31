@@ -43,6 +43,8 @@ import {
   getProductDisplayPrice,
   getProductImageUrl,
 } from '@/components/shop/shop-product.helpers';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { getAuthPath } from '@/helpers/auth.helpers';
 import {
   SHOP_PATH,
@@ -77,11 +79,7 @@ import type { ProductQuestionStatus } from '@/types/productQuestions.types';
 
 /** The chosen picture alone: while the slider below loads, or when it can't. */
 const PreviewPicture = ({ images, initialSlide, productName }: ImagePreviewSliderProps) => (
-  <img
-    src={images[initialSlide]?.url}
-    alt={productName}
-    className="h-full w-full object-contain"
-  />
+  <img src={images[initialSlide]?.url} alt={productName} className="h-full w-full object-contain" />
 );
 
 // The full-screen pictures bring a slider with them; loaded when they are opened.
@@ -1095,7 +1093,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <p className="text-base font-semibold text-[#132d4f] md:text-lg">Quantity :</p>
-              <div className="inline-flex h-10 items-center overflow-hidden rounded-md border border-[#2d6eb1] bg-white">
+              <div className="inline-flex h-10 items-center overflow-hidden rounded-[8px] border border-black/[0.145] bg-white">
                 <button
                   type="button"
                   onClick={() => {
@@ -1160,7 +1158,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                       event.preventDefault();
                     }
                   }}
-                  className="h-full w-14 [appearance:textfield] border-x border-[#2d6eb1] px-2 text-center text-base font-semibold text-[#1d3f6a] outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className="h-full w-14 [appearance:textfield] border-x border-black/[0.145] px-2 text-center text-base font-semibold text-[#1d3f6a] outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   aria-label="Quantity"
                 />
                 <button
@@ -1198,56 +1196,51 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
             <div className="mt-7 flex flex-wrap items-center gap-3 md:max-lg:gap-2">
               {inStock && !hasPrice ? (
-                <Link
-                  to="/contact"
-                  className="inline-flex h-11 items-center justify-center rounded-md bg-[#1f67a9] px-5 text-sm font-semibold text-white transition hover:bg-[#1a5a95]"
-                >
-                  Contact us for price
-                </Link>
+                <Button asChild size="lg">
+                  <Link to="/contact">Contact us for price</Link>
+                </Button>
               ) : inStock ? (
                 <>
-                  <button
+                  <Button
                     type="button"
                     disabled={addCartItemMutation.isPending || maxAddable === 0}
                     onClick={() => {
                       void addToCart(true);
                     }}
-                    className="h-11 rounded-md bg-[#1f67a9] px-5 text-sm font-semibold text-white transition hover:bg-[#1a5a95] disabled:cursor-not-allowed disabled:opacity-60"
+                    size="lg"
                   >
                     {addCartItemMutation.isPending ? 'Processing...' : 'Buy now'}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     disabled={addCartItemMutation.isPending || maxAddable === 0}
                     onClick={() => {
                       void addToCart(false);
                     }}
-                    className="inline-flex h-11 items-center gap-2 rounded-md bg-[#1f67a9] px-5 text-sm font-semibold text-white transition hover:bg-[#1a5a95] disabled:cursor-not-allowed disabled:opacity-60"
+                    size="lg"
                   >
                     <ShoppingCart size={18} />
                     {addCartItemMutation.isPending ? 'Adding...' : 'Add to cart'}
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <div className="inline-flex h-11 min-w-[200px] items-center justify-center rounded-md border border-red-200 bg-red-50 px-5 text-sm font-semibold text-red-700">
                   Out of stock
                 </div>
               )}
-              <button
+              <Button
                 type="button"
                 disabled={isWishlistPending}
                 onClick={() => {
                   void handleToggleWishlist();
                 }}
-                className={`inline-flex h-11 min-w-[96px] items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                  isWishlisted
-                    ? 'border-[#f4ccd2] bg-[#fff4f6] text-[#d11f38]'
-                    : 'border-[#cdd6e4] bg-[#f7f9fd] text-[#2c527d]'
-                }`}
+                variant="outline"
+                size="lg"
+                className={isWishlisted ? 'text-[#d11f38]' : undefined}
               >
                 <Heart size={18} fill={isWishlisted ? 'currentColor' : 'none'} />
                 {isWishlistPending ? 'Saving...' : isWishlisted ? 'Saved' : 'Save'}
-              </button>
+              </Button>
             </div>
 
             {cartActionSuccess ? (
@@ -1462,7 +1455,10 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                         <td className="px-3 py-2">
                           {attribute.listPage ? (
                             <Link
-                              to={getAttributePagePath(attribute.listPage.type, attribute.listPage.slug)}
+                              to={getAttributePagePath(
+                                attribute.listPage.type,
+                                attribute.listPage.slug
+                              )}
                               prefetch={false}
                               className="text-[#1a4f87] underline underline-offset-2 hover:no-underline"
                             >
@@ -1495,41 +1491,40 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
                           Signed in
                         </span>
                       ) : (
-                        <button
+                        <Button
                           type="button"
                           onClick={() => navigate(getAuthPath('login'))}
-                          className="rounded-md border border-[#cfe0f1] bg-white px-3 py-2 text-sm font-semibold text-[#1f5f99] transition hover:bg-[#f5f9ff]"
+                          variant="outline"
                         >
                           Sign in to ask
-                        </button>
+                        </Button>
                       )}
                     </div>
 
                     <div className="mt-4">
-                      <textarea
+                      <Textarea
                         value={questionDraft}
                         onChange={(event) => {
                           setQuestionDraft(event.target.value);
                           setQaFeedback(null);
                         }}
                         placeholder="Write your question here"
-                        className="min-h-[120px] w-full rounded-md border border-[#d5deeb] px-3 py-2 text-sm leading-6 text-[#22344d] transition outline-none focus:border-[#2d6eb1]"
+                        className="min-h-[120px]"
                         maxLength={2000}
                       />
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
                         <p className="text-xs text-[#7b8ba1]">
                           Registered users can submit questions. Max 2000 characters.
                         </p>
-                        <button
+                        <Button
                           type="button"
                           disabled={createQuestionMutation.isPending}
                           onClick={() => {
                             void handleCreateQuestion();
                           }}
-                          className="rounded-md bg-[#1f67a9] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1a5a95] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {createQuestionMutation.isPending ? 'Submitting...' : 'Submit Question'}
-                        </button>
+                        </Button>
                       </div>
                     </div>
 

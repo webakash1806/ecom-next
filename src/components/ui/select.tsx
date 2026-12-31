@@ -2,9 +2,10 @@
 
 import type * as React from 'react';
 
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 
+import { BOX_LOOK, LIST_ITEM_LOOK, LIST_LOOK } from '@/components/ui/field-look';
 import { cn } from '@/lib/utils';
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -19,6 +20,8 @@ function SelectValue({ ...props }: React.ComponentProps<typeof SelectPrimitive.V
   return <SelectPrimitive.Value data-slot="select-value" {...props} />;
 }
 
+export const SELECT_TRIGGER_CLASSNAME = `${BOX_LOOK} data-[placeholder]:text-muted-foreground flex items-center justify-between gap-2 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&>span]:line-clamp-1`;
+
 function SelectTrigger({
   className,
   children,
@@ -26,19 +29,13 @@ function SelectTrigger({
 }: React.ComponentProps<typeof SelectPrimitive.Trigger>) {
   return (
     <SelectPrimitive.Trigger
-      className={cn(
-        'border-border bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[placeholder]:text-muted-foreground/50 flex w-full items-center justify-between gap-2 rounded-lg border px-[10px] py-[8px] text-sm shadow-xs transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 sm:px-[12px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&>span]:line-clamp-1',
-        className
-      )}
+      className={cn(SELECT_TRIGGER_CLASSNAME, className)}
       data-slot="select-trigger"
       {...props}
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon
-          className="in-aria-invalid:text-destructive/80 text-muted-foreground/80 shrink-0"
-          size={16}
-        />
+        <ChevronsUpDownIcon className="opacity-60" size={16} />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -54,7 +51,8 @@ function SelectContent({
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
         className={cn(
-          'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 border-border bg-popover text-popover-foreground data-[state=closed]:animate-out data-[state=open]:animate-in relative z-50 min-w-32 overflow-hidden rounded-lg border shadow-lg [&_[role=group]]:py-1',
+          'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 bg-popover text-popover-foreground data-[state=closed]:animate-out data-[state=open]:animate-in relative z-50 max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-32 overflow-hidden [&_[role=group]]:py-1',
+          LIST_LOOK,
           position === 'popper' &&
             'w-full min-w-[var(--radix-select-trigger-width)] data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
           className
@@ -98,7 +96,8 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        'focus:bg-accent focus:text-accent-foreground relative flex w-full cursor-default items-center justify-between rounded-md px-[10px] py-[7px] text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 sm:px-[12px]',
+        'relative flex w-full cursor-default items-center justify-between outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50',
+        LIST_ITEM_LOOK,
         className
       )}
       data-slot="select-item"

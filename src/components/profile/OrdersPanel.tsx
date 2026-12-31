@@ -1,3 +1,5 @@
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { env } from '@/config/env';
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -845,7 +847,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                 value={selectedStatus}
                 onValueChange={(value) => onStatusChange(value as OrderStatus | 'all')}
               >
-                <SelectTrigger className="h-8 min-w-[150px]">
+                <SelectTrigger className="min-w-[150px]">
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2003,10 +2005,9 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                           <label className="mb-1.5 block text-[0.78rem] font-semibold text-[#223654]">
                             Reason (Optional)
                           </label>
-                          <textarea
+                          <Textarea
                             value={activeRequestDraft.reason}
                             onChange={(event) => updateRequestReason(event.target.value)}
-                            className="min-h-[90px] w-full rounded-md border border-[#d7dfed] bg-white px-3 py-2 text-sm text-[#324a6f] outline-none focus:border-[#2a66a0]"
                             placeholder="Describe the change you want..."
                           />
                         </div>
@@ -2086,7 +2087,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                     <label className="mb-1.5 block text-[0.78rem] font-semibold text-[#223654]">
                                       New Quantity
                                     </label>
-                                    <input
+                                    <Input
                                       type="number"
                                       min={0}
                                       value={item.newQuantity}
@@ -2099,14 +2100,13 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                           ),
                                         }))
                                       }
-                                      className="w-full rounded-md border border-[#d7dfed] bg-white px-3 py-2 text-sm text-[#324a6f] outline-none focus:border-[#2a66a0]"
                                     />
                                   </div>
                                   <div>
                                     <label className="mb-1.5 block text-[0.78rem] font-semibold text-[#223654]">
                                       Item Note (Optional)
                                     </label>
-                                    <input
+                                    <Input
                                       type="text"
                                       value={item.note}
                                       onChange={(event) =>
@@ -2115,7 +2115,6 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                           note: event.target.value,
                                         }))
                                       }
-                                      className="w-full rounded-md border border-[#d7dfed] bg-white px-3 py-2 text-sm text-[#324a6f] outline-none focus:border-[#2a66a0]"
                                       placeholder="Explain the change for this item"
                                     />
                                   </div>
@@ -2132,7 +2131,6 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                           type="button"
                                           variant="outline"
                                           size="xs"
-                                          className="h-7 bg-white px-3 text-xs"
                                           onClick={() =>
                                             updateRequestItem(item.id, (current) => ({
                                               ...current,
@@ -2185,7 +2183,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                         <label className="mb-1.5 block text-[0.78rem] font-semibold text-[#223654]">
                                           Search Replacement Product
                                         </label>
-                                        <input
+                                        <Input
                                           type="text"
                                           value={item.replacementSearchTerm}
                                           onChange={(event) =>
@@ -2196,7 +2194,6 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                               replacementProductName: '',
                                             }))
                                           }
-                                          className="w-full rounded-md border border-[#d7dfed] bg-white px-3 py-2 text-sm text-[#324a6f] outline-none focus:border-[#2a66a0]"
                                           placeholder="Type product name to search"
                                         />
                                       </div>
@@ -2223,7 +2220,7 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                     <label className="mb-1.5 block text-[0.78rem] font-semibold text-[#223654]">
                                       Replacement Quantity
                                     </label>
-                                    <input
+                                    <Input
                                       type="number"
                                       min={1}
                                       value={item.newQuantity}
@@ -2236,14 +2233,13 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                           ),
                                         }))
                                       }
-                                      className="w-full rounded-md border border-[#d7dfed] bg-white px-3 py-2 text-sm text-[#324a6f] outline-none focus:border-[#2a66a0]"
                                     />
                                   </div>
                                   <div>
                                     <label className="mb-1.5 block text-[0.78rem] font-semibold text-[#223654]">
                                       Item Note (Optional)
                                     </label>
-                                    <input
+                                    <Input
                                       type="text"
                                       value={item.note}
                                       onChange={(event) =>
@@ -2252,7 +2248,6 @@ const OrdersPanel: React.FC<OrdersPanelProps> = ({
                                           note: event.target.value,
                                         }))
                                       }
-                                      className="w-full rounded-md border border-[#d7dfed] bg-white px-3 py-2 text-sm text-[#324a6f] outline-none focus:border-[#2a66a0]"
                                       placeholder="Add a note about the replacement"
                                     />
                                   </div>

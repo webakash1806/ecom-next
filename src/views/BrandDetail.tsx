@@ -7,6 +7,7 @@ import { ChevronRight } from 'lucide-react';
 import RichText from '@/components/RichText';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import { BRAND_PRODUCTS_LIMIT } from '@/components/shop/shop.constants';
+import { buttonVariants } from '@/components/ui/button';
 import { findBrandByName, getBrandProductsPath } from '@/helpers/catalog.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
 import { useBrandProductsQuery, useBrandsQuery } from '@/hooks/useCatalog.hooks';
@@ -167,10 +168,7 @@ const BrandDetail = ({ serverBrand, serverProducts }: BrandDetailProps) => {
             <p className="mt-1 text-2xl font-semibold text-[#102a4a]">{totalProducts}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link
-              to={getBrandProductsPath(brand?.slug ?? brandTitle)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#155da0] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#104e89]"
-            >
+            <Link to={getBrandProductsPath(brand?.slug ?? brandTitle)} className={buttonVariants()}>
               Browse All Products
               <ChevronRight size={16} />
             </Link>

@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import type { CatalogBrand, CatalogCategory, CatalogSortBy } from '@/types/catalog.types';
 
 import { SHOP_SORT_OPTIONS } from './shop.constants';
@@ -82,20 +83,20 @@ const ShopFilters = ({
             Search
           </label>
           <div className="flex">
-            <input
+            <Input
               type="search"
               value={searchInput}
               onChange={(event) => onSearchInputChange(event.target.value)}
               placeholder="Search by name or SKU"
-              className="focus:border-primary h-10 w-full rounded-l-lg border border-slate-300 px-3 text-sm text-slate-900 outline-none"
+              className="rounded-r-none"
             />
-            <button
+            <Button
               type="submit"
-              className="border-primary bg-primary hover:bg-primary/90 inline-flex h-10 items-center justify-center rounded-r-lg border border-l-0 px-3 text-white transition-colors"
+              className="h-auto rounded-l-none px-3.5 md:h-auto"
               aria-label="Apply search"
             >
               <Search size={16} />
-            </button>
+            </Button>
           </div>
         </form>
 
@@ -116,7 +117,7 @@ const ShopFilters = ({
             }}
             disabled={isCategoriesLoading}
           >
-            <SelectTrigger aria-label="Select category" className="h-10 border-slate-300 bg-white">
+            <SelectTrigger aria-label="Select category">
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
@@ -139,7 +140,7 @@ const ShopFilters = ({
             onValueChange={(value) => onBrandChange(value === ALL_BRANDS_VALUE ? undefined : value)}
             disabled={isBrandsLoading}
           >
-            <SelectTrigger aria-label="Select brand" className="h-10 border-slate-300 bg-white">
+            <SelectTrigger aria-label="Select brand">
               <SelectValue placeholder="All brands" />
             </SelectTrigger>
             <SelectContent>
@@ -161,7 +162,7 @@ const ShopFilters = ({
             value={selectedSortBy}
             onValueChange={(value) => onSortByChange(value as CatalogSortBy)}
           >
-            <SelectTrigger aria-label="Sort products" className="h-10 border-slate-300 bg-white">
+            <SelectTrigger aria-label="Sort products">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

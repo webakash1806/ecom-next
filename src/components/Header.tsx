@@ -22,6 +22,7 @@ import StoreLogo from '@/components/StoreLogo';
 import { ShopContactContext, showNumber } from '@/components/shop-contact';
 import { getProductDisplayPrice, getProductImageUrl } from '@/components/shop/shop-product.helpers';
 import { SHOP_DEFAULT_SORT, SHOP_PAGE_SIZE } from '@/components/shop/shop.constants';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -40,6 +41,7 @@ import { useProductsQuery } from '@/hooks/useCatalog.hooks';
 import { useCountryCurrencySelector } from '@/hooks/useCountryCurrency.hooks';
 import { useUpdateMyDetailsMutation } from '@/hooks/useUser.hooks';
 import { useWishlistQuery } from '@/hooks/useWishlist.hooks';
+import { cn } from '@/lib/utils';
 import { prefetchRouteByHref } from '@/routing/route-modules';
 import { appApi } from '@/store/api/appApi';
 import { catalogApi } from '@/store/api/catalogApi';
@@ -655,7 +657,7 @@ const Header: React.FC = () => {
                   aria-label="Select country and currency"
                   onFocus={() => setHasCountryList(true)}
                   translate="no"
-                  className="h-8 w-full min-w-0 border-sky-100 bg-white py-1 text-xs font-semibold text-slate-700 shadow-none focus-visible:ring-0 lg:min-w-[220px] lg:min-w-[260px]"
+                  className="h-8 text-xs font-semibold md:text-xs lg:min-w-[260px]"
                 >
                   <div className="flex w-full min-w-0 items-center gap-2 overflow-hidden text-left whitespace-nowrap">
                     <FlagImage
@@ -715,7 +717,7 @@ const Header: React.FC = () => {
                   aria-label="Select language"
                   onFocus={() => setHasLanguageList(true)}
                   translate="no"
-                  className="h-8 w-full min-w-0 border-sky-100 bg-white py-1 text-xs font-semibold text-slate-700 shadow-none focus-visible:ring-0 lg:max-w-[190px] lg:min-w-[145px]"
+                  className="h-8 text-xs font-semibold md:text-xs lg:max-w-[190px] lg:min-w-[145px]"
                 >
                   <span className="truncate text-left">{selectedLanguageLabel}</span>
                 </SelectTrigger>
@@ -800,25 +802,25 @@ const Header: React.FC = () => {
                 }}
                 placeholder="Search by name or SKU"
                 autoComplete="off"
-                className="rounded-r-none"
+                className="rounded-r-none md:h-10"
               />
               {searchInputValue.trim() ? (
                 <button
                   type="button"
                   onClick={handleClearSearchInput}
                   aria-label="Clear search"
-                  className="flex h-auto items-center justify-center border-y border-slate-300 bg-white px-3 text-slate-500 transition-colors hover:text-slate-700"
+                  className="flex h-auto items-center justify-center border-y border-black/[0.145] bg-white px-3 text-slate-500 transition-colors hover:text-slate-700"
                 >
                   <X size={16} />
                 </button>
               ) : null}
-              <button
+              <Button
                 type="submit"
                 aria-label="Search"
-                className="flex items-center justify-center rounded-r-lg bg-[#1f5f9f] px-5 text-white transition-colors hover:bg-[#1a548f]"
+                className="h-auto rounded-l-none px-5 md:h-auto"
               >
-                <Search size={22} />
-              </button>
+                <Search className="size-5" />
+              </Button>
             </form>
             {renderSearchResultsDropdown()}
           </div>
@@ -854,13 +856,13 @@ const Header: React.FC = () => {
               <div className="flex items-center gap-1">
                 <PrefetchLink
                   to={getAuthPath('login', `${pathname}${search}`)}
-                  className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                  className={buttonVariants({ variant: 'outline', size: 'xs' })}
                 >
                   Login
                 </PrefetchLink>
                 <PrefetchLink
                   to={getAuthPath('register', `${pathname}${search}`)}
-                  className="rounded-md bg-[#1f5f9f] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1a548f] max-[350px]:hidden"
+                  className={cn(buttonVariants({ size: 'xs' }), 'max-[350px]:hidden')}
                 >
                   Signup
                 </PrefetchLink>
@@ -916,13 +918,13 @@ const Header: React.FC = () => {
               <div className="hidden items-center gap-2 lg:flex">
                 <PrefetchLink
                   to={getAuthPath('login', `${pathname}${search}`)}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                  className={buttonVariants({ variant: 'outline', size: 'xs' })}
                 >
                   Login
                 </PrefetchLink>
                 <PrefetchLink
                   to={getAuthPath('register', `${pathname}${search}`)}
-                  className="rounded-md bg-[#1f5f9f] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1a548f]"
+                  className={buttonVariants({ size: 'xs' })}
                 >
                   Signup
                 </PrefetchLink>
@@ -963,25 +965,25 @@ const Header: React.FC = () => {
                 placeholder="Search by name or SKU"
                 autoFocus
                 autoComplete="off"
-                className="rounded-r-none"
+                className="rounded-r-none md:h-10"
               />
               {searchInputValue.trim() ? (
                 <button
                   type="button"
                   onClick={handleClearSearchInput}
                   aria-label="Clear search"
-                  className="flex h-auto items-center justify-center border-y border-slate-300 bg-white px-3 text-slate-500 transition-colors hover:text-slate-700"
+                  className="flex h-auto items-center justify-center border-y border-black/[0.145] bg-white px-3 text-slate-500 transition-colors hover:text-slate-700"
                 >
                   <X size={16} />
                 </button>
               ) : null}
-              <button
+              <Button
                 type="submit"
                 aria-label="Search"
-                className="flex items-center justify-center rounded-r-lg bg-[#1f5f9f] px-4 text-white transition-colors hover:bg-[#1a548f]"
+                className="h-auto rounded-l-none px-5 md:h-auto"
               >
                 <Search size={18} />
-              </button>
+              </Button>
             </form>
             {renderSearchResultsDropdown()}
           </div>

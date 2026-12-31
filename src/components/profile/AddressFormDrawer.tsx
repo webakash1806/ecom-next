@@ -2,6 +2,7 @@ import React from 'react';
 
 import { Info, Loader2 } from 'lucide-react';
 
+import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
 import {
   Drawer,
@@ -34,7 +35,7 @@ import { NoticeBanner, ProfileSelect, ProfileTextarea } from './ProfileFormContr
 import {
   ADDRESS_LOCATION_OPTIONS,
   ADDRESS_TYPE_OPTIONS,
-  COUNTRY_OPTIONS,
+  AUTH_LABEL_CLASSNAME,
 } from './profile.constants';
 import type {
   AddressFieldErrors,
@@ -469,13 +470,27 @@ const AddressFormDrawer: React.FC<AddressFormDrawerProps> = ({
                 error={addressFieldErrors.addressType}
               />
 
-              <ProfileSelect
-                label="Country"
-                value={addressFormState.country}
-                onChange={handleAddressCountryChange}
-                options={COUNTRY_OPTIONS}
-                error={addressFieldErrors.country}
-              />
+              <div className="w-full space-y-1.5 text-left">
+                <Label
+                  className={cn(
+                    AUTH_LABEL_CLASSNAME,
+                    addressFieldErrors.country && 'text-destructive'
+                  )}
+                >
+                  Country
+                </Label>
+                <CountrySelect
+                  value={addressFormState.country}
+                  onChange={handleAddressCountryChange}
+                  invalid={Boolean(addressFieldErrors.country)}
+                />
+                {addressFieldErrors.country ? (
+                  <p className="text-destructive font-outfit mt-1 flex items-center gap-1 text-xs font-semibold">
+                    <Info className="h-3.5 w-3.5" />
+                    {addressFieldErrors.country}
+                  </p>
+                ) : null}
+              </div>
 
               <ProfileTextarea
                 label="Street Address"

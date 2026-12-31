@@ -9,7 +9,6 @@ import {
   User,
 } from 'lucide-react';
 
-import { COUNTRY_NAMES } from '@/helpers/country.helpers';
 import type { AddressLocation, AddressType } from '@/types/address.types';
 
 import type { MenuItem, SimplePanelRow, Tab } from './profile.types';
@@ -49,16 +48,7 @@ export const ADDRESS_LOCATION_OPTIONS: ReadonlyArray<{ value: AddressLocation; l
   { value: 'permanent', label: 'Permanent' },
 ];
 
-export const COUNTRY_OPTIONS: ReadonlyArray<{ value: string; label: string }> = COUNTRY_NAMES.map(
-  (countryName) => ({
-    value: countryName,
-    label: countryName,
-  })
-);
-
-export const AUTH_TEXTAREA_CLASSNAME = ` min-h-[120px]`;
 export const AUTH_LABEL_CLASSNAME = 'text-muted-foreground/80 font-semibold text-xs';
-export const AUTH_SELECT_TRIGGER_CLASSNAME = 'border-border/80 bg-muted/20 rounded-lg';
 
 const WISHLIST_ITEMS: readonly SimplePanelRow[] = [
   { title: 'Signature Wedding Album', detail: 'Soft-touch finish with 30 curated spreads.' },

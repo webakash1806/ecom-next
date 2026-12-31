@@ -15,6 +15,7 @@ import {
   getCategoryProductsPath,
   getCategoryProductsPathBySlug,
 } from '@/helpers/catalog.helpers';
+import { buttonVariants } from '@/components/ui/button';
 import { type CatalogCategoryChild, useCategoryPageQuery } from '@/hooks/useCatalog.hooks';
 import { cn } from '@/lib/utils';
 import type { CatalogCategoryPage } from '@/types/catalog.types';
@@ -138,33 +139,32 @@ const CategoryShowcaseSection = ({
   const category = page?.category;
   const heroBanner = page?.banners[0];
   const categories = page?.subcategories ?? [];
-  const products: ProductCarouselItem[] = (page?.products.results ?? []).map(
-    (product) => ({
-      id: `${productIdPrefix}-product-${product.id}`,
-      title: product.name,
-      price: getProductDisplayPrice(product, productsCurrency),
-      regularPrice: getProductCutPrice(product, productsCurrency),
-      isOnSale: product.onSale,
-      rating: getProductRating(product),
-      reviewCount: product.ratingCount,
-      discountPercent: getProductDiscountPercent(product) ?? 0,
-      imageUrl: getProductImageUrl(product),
-      imageSrcSet: product.primaryImage?.srcSet,
-      productId: product.id,
-      productSlug: product.slug,
-      productType: product.type,
-      stockStatus: product.stockStatus,
-    })
-  );
+  const products: ProductCarouselItem[] = (page?.products.results ?? []).map((product) => ({
+    id: `${productIdPrefix}-product-${product.id}`,
+    title: product.name,
+    price: getProductDisplayPrice(product, productsCurrency),
+    regularPrice: getProductCutPrice(product, productsCurrency),
+    isOnSale: product.onSale,
+    rating: getProductRating(product),
+    reviewCount: product.ratingCount,
+    discountPercent: getProductDiscountPercent(product) ?? 0,
+    imageUrl: getProductImageUrl(product),
+    imageSrcSet: product.primaryImage?.srcSet,
+    productId: product.id,
+    productSlug: product.slug,
+    productType: product.type,
+    stockStatus: product.stockStatus,
+  }));
 
-  const showCategoryLoader =
-    (categoryPageQuery.isLoading || categoryPageQuery.isFetching) && !page;
+  const showCategoryLoader = (categoryPageQuery.isLoading || categoryPageQuery.isFetching) && !page;
   const heroSource = heroBanner ?? category;
   const heroImage = heroSource?.imageUrl ?? null;
   const categoryRoute = category?.id
     ? getCategoryProductsPath(category.id)
     : getCategoryProductsPathBySlug(categorySlug);
-  const heroBannerRoute = heroBanner ? getBannerRedirectPath(heroBanner) : getCategoryPath(categorySlug);
+  const heroBannerRoute = heroBanner
+    ? getBannerRedirectPath(heroBanner)
+    : getCategoryPath(categorySlug);
 
   return (
     <section
@@ -176,10 +176,7 @@ const CategoryShowcaseSection = ({
     >
       <div className="mb-5 flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight text-black md:text-2xl">{title}</h2>
-        <PrefetchLink
-          to={categoryRoute}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-indigo-100 px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-indigo-200"
-        >
+        <PrefetchLink to={categoryRoute} className={buttonVariants({ variant: 'outline' })}>
           View all
           <ChevronRight size={16} />
         </PrefetchLink>

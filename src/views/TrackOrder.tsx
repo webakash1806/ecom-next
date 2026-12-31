@@ -5,6 +5,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { ExternalLink, Loader2, PackageSearch, Search, Truck } from 'lucide-react';
 
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { useGetPublicTrackingQuery } from '@/store/api/orderApi';
 import type { PublicTracking } from '@/types/shipment.types';
 
@@ -119,7 +122,7 @@ const ParcelTracking = ({ parcel, heading }: ParcelTrackingProps) => {
             href={parcel.trackingUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-2 rounded-[10px] border border-[#d7e5f5] bg-[#f5f9ff] px-3 py-2 text-sm font-semibold text-[#24548b] transition hover:border-[#bfd4ec] hover:bg-[#ecf5ff]"
+            className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}
           >
             Open courier tracking
             <ExternalLink size={14} />
@@ -241,20 +244,16 @@ const TrackOrder = () => {
       </div>
 
       <form onSubmit={submitLookup} className="mb-8 flex gap-2">
-        <input
+        <Input
           value={lookup}
           onChange={(event) => setLookup(event.target.value)}
           placeholder="e.g. PP-500115"
           aria-label="Order number"
-          className="w-full rounded-[10px] border border-[#dde5ee] bg-white px-3 py-2.5 text-[0.95rem] text-[#2f343d] transition outline-none focus:border-[#1f5f9f]"
         />
-        <button
-          type="submit"
-          className="inline-flex shrink-0 items-center gap-2 rounded-[10px] bg-[#1f5f9f] px-4 py-2.5 text-[0.9rem] font-semibold text-white transition hover:bg-[#194f85]"
-        >
+        <Button type="submit">
           <Search size={16} />
           Track
-        </button>
+        </Button>
       </form>
 
       {!orderNumber ? (

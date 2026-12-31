@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { AlertTriangle, Eye, EyeOff, Info, Loader2, Lock, Mail, Phone, User } from 'lucide-react';
 
+import { BOX_LOOK } from '@/components/ui/field-look';
 import { Label } from '@/components/ui/label';
 import { normalizeEmailInput } from '@/helpers/contact.helpers';
 import { cn } from '@/lib/utils';
@@ -123,12 +124,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             type={inputType}
             className={cn(
-              'border-border bg-background md:text-md placeholder:text-muted-foreground/50 flex w-full rounded-lg border-[1.5px] py-[8px] font-sans text-sm transition-all file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-              isInvalid
-                ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30'
-                : 'focus-visible:border-ring focus-visible:ring-ring/50',
-              finalStartIcon ? 'pl-11' : 'pl-[10px] sm:pl-[12px]',
-              finalEndIcon || isPassword || suffix ? 'pr-11' : 'pr-[10px] sm:pr-[12px]',
+              BOX_LOOK,
+              'read-only:bg-muted',
+              isInvalid && 'focus-visible:border-destructive',
+              finalStartIcon && 'pl-11',
+              (finalEndIcon || isPassword || suffix) && 'pr-11',
               className
             )}
             ref={ref}

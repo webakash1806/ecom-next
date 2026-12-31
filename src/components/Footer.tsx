@@ -5,6 +5,8 @@ import { Mail, User } from 'lucide-react';
 import PrefetchLink from '@/components/PrefetchLink';
 import StoreLogo from '@/components/StoreLogo';
 import { ShopContactContext, SocialLinksContext, type SocialName } from '@/components/shop-contact';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { EMAIL_REGEX, normalizeEmail, normalizeEmailInput } from '@/helpers/contact.helpers';
 import { handleApiError } from '@/helpers/error.helpers';
@@ -205,25 +207,25 @@ const Footer: React.FC = () => {
                 Subscribe to our new channel to get latest updates
               </p>
               <form
-                className="mt-4 flex items-center overflow-hidden rounded-md border border-white/10 bg-[#2a5c7d] md:max-xl:flex-col md:max-xl:items-stretch"
+                className="mt-4 flex md:max-xl:flex-col md:max-xl:gap-2"
                 onSubmit={(event) => {
                   void handleNewsletterSubscribe(event);
                 }}
               >
-                <input
+                <Input
                   type="email"
                   placeholder="Your Email Address"
                   value={newsletterEmail}
                   onChange={(event) => setNewsletterEmail(normalizeEmailInput(event.target.value))}
-                  className="h-10 w-full min-w-0 bg-transparent px-3 text-sm text-white outline-none placeholder:text-white/60"
+                  className="rounded-r-none md:h-10 md:max-xl:rounded-r-[8px]"
                 />
-                <button
+                <Button
                   type="submit"
                   disabled={subscribeNewsletterState.isLoading}
-                  className="h-10 shrink-0 rounded-l-md bg-white px-4 text-sm md:max-xl:rounded-none font-semibold text-black transition-colors hover:bg-white/90"
+                  className="h-auto rounded-l-none md:h-auto md:max-xl:h-10 md:max-xl:rounded-l-[8px]"
                 >
                   {subscribeNewsletterState.isLoading ? 'Subscribing...' : 'Subscribe'}
-                </button>
+                </Button>
               </form>
               {newsletterMessage ? (
                 <p

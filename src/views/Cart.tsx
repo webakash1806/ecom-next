@@ -20,8 +20,8 @@ import {
   Truck,
 } from 'lucide-react';
 
+import CountrySelect from '@/components/CountrySelect';
 import AddressFormDrawer from '@/components/profile/AddressFormDrawer';
-import { COUNTRY_OPTIONS } from '@/components/profile/profile.constants';
 import type { UserAddress } from '@/components/profile/profile.types';
 import { formatAddressEnumLabel } from '@/components/profile/profile.utils';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { getAddressFields } from '@/helpers/address-fields.helpers';
 import { getAuthPath } from '@/helpers/auth.helpers';
 import { SHOP_PATH, getVariationLabel } from '@/helpers/catalog.helpers';
@@ -507,7 +508,7 @@ const CheckoutSelect = ({
 
   return (
     <Select value={resolvedValue} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger className="w-full rounded-lg border border-[#d7dfed] bg-white px-3 py-2.5 text-sm text-[#324a6f] transition outline-none focus:border-[#2a66a0] disabled:cursor-not-allowed disabled:bg-[#f5f7fb] disabled:text-[#7e8ea5]">
+      <SelectTrigger>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -2434,7 +2435,7 @@ const Cart = () => {
                             >
                               <Trash2 size={16} />
                             </Button>
-                            <div className="inline-flex h-[36px] shrink-0 items-center overflow-hidden rounded-md border border-[#d1dcec] bg-[#f7fbff]">
+                            <div className="inline-flex h-9 shrink-0 items-center overflow-hidden rounded-[8px] border border-black/[0.145] bg-white">
                               <Button
                                 type="button"
                                 disabled={isItemPending || item.quantity <= 1}
@@ -2478,7 +2479,7 @@ const Cart = () => {
                                     event.preventDefault();
                                   }
                                 }}
-                                className="h-full max-w-[56px] min-w-[46px] [appearance:textfield] border-x border-[#d1dcec] bg-transparent px-2 text-center text-sm font-semibold text-[#1f3555] outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                className="h-full max-w-[56px] min-w-[46px] [appearance:textfield] border-x border-black/[0.145] bg-transparent px-2 text-center text-sm font-semibold text-[#1f3555] outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 aria-label="Quantity"
                                 disabled={isItemPending}
                               />
@@ -2673,7 +2674,7 @@ const Cart = () => {
                         <Button
                           type="button"
                           variant="outline"
-                          className="mt-3 w-full border-dashed border-[#d5e3f0] text-[#1f67a9] hover:bg-[#f4f9ff]"
+                          className="text-primary mt-3 w-full"
                           onClick={() => {
                             setAddressToEdit(null);
                             setIsAddressDrawerOpen(true);
@@ -2782,27 +2783,12 @@ const Cart = () => {
                       >
                         Country <span className="text-destructive">*</span>
                       </Label>
-                      <Select
-                        value={shippingAddress.country || undefined}
-                        onValueChange={updateShippingCountryField}
-                      >
-                        <SelectTrigger
-                          ref={setCheckoutFieldRef('shipping', 'country')}
-                          className={cn(
-                            '!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f]',
-                            shippingAddressErrors.country && '!border-destructive'
-                          )}
-                        >
-                          <SelectValue placeholder="Select country" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {COUNTRY_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <CountrySelect
+                        ref={setCheckoutFieldRef('shipping', 'country')}
+                        value={shippingAddress.country}
+                        onChange={updateShippingCountryField}
+                        invalid={Boolean(shippingAddressErrors.country)}
+                      />
                       {shippingAddressErrors.country ? (
                         <p className="text-destructive mt-1 flex items-center gap-1 text-xs font-semibold">
                           <Info className="h-3.5 w-3.5" />
@@ -2958,10 +2944,7 @@ const Cart = () => {
                             setActionError(null);
                           }}
                         >
-                          <SelectTrigger
-                            aria-label="Billing address"
-                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f]"
-                          >
+                          <SelectTrigger aria-label="Billing address">
                             <SelectValue placeholder="Select a billing address" />
                           </SelectTrigger>
                           <SelectContent>
@@ -3000,8 +2983,6 @@ const Cart = () => {
                                 updateBillingAddressField('firstName', event.target.value)
                               }
                               error={billingAddressErrors.firstName}
-                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
                               required
                               nativeRequired
                               ref={setCheckoutFieldRef('billing', 'firstName')}
@@ -3014,8 +2995,6 @@ const Cart = () => {
                               onChange={(event) =>
                                 updateBillingAddressField('lastName', event.target.value)
                               }
-                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
                             />
                           </div>
                           <div>
@@ -3033,8 +3012,6 @@ const Cart = () => {
                                 billingAddress.country
                               )}
                               error={billingAddressErrors.phone}
-                              className="!rounded-md"
-                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
                               required
                               ref={setCheckoutFieldRef('billing', 'phone')}
                             />
@@ -3048,8 +3025,6 @@ const Cart = () => {
                                 updateBillingAddressField('email', event.target.value)
                               }
                               error={billingAddressErrors.email}
-                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
                               required
                               nativeRequired
                               ref={setCheckoutFieldRef('billing', 'email')}
@@ -3062,40 +3037,23 @@ const Cart = () => {
                               onChange={(event) =>
                                 updateBillingAddressField('company', event.target.value)
                               }
-                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label
+                            <Label
                               className={cn(
-                                'mb-1.5 block text-xs font-semibold text-[#223654]',
+                                'text-muted-foreground text-xs font-semibold sm:text-[0.8rem]',
                                 billingAddressErrors.country && 'text-destructive'
                               )}
                             >
                               Country <span className="text-destructive">*</span>
-                            </label>
-                            <Select
-                              value={billingAddress.country || undefined}
-                              onValueChange={updateBillingCountryField}
-                            >
-                              <SelectTrigger
-                                ref={setCheckoutFieldRef('billing', 'country')}
-                                className={cn(
-                                  '!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f]',
-                                  billingAddressErrors.country && '!border-destructive'
-                                )}
-                              >
-                                <SelectValue placeholder="Select country" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {COUNTRY_OPTIONS.map((option) => (
-                                  <SelectItem key={option.value} value={option.value}>
-                                    {option.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            </Label>
+                            <CountrySelect
+                              ref={setCheckoutFieldRef('billing', 'country')}
+                              value={billingAddress.country}
+                              onChange={updateBillingCountryField}
+                              invalid={Boolean(billingAddressErrors.country)}
+                            />
                             {billingAddressErrors.country ? (
                               <p className="text-destructive mt-1 flex items-center gap-1 text-xs font-semibold">
                                 <Info className="h-3.5 w-3.5" />
@@ -3111,8 +3069,6 @@ const Cart = () => {
                                 updateBillingAddressField('address1', event.target.value)
                               }
                               error={billingAddressErrors.address1}
-                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
                               required
                               nativeRequired
                               ref={setCheckoutFieldRef('billing', 'address1')}
@@ -3145,8 +3101,6 @@ const Cart = () => {
                                 );
                               }}
                               error={billingAddressErrors.postcode}
-                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                              className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
                               required
                               nativeRequired
                               ref={setCheckoutFieldRef('billing', 'postcode')}
@@ -3164,8 +3118,6 @@ const Cart = () => {
                               updateBillingAddressField('city', event.target.value)
                             }
                             error={billingAddressErrors.city}
-                            labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                            className="!rounded-md !border-[#d7dfed] !bg-white !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]"
                             required
                             nativeRequired
                             ref={setCheckoutFieldRef('billing', 'city')}
@@ -3179,11 +3131,6 @@ const Cart = () => {
                                 updateBillingAddressField('state', event.target.value)
                               }
                               error={billingAddressErrors.state}
-                              labelClassName="!mb-1.5 !block !text-xs !font-semibold !text-[#223654]"
-                              className={cn(
-                                '!rounded-md !border-[#d7dfed] !px-3 !py-2 !text-sm !text-[#324a6f] focus-visible:!border-[#2a66a0]',
-                                billingFields.isStateLocked ? '!bg-[#f5f7fb]' : '!bg-white'
-                              )}
                               required
                               nativeRequired
                               ref={setCheckoutFieldRef('billing', 'state')}
@@ -3201,11 +3148,11 @@ const Cart = () => {
               <label className="mb-2 block text-sm font-semibold text-[#223654]">
                 Order Note (Optional)
               </label>
-              <textarea
+              <Textarea
                 value={orderNote}
                 onChange={(event) => setOrderNote(event.target.value)}
                 placeholder="Write a note for your order..."
-                className="h-[120px] w-full resize-none rounded-md border border-[#d7dfed] bg-white p-4 text-xs text-[#324a6f] outline-none focus:border-[#2a66a0] md:text-sm"
+                className="min-h-[120px]"
               />
             </div>
           </div>
@@ -3342,28 +3289,23 @@ const Cart = () => {
               {codTokenSummarySection}
               {payableAmountSummarySection}
 
-              <div className="mt-5 rounded-full border border-[#ced9e8] bg-[#f8fbff] p-1">
-                <div className="flex items-center gap-2">
-                  <TicketPercent size={18} className="ml-3 shrink-0 text-[#2b6ca9]" />
-                  <input
-                    type="text"
-                    value={couponCode}
-                    onChange={(event) => setCouponCode(event.target.value)}
-                    placeholder={cart.coupon?.code ? `Applied: ${cart.coupon.code}` : 'Coupon code'}
-                    className="flex-1 bg-transparent text-xs text-[#2f4667] outline-none placeholder:text-[#6f8199] md:text-sm"
-                  />
-                  <Button
-                    type="button"
-                    size="xs"
-                    className="rounded-full"
-                    disabled={applyCartCouponMutation.isPending || !couponCode.trim()}
-                    onClick={() => {
-                      void handleApplyCoupon();
-                    }}
-                  >
-                    {applyCartCouponMutation.isPending ? 'APPLYING' : 'APPLY'}
-                  </Button>
-                </div>
+              <div className="mt-5 flex items-center gap-2">
+                <Input
+                  type="text"
+                  value={couponCode}
+                  onChange={(event) => setCouponCode(event.target.value)}
+                  placeholder={cart.coupon?.code ? `Applied: ${cart.coupon.code}` : 'Coupon code'}
+                  startIcon={<TicketPercent size={18} className="text-primary" />}
+                />
+                <Button
+                  type="button"
+                  disabled={applyCartCouponMutation.isPending || !couponCode.trim()}
+                  onClick={() => {
+                    void handleApplyCoupon();
+                  }}
+                >
+                  {applyCartCouponMutation.isPending ? 'APPLYING' : 'APPLY'}
+                </Button>
               </div>
 
               {cart.coupon ? (
@@ -3420,6 +3362,7 @@ const Cart = () => {
 
               <Button
                 type="button"
+                size="lg"
                 className="mt-3 hidden w-full md:inline-flex"
                 disabled={isCheckoutPending || !canProceedToCheckout}
                 onClick={() => {
@@ -3454,6 +3397,7 @@ const Cart = () => {
             ) : null}
             <Button
               type="button"
+              size="lg"
               className="w-full"
               disabled={isCheckoutPending || !canProceedToCheckout}
               onClick={() => {

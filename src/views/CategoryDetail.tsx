@@ -13,6 +13,7 @@ import {
   getCategoryPath,
   getCategoryProductsPath,
 } from '@/helpers/catalog.helpers';
+import { buttonVariants } from '@/components/ui/button';
 import { getApiErrorStatus, handleApiError } from '@/helpers/error.helpers';
 import { useCategoryPageQuery } from '@/hooks/useCatalog.hooks';
 import type {
@@ -196,10 +197,7 @@ const CategoryDetail = ({ slug, serverPage, parents = [] }: CategoryDetailProps)
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link
-              to={getCategoryProductsPath(category.id)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#155da0] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#104e89]"
-            >
+            <Link to={getCategoryProductsPath(category.id)} className={buttonVariants()}>
               Browse All Products
               <ChevronRight size={16} />
             </Link>
@@ -290,7 +288,7 @@ const CategoryDetail = ({ slug, serverPage, parents = [] }: CategoryDetailProps)
           {products.totalResults > products.results.length ? (
             <Link
               to={getCategoryProductsPath(category.id)}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#cfd9e6] bg-white px-4 py-2 text-sm font-semibold text-[#1b4f89] transition hover:border-[#aebed3] hover:bg-[#f6f9fc]"
+              className={buttonVariants({ variant: 'outline' })}
             >
               View Full Catalog
               <ChevronRight size={16} />

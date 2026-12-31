@@ -6,29 +6,30 @@ import { Slot } from 'radix-ui';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 aria-invalid:border-destructive",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[8px] text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-[0.8rem] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
+    // The admin's buttons, in the shop's own blue. On phones they are taller, for fingers.
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:opacity-90',
+        default:
+          'bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.24),inset_0_-1px_0_rgb(0_0_0/0.2),0_1px_2px_rgb(0_0_0/0.2)] hover:brightness-110 active:brightness-95',
         destructive:
-          'bg-destructive text-destructive-foreground hover:opacity-90 focus-visible:ring-destructive/20',
+          'bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20',
         outline:
-          'border border-border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground transition-colors',
-        secondary:
-          "bg-secondary tinline-flex items-center justify-center gap-2 whitespace-nowrap transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 aria-invalid:border-destructive bg-primary text-primary-foreground hover:opacity-90 sm:px-[12px] py-[8px] min-w-[80px] rounded-xl px-4 text-sm font-bold shrink-0ext-secondary-foreground hover:opacity-80",
-        ghost: 'hover:bg-accent hover:text-accent-foreground transition-colors',
+          'border border-black/[0.145] border-t-black/[0.13] border-b-black/[0.17] bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.035),0_1px_0_1px_rgb(0_0_0/0.035),0_2px_3px_rgb(0_0_0/0.025)] hover:bg-muted',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        ghost: 'hover:bg-muted',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'px-[10px] sm:px-[12px] py-[10px]',
-        xs: 'h-8 gap-1 rounded-md px-3 text-xs',
-        sm: 'h-10 rounded-lg gap-1.5 px-4',
-        lg: 'h-14 rounded-lg px-8',
-        icon: 'size-10 sm:size-11',
-        'icon-xs': 'size-8 rounded-md',
-        'icon-sm': 'size-10',
-        'icon-lg': 'size-14',
+        default: 'h-10 px-4 py-1 has-[>svg]:px-3 md:h-8',
+        xs: 'h-8 gap-1 rounded-[6px] px-2.5 text-xs md:h-7 md:text-xs',
+        sm: 'h-10 gap-1.5 px-3 md:h-8',
+        lg: 'h-12 px-6 text-base md:h-10 md:text-sm',
+        icon: 'size-10 md:size-9',
+        'icon-xs': 'size-8 rounded-[6px]',
+        'icon-sm': 'size-10 md:size-8',
+        'icon-lg': 'size-12 md:size-10',
       },
     },
     defaultVariants: {
@@ -61,4 +62,4 @@ function Button({
   );
 }
 
-export { Button };
+export { Button, buttonVariants };

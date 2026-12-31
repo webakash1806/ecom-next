@@ -4,6 +4,7 @@ import { ChevronRight, Grid2x2 } from 'lucide-react';
 
 import Carousel from '@/components/Carousel';
 import PrefetchLink from '@/components/PrefetchLink';
+import { buttonVariants } from '@/components/ui/button';
 import { SHOP_PATH, getCategoryPath } from '@/helpers/catalog.helpers';
 import { type CatalogCategoryNode, useCategoriesTreeQuery } from '@/hooks/useCatalog.hooks';
 
@@ -60,10 +61,7 @@ const CategoriesSection = () => {
       <div className="w-full">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Categories</h2>
-          <PrefetchLink
-            to={SHOP_PATH}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-100 px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-indigo-200"
-          >
+          <PrefetchLink to={SHOP_PATH} className={buttonVariants({ variant: 'outline' })}>
             View All
             <ChevronRight size={16} />
           </PrefetchLink>

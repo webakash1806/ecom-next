@@ -47,7 +47,7 @@ export const CaptchaInput = ({
         {label}
       </Label>
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="border-border bg-background flex w-full items-center justify-center overflow-hidden rounded-lg border-[1.5px] px-[10px] py-[7px] text-center font-mono text-sm font-bold tracking-[0.22em] whitespace-nowrap text-[#1A5A96] select-none sm:px-[12px] sm:text-base sm:tracking-[0.3em]">
+        <div className="bg-muted flex h-10 w-full items-center justify-center overflow-hidden rounded-[8px] border border-black/[0.145] px-3 text-center font-mono text-sm font-bold tracking-[0.22em] whitespace-nowrap text-[#1A5A96] select-none md:h-8 sm:text-base sm:tracking-[0.3em]">
           {hydrated ? code : '\u00a0'}
         </div>
         <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
@@ -66,7 +66,7 @@ export const CaptchaInput = ({
           <Button
             type="button"
             onClick={onRefresh}
-            className="text-muted-foreground hover:text-primary border-border/40 bg-background hover:bg-muted/40 flex min-w-11 shrink-0 items-center justify-center self-start rounded-lg border-[1.5px] shadow-sm transition-all sm:min-w-12 sm:px-[12px]"
+            variant="outline"
             title="Reload captcha"
             disabled={disabled}
           >

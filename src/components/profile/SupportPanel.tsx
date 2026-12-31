@@ -475,7 +475,7 @@ const SupportPanel: React.FC<SupportPanelProps> = ({
                     value={supportType}
                     onValueChange={(value) => setSupportType(value as LoggedInSupportType)}
                   >
-                    <SelectTrigger className="h-11 rounded-xl border-[#d6deea] bg-[#f9fbfd]">
+                    <SelectTrigger>
                       <SelectValue placeholder="Choose support type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -507,7 +507,7 @@ const SupportPanel: React.FC<SupportPanelProps> = ({
                     {getIssueTypeLabel(supportType)} *
                   </label>
                   <Select value={issueType || undefined} onValueChange={setIssueType}>
-                    <SelectTrigger className="h-11 rounded-xl border-[#d6deea] bg-[#f9fbfd]">
+                    <SelectTrigger>
                       <SelectValue placeholder={`Choose ${getIssueTypeLabel(supportType)}`} />
                     </SelectTrigger>
                     <SelectContent>
@@ -531,7 +531,7 @@ const SupportPanel: React.FC<SupportPanelProps> = ({
                   maxLength={COMMENT_MAX_LENGTH}
                   placeholder="Tell us more details"
                   disabled={createTicketMutation.isPending}
-                  className="min-h-[120px] resize-y rounded-xl border-[#d6deea] bg-[#f9fbfd]"
+                  className="min-h-[120px]"
                 />
                 <p className="text-right text-[0.78rem] text-[#7e8795]">
                   {comment.length} of {COMMENT_MAX_LENGTH} max characters

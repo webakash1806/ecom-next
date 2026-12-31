@@ -80,7 +80,6 @@ export const ForgotPasswordForm = () => {
           placeholder="john@example.com"
           error={errors.email?.message}
           showIcon
-          className="border-border/40 bg-muted/10 focus:border-primary/50 focus:bg-background focus:ring-primary/10 rounded-xl font-medium transition-all focus:ring-4"
           labelClassName="text-muted-foreground/80 font-semibold text-xs"
         />
 

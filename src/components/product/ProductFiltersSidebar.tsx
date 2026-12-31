@@ -4,6 +4,8 @@ import type { FocusEvent, FormEvent } from 'react';
 import { ChevronDown, Filter, Grid2x2 } from 'lucide-react';
 
 import { formatPriceLabel } from '@/components/shop/shop-product.helpers';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useHydrated } from '@/hooks/useHydrated';
 import type { CatalogBrand, CatalogCategoryNode } from '@/types/catalog.types';
 
@@ -259,7 +261,7 @@ const ProductFiltersSidebar = ({
               >
                 Min
               </label>
-              <input
+              <Input
                 id="price-min-input"
                 type="number"
                 min="0"
@@ -270,7 +272,6 @@ const ProductFiltersSidebar = ({
                 placeholder={
                   hydrated ? formatPriceLabel(String(Math.round(minBound)), currency) : undefined
                 }
-                className="focus:border-primary h-9 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900 outline-none"
               />
             </div>
             <div className="mb-2 text-xs font-semibold text-slate-500">-</div>
@@ -281,7 +282,7 @@ const ProductFiltersSidebar = ({
               >
                 Max
               </label>
-              <input
+              <Input
                 id="price-max-input"
                 type="number"
                 min="0"
@@ -294,7 +295,6 @@ const ProductFiltersSidebar = ({
                     ? formatPriceLabel(String(Math.round(maxBound)), currency)
                     : undefined
                 }
-                className="focus:border-primary h-9 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900 outline-none"
               />
             </div>
           </div>
@@ -342,13 +342,9 @@ const ProductFiltersSidebar = ({
             </div>
           </div>
 
-          <button
-            type="submit"
-            aria-label="Apply price range"
-            className="bg-primary hover:bg-primary/90 mt-1 flex h-9 w-full items-center justify-center rounded-md text-sm font-semibold text-white transition-colors"
-          >
+          <Button type="submit" aria-label="Apply price range" className="mt-1 w-full">
             Apply Price
-          </button>
+          </Button>
         </form>
       </section>
 

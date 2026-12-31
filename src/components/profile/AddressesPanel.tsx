@@ -42,7 +42,7 @@ const AddressesPanel: React.FC<AddressesPanelProps> = ({
             </p>
           </div>
 
-          <Button type="button" size="xs" onClick={onOpenAddAddressDrawer} disabled={!user}>
+          <Button type="button" onClick={onOpenAddAddressDrawer} disabled={!user}>
             <Plus size={14} />
             Add Address
           </Button>
@@ -92,7 +92,6 @@ const AddressesPanel: React.FC<AddressesPanelProps> = ({
                     <Button
                       type="button"
                       variant="outline"
-                      size="xs"
                       onClick={() => onStartEditingAddress(address)}
                       disabled={addressDeletingId === address.id}
                     >
@@ -103,7 +102,6 @@ const AddressesPanel: React.FC<AddressesPanelProps> = ({
                     <Button
                       type="button"
                       variant="outline"
-                      size="xs"
                       onClick={() => onDeleteAddress(address.id)}
                       disabled={addressDeletingId === address.id}
                     >

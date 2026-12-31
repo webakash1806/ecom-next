@@ -90,7 +90,7 @@ export const RegisterForm = ({ onToggleForm, onRequireVerification }: RegisterFo
       <form
         onSubmit={handleSubmit(onSubmit, onInvalid)}
         noValidate
-        className="space-y-1.5 md:space-y-2"
+        className="space-y-3 md:space-y-3.5"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-3">
           <Input
@@ -153,7 +153,7 @@ export const RegisterForm = ({ onToggleForm, onRequireVerification }: RegisterFo
             <Select
               onValueChange={(value) => setValue('userType', value as RegisterSchema['userType'])}
             >
-              <SelectTrigger className="border-border/80 bg-muted/20 rounded-lg">
+              <SelectTrigger>
                 <SelectValue placeholder="Select type" />
               </SelectTrigger>
               <SelectContent>
@@ -181,7 +181,7 @@ export const RegisterForm = ({ onToggleForm, onRequireVerification }: RegisterFo
           />
         </div>
 
-        <Button type="submit" className="w-full" disabled={isRegisterPending}>
+        <Button type="submit" className="mt-2 w-full" disabled={isRegisterPending}>
           {isRegisterPending ? 'Creating account...' : 'Create Account'}
         </Button>
 

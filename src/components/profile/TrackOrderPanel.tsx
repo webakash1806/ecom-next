@@ -121,7 +121,7 @@ const TrackOrderPanel: React.FC<TrackOrderPanelProps> = ({
                   value={selectedOrderId ? String(selectedOrderId) : undefined}
                   onValueChange={(value) => setSelectedOrderId(Number(value))}
                 >
-                  <SelectTrigger className="h-12 w-full bg-white text-left">
+                  <SelectTrigger>
                     <SelectValue placeholder="Select an order" />
                   </SelectTrigger>
                   <SelectContent className="max-h-80">
@@ -137,7 +137,7 @@ const TrackOrderPanel: React.FC<TrackOrderPanelProps> = ({
                   </SelectContent>
                 </Select>
               </label>
-              <Button type="button" variant="outline" className="h-12" onClick={refresh}>
+              <Button type="button" variant="outline" onClick={refresh}>
                 <RefreshCw
                   size={15}
                   className={cn(trackingQuery.isFetching && hasShipment && 'animate-spin')}

@@ -2,6 +2,9 @@ import type { FormEvent } from 'react';
 
 import { Search } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
 import { BRANDS_BANNER_BG_IMAGE_URL } from './brands.constants';
 
 type BrandsHeroProps = {
@@ -31,20 +34,20 @@ const BrandsHero = ({ searchValue, onSearchValueChange, onSearchSubmit }: Brands
           aria-label="Search brands"
         >
           <div className="flex">
-            <input
+            <Input
               type="text"
               value={searchValue}
               placeholder="Search Brands"
-              className="h-10 min-w-0 flex-1 rounded-l-[10px] rounded-r-none border border-[#d5e5f1] bg-white px-3 text-sm text-[#3c3c3c] ring-0 outline-none placeholder:text-[#7f8fa4] focus:border-[#185c98]"
+              className="rounded-r-none"
               onChange={(event) => onSearchValueChange(event.target.value)}
             />
-            <button
+            <Button
               type="submit"
-              className="inline-flex h-10 w-11 items-center justify-center rounded-l-none rounded-r-[10px] border border-[#185c98] bg-[#185c98] text-white transition-colors hover:bg-[#155183]"
+              className="h-auto rounded-l-none px-3.5 md:h-auto"
               aria-label="Search brands"
             >
               <Search size={18} />
-            </button>
+            </Button>
           </div>
         </form>
       </div>

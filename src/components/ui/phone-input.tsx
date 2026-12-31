@@ -159,7 +159,7 @@ const PhoneInput = React.forwardRef<PhoneInputRefType | null, PhoneInputProps>(
               autoComplete: 'tel-national',
             }}
             inputClassName={cn(
-              '!text-foreground !flex !w-full !border-none !bg-transparent !py-[6px]  !pr-[10px] sm:!pr-[12px] !pl-1 !text-sm !font-sans !transition-all !placeholder:text-muted-foreground/50 !focus-visible:outline-none !disabled:cursor-not-allowed !disabled:opacity-50'
+              '!text-foreground !flex !h-full !w-full !border-none !bg-transparent !py-0 !pr-[10px] sm:!pr-[12px] !pl-1 !text-base md:!text-[13px] !font-sans !transition-all !placeholder:text-muted-foreground/50 !focus-visible:outline-none !disabled:cursor-not-allowed !disabled:opacity-50'
             )}
             countrySelectorStyleProps={{
               buttonClassName: cn(
@@ -184,8 +184,10 @@ const PhoneInput = React.forwardRef<PhoneInputRefType | null, PhoneInputProps>(
               },
             }}
             className={cn(
-              '!bg-muted/10 focus-within:!bg-background focus-within:!border-primary/50 focus-within:!ring-primary/10 border-border !relative !flex !w-full !items-center !rounded-lg !border !transition-all',
-              error ? '!border-destructive' : '!border-border/40',
+              '!relative !flex !h-10 !w-full !items-center !rounded-[8px] !border !bg-white !shadow-[0_0_0_1px_rgb(0_0_0/0.035),0_1px_0_1px_rgb(0_0_0/0.035),0_2px_3px_rgb(0_0_0/0.025)] !transition-all md:!h-8 md:[&_.react-international-phone-dial-code-preview]:!text-[13px] [&_button]:!h-full',
+              error
+                ? '!border-destructive'
+                : 'focus-within:!border-ring !border-black/[0.145] !border-t-black/[0.13] !border-b-black/[0.17]',
               className
             )}
           />

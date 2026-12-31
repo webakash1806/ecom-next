@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 
 import Carousel from '@/components/Carousel';
 import PrefetchLink from '@/components/PrefetchLink';
+import { buttonVariants } from '@/components/ui/button';
 import { getBrandPath } from '@/helpers/catalog.helpers';
 import { useBrandsQuery } from '@/hooks/useCatalog.hooks';
 import type { CatalogBrand } from '@/types/catalog.types';
@@ -39,10 +40,7 @@ const BrandsSection = () => {
       <div className="w-full">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-3xl font-semibold tracking-tight text-black">Brands</h2>
-          <PrefetchLink
-            to="/brands"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#dce0f3] px-4 py-2 text-sm font-semibold text-[#135ca3] transition-colors hover:bg-[#cfd5ee]"
-          >
+          <PrefetchLink to="/brands" className={buttonVariants({ variant: 'outline' })}>
             View All
             <ChevronRight size={16} />
           </PrefetchLink>
@@ -59,7 +57,10 @@ const BrandsSection = () => {
           >
             {isBrandsLoading &&
               Array.from({ length: 10 }).map((_, index) => (
-                <article key={`brand-skeleton-${index}`} className="flex aspect-square w-full animate-pulse items-center justify-center overflow-hidden rounded-[10px] border border-[#aeb0b5] bg-white">
+                <article
+                  key={`brand-skeleton-${index}`}
+                  className="flex aspect-square w-full animate-pulse items-center justify-center overflow-hidden rounded-[10px] border border-[#aeb0b5] bg-white"
+                >
                   <div className="h-8 w-16 rounded bg-slate-200" />
                 </article>
               ))}

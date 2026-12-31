@@ -63,8 +63,11 @@ const ProductCarousel = ({
       >
         {isLoading
           ? Array.from({ length: skeletonCount }).map((_, index) => (
-              <div key={`${navKey}-product-skeleton-${index}`} className="flex h-full flex-col rounded-md p-1">
-                <div className="h-48 w-full animate-pulse rounded-md border border-slate-200 bg-slate-200" />
+              <div
+                key={`${navKey}-product-skeleton-${index}`}
+                className="flex h-full flex-col rounded-md p-1"
+              >
+                <div className="h-48 w-full animate-pulse rounded-[8px] border border-slate-200 bg-slate-200" />
                 <div className="mt-2.5 flex flex-1 flex-col gap-2">
                   <div className="h-3 w-20 animate-pulse rounded bg-slate-200" />
                   <div className="h-10 w-full animate-pulse rounded bg-slate-200" />

@@ -250,7 +250,8 @@ const OrderConfirmation: React.FC = () => {
           </p>
           <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button
-              className="flex h-11 w-full items-center justify-center bg-[#24548b] px-8 text-base font-medium text-white shadow-sm hover:bg-[#1e4474] sm:w-auto"
+              size="lg"
+              className="w-full sm:w-auto"
               onClick={() => navigate(`/profile?tab=orders&orderId=${order.id}`)}
             >
               Go to Order Details Now
@@ -260,7 +261,8 @@ const OrderConfirmation: React.FC = () => {
                 another device straight from the confirmation. */}
             <Button
               variant="outline"
-              className="flex h-11 w-full items-center justify-center px-8 text-base font-medium sm:w-auto"
+              size="lg"
+              className="w-full sm:w-auto"
               onClick={() => navigate(`/track-order/${encodeURIComponent(order.orderNumber)}`)}
             >
               <Truck className="mr-2 h-5 w-5" />

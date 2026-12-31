@@ -39,7 +39,10 @@ export const COUNTRY_RECORDS = Object.freeze(
   Object.values(countryRecordByIso2).sort((left, right) => left.name.localeCompare(right.name))
 );
 
-export const COUNTRY_NAMES = Object.freeze(COUNTRY_RECORDS.map((country) => country.name));
+/** Two countries are called "Congo", and the shop tells countries apart by name. */
+export const COUNTRY_NAMES: readonly string[] = [
+  ...new Set(COUNTRY_RECORDS.map((country) => country.name)),
+];
 
 export const COUNTRY_DIAL_CODE_BY_NAME: Readonly<Record<string, string>> = Object.freeze(
   COUNTRY_RECORDS.reduce<Record<string, string>>((accumulator, country) => {
@@ -54,6 +57,29 @@ export const COUNTRY_ISO2_BY_NAME: Readonly<Record<string, string>> = Object.fre
     return accumulator;
   }, {})
 );
+
+/** Short names people type that are not the country's 2-letter code. */
+const COUNTRY_SHORT_NAMES: Readonly<Record<string, string>> = { usa: 'US', uk: 'GB', uae: 'AE' };
+
+const foldText = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+/** Country names with the text in them, best match first: "oman" gives Oman before Romania. */
+export const searchCountries = (search: string): readonly string[] => {
+  const text = foldText(search);
+  if (!text) return COUNTRY_NAMES;
+  const code = COUNTRY_SHORT_NAMES[text] ?? text.toUpperCase();
+  const rank = ({ iso2, name }: CountryRecord) => {
+    const folded = foldText(name);
+    if (iso2 === code) return 0;
+    if (folded.startsWith(text)) return 1;
+    return folded.includes(text) ? 2 : 3;
+  };
+  const found = COUNTRY_RECORDS.map((country) => ({ name: country.name, rank: rank(country) }))
+    .filter((country) => country.rank < 3)
+    .sort((left, right) => left.rank - right.rank);
+  return [...new Set(found.map((country) => country.name))];
+};
 
 export const COUNTRY_NAME_BY_ISO2: Readonly<Record<string, string>> = Object.freeze(
   COUNTRY_RECORDS.reduce<Record<string, string>>((accumulator, country) => {
