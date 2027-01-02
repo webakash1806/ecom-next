@@ -1,7 +1,8 @@
-import { type ComponentType, type LazyExoticComponent, lazy } from 'react';
+import type { ComponentType, LazyExoticComponent } from 'react';
 
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { isPolicyPagePath } from '@/helpers/policy.helpers';
+import { lazy } from '@/lib/lazy';
 
 type RouteComponent = ComponentType<object>;
 

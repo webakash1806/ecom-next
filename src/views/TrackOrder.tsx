@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { ExternalLink, Loader2, PackageSearch, Search, Truck } from 'lucide-react';
 
+import ErrorView from '@/components/ErrorView';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -214,7 +215,7 @@ const TrackOrder = () => {
     setLookup(orderNumber ?? '');
   }
 
-  const { data, isFetching, isError, error } = useGetPublicTrackingQuery(orderNumber ?? '', {
+  const { data, isFetching, isError, error, refetch } = useGetPublicTrackingQuery(orderNumber ?? '', {
     skip: !orderNumber,
   });
 
@@ -276,9 +277,7 @@ const TrackOrder = () => {
           </p>
         </div>
       ) : isError ? (
-        <div className="rounded-[10px] border border-[#f2c2c6] bg-[#fff5f5] px-4 py-6 text-center text-[0.9rem] text-[#b42318]">
-          Something went wrong loading this order. Please try again in a moment.
-        </div>
+        <ErrorView error={error} title="We couldn't load this order" onRetry={() => void refetch()} />
       ) : data ? (
         <div className="space-y-6">
           {parcels.length === 1 ? null : (

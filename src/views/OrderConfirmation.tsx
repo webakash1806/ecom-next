@@ -1,5 +1,6 @@
 'use client';
 
+import ErrorView from '@/components/ErrorView';
 import { env } from '@/config/env';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -23,6 +24,7 @@ const OrderConfirmation: React.FC = () => {
     data: order,
     isLoading,
     error,
+    refetch,
   } = useMyOrderByIdQuery(orderId ?? undefined, Boolean(orderId));
 
   const isBacs = order?.paymentMethod === 'bacs';
@@ -50,16 +52,18 @@ const OrderConfirmation: React.FC = () => {
     );
   }
 
-  if (error || !order) {
+  if (error && getApiErrorStatus(error) !== 404) {
+    return (
+      <ErrorView error={error} title="We couldn't load your order details" onRetry={() => void refetch()} />
+    );
+  }
+
+  if (!order) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
         <NoticeBanner
           tone="error"
-          message={
-            getApiErrorStatus(error) === 404
-              ? "We couldn't find that order. It may have been placed under a different account."
-              : 'Something went wrong while fetching your order details.'
-          }
+          message="We couldn't find that order. It may have been placed under a different account."
         />
         <Button onClick={() => navigate('/profile?tab=orders')} className="mt-6">
           Go to My Orders

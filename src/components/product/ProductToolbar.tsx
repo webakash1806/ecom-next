@@ -70,9 +70,10 @@ const ProductToolbar = ({
 
   return (
     <section className="mb-3 flex flex-wrap items-center gap-2">
-      <div className="flex w-full items-baseline justify-between sm:mr-2 sm:block sm:w-auto">
+      {/* sr-only on phones, not hidden: Google and screen readers still need the page's heading. */}
+      <div className="mr-2 max-lg:sr-only">
         <h1 className="text-xl leading-7 font-semibold text-slate-900">Products</h1>
-        <p className="text-sm whitespace-nowrap text-slate-600 sm:text-xs">
+        <p className="text-xs whitespace-nowrap text-slate-600">
           {totalResults.toLocaleString('en-IN')} {totalResults === 1 ? 'item' : 'items'}
         </p>
       </div>

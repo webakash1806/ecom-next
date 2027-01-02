@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 
+import ErrorView from '@/components/ErrorView';
 import ProductCard from '@/components/home/ProductCard';
 import { useTrackProductList } from '@/lib/tracking';
 import type { CatalogProduct } from '@/types/catalog.types';
@@ -16,7 +17,9 @@ import {
 type ShopProductGridProps = {
   currency?: string;
   gridClassName?: string;
-  isError: boolean;
+  /** Set when the list could not be loaded. */
+  error?: unknown;
+  onRetry?: () => void;
   isLoading: boolean;
   products: CatalogProduct[];
 };
@@ -26,7 +29,8 @@ const DEFAULT_GRID_CLASS = 'grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4
 const ShopProductGrid = ({
   currency,
   gridClassName,
-  isError,
+  error,
+  onRetry,
   isLoading,
   products,
 }: ShopProductGridProps) => {
@@ -50,14 +54,8 @@ const ShopProductGrid = ({
     );
   }
 
-  if (isError) {
-    return (
-      <section className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-5">
-        <p className="text-sm font-medium text-rose-700">
-          We could not load shop products right now. Please refresh and try again.
-        </p>
-      </section>
-    );
+  if (error) {
+    return <ErrorView error={error} title="We couldn't load the products" onRetry={onRetry} />;
   }
 
   if (products.length === 0) {

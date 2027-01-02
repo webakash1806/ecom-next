@@ -29,7 +29,7 @@ const Brands = ({ serverBrands }: { serverBrands?: CatalogBrandList }) => {
   const activeSearchTerm = getSearchTermFromParams(searchParams);
   const [searchInputValue, setSearchInputValue] = useState(activeSearchTerm);
 
-  const { data = serverBrands, isLoading, isFetching, isError } = useBrandsQuery();
+  const { data = serverBrands, isLoading, isFetching, error, refetch } = useBrandsQuery();
   const isBrandsLoading = !data && (isLoading || isFetching);
 
   const filteredBrands = useMemo(
@@ -67,7 +67,8 @@ const Brands = ({ serverBrands }: { serverBrands?: CatalogBrandList }) => {
       <BrandsGrid
         brands={filteredBrands}
         isLoading={isBrandsLoading}
-        isError={isError && !data}
+        error={data ? undefined : error}
+        onRetry={() => void refetch()}
         activeSearchTerm={activeSearchTerm}
       />
     </section>

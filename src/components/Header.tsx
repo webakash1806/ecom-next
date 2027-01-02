@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { FaWhatsapp } from 'react-icons/fa6';
 import { FlagImage } from 'react-international-phone';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -35,12 +35,14 @@ import {
 import { getAuthPath, getAuthenticatedFirstName } from '@/helpers/auth.helpers';
 import { getCountryCurrencyOptions } from '@/helpers/country.helpers';
 import { SHOP_PATH, getProductPath } from '@/helpers/catalog.helpers';
+import { handleApiError } from '@/helpers/error.helpers';
 import { debounce } from '@/helpers/timing.helpers';
 import { useCartQuery } from '@/hooks/useCart.hooks';
 import { useProductsQuery } from '@/hooks/useCatalog.hooks';
 import { useCountryCurrencySelector } from '@/hooks/useCountryCurrency.hooks';
 import { useUpdateMyDetailsMutation } from '@/hooks/useUser.hooks';
 import { useWishlistQuery } from '@/hooks/useWishlist.hooks';
+import { lazyPart } from '@/lib/lazy';
 import { cn } from '@/lib/utils';
 import { prefetchRouteByHref } from '@/routing/route-modules';
 import { appApi } from '@/store/api/appApi';
@@ -50,7 +52,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { setCurrency } from '@/store/slices/currencySlice';
 
-const CategoryTreeDropdown = lazy(() => import('@/components/header/CategoryTreeDropdown'));
+const CategoryTreeDropdown = lazyPart(() => import('@/components/header/CategoryTreeDropdown'));
 
 type GoogleTranslateWindow = Window & {
   googleTranslateElementInit?: () => void;
@@ -545,7 +547,7 @@ const Header: React.FC = () => {
     if (headerSearchQuery.isError) {
       return (
         <div className="absolute top-full z-[90] mt-2 w-full rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700 shadow-xl">
-          Unable to load search results right now.
+          {handleApiError(headerSearchQuery.error).message}
         </div>
       );
     }

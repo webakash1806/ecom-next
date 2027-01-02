@@ -7,6 +7,7 @@ import { useLocation, useNavigate, usePathname } from 'react-router-dom';
 
 import { Toaster } from 'sonner';
 
+import { ErrorPage } from '@/components/ErrorBoundary';
 import { StoreLogoContext } from '@/components/StoreLogo';
 import {
   type ShopContact,
@@ -19,6 +20,7 @@ import { buildAuthSearch, getAuthenticatedUser } from '@/helpers/auth.helpers';
 import { SHOP_PATH } from '@/helpers/catalog.helpers';
 import { getApiErrorStatus, getAuthVerificationRequirement } from '@/helpers/error.helpers';
 import { useCurrentUserQuery } from '@/hooks/useAuth.hooks';
+import { saveConnectionPage } from '@/lib/connection';
 import { applyGoogleTranslateDomPatch } from '@/lib/googleTranslateDomPatch';
 import { useReportSales } from '@/lib/sales';
 import { trackClick, trackSearch } from '@/lib/tracking';
@@ -124,6 +126,10 @@ const AuthRequiredRouteWrapper = ({ children }: { children: ReactNode }) => {
       // Prevent rendering the protected page while the useEffect navigates away
       return <PageFallback fullScreen />;
     }
+    // Not being able to ask says nothing about being signed in, so the page must not say "sign in".
+    if (currentUserQuery.error && !user) {
+      return <ErrorPage error={currentUserQuery.error} onRetry={() => void currentUserQuery.refetch()} />;
+    }
   }
 
   return <>{children}</>;
@@ -131,6 +137,12 @@ const AuthRequiredRouteWrapper = ({ children }: { children: ReactNode }) => {
 
 const ThemeAndPrefetch = () => {
   const theme = useAppSelector(selectTheme);
+
+  useEffect(() => {
+    // Late, so it takes nothing from the page that is opening.
+    const timer = window.setTimeout(() => void saveConnectionPage(), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -199,20 +211,21 @@ export const ClientShell = ({
   logo: string | null;
   social: SocialLinks;
 }) => (
-  <AppProviders>
-    <ThemeAndPrefetch />
-    {/* These read search params, which needs their own Suspense boundary in Next. */}
-    <Suspense fallback={null}>
-      <ScrollToTop />
-      <TrackingEvents />
-    </Suspense>
-    <StoreLogoContext.Provider value={logo}>
-      <ShopContactContext.Provider value={contact}>
-        <SocialLinksContext.Provider value={social}>
+  // Outside the error boundary in AppProviders, because its page shows the logo and contact too.
+  <StoreLogoContext.Provider value={logo}>
+    <ShopContactContext.Provider value={contact}>
+      <SocialLinksContext.Provider value={social}>
+        <AppProviders>
+          <ThemeAndPrefetch />
+          {/* These read search params, which needs their own Suspense boundary in Next. */}
+          <Suspense fallback={null}>
+            <ScrollToTop />
+            <TrackingEvents />
+          </Suspense>
           <AuthRequiredRouteWrapper>{children}</AuthRequiredRouteWrapper>
-        </SocialLinksContext.Provider>
-      </ShopContactContext.Provider>
-    </StoreLogoContext.Provider>
-    <Toaster position="top-center" richColors />
-  </AppProviders>
+          <Toaster position="top-center" richColors />
+        </AppProviders>
+      </SocialLinksContext.Provider>
+    </ShopContactContext.Provider>
+  </StoreLogoContext.Provider>
 );

@@ -5,6 +5,7 @@ import { Check, Copy, Loader2, TicketPercent } from 'lucide-react';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
+import { handleApiError } from '@/helpers/error.helpers';
 import { appApi } from '@/store/api/appApi';
 
 import { NoticeBanner, PanelShell } from './ProfileFormControls';
@@ -55,6 +56,7 @@ const CouponsPanel: React.FC<CouponsPanelProps> = ({ isAuthenticated }) => {
     data: coupons = [],
     isLoading,
     isError,
+    error,
   } = couponsApi.useGetAvailableCouponsQuery(undefined, { skip: !isAuthenticated });
   const [copiedCode, setCopiedCode] = React.useState<string | null>(null);
 
@@ -82,7 +84,7 @@ const CouponsPanel: React.FC<CouponsPanelProps> = ({ isAuthenticated }) => {
             Loading coupons...
           </div>
         ) : isError ? (
-          <NoticeBanner tone="error" message="Could not load coupons. Please try again." />
+          <NoticeBanner tone="error" message={handleApiError(error).message} />
         ) : coupons.length === 0 ? (
           <div className="rounded-[12px] border border-dashed border-[#d7e5f5] bg-white px-4 py-8 text-center">
             <h3 className="text-[1rem] font-semibold text-[#2f343d]">No coupons right now</h3>

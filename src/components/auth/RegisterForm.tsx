@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/select';
 import { getAuthErrorMessage } from '@/helpers/error.helpers';
 import { useRegisterMutation } from '@/hooks/useAuth.hooks';
+import { lazy } from '@/lib/lazy';
 import { type RegisterSchema, registerSchema } from '@/schemas/auth.schema';
 
 interface RegisterFormProps {

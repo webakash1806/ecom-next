@@ -1,4 +1,5 @@
 import { buildTrackingScript } from '@/app/_seo/trackingScript';
+import type { ShopContact } from '@/components/shop-contact';
 import type { SiteStatus } from '@/lib/site-status';
 
 const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || 'Printer Point';
@@ -41,34 +42,7 @@ const PICTURE = `<svg class="picture" viewBox="28 8 584 410" aria-hidden="true">
 <rect x="36" y="406" width="568" height="7" rx="3.5" fill="#8b97a5"/>
 </svg>`;
 
-/**
- * The whole page as text, sent by the middleware. It loads nothing from the shop's code, so it
- * works whatever state the shop is in. Tag Manager counts its visits, under this page's title. No timer: it asks again only when the visitor comes back to it.
- */
-export const maintenancePage = ({ logo, contact, tracking }: SiteStatus): string => {
-  const name = escapeHtml(SITE_NAME);
-  const contacts = [
-    contact.whatsapp &&
-      `<a class="btn btn-main" href="https://wa.me/${contact.whatsapp.replace(/\D/g, '')}">${ICONS.whatsapp}WhatsApp us</a>`,
-    contact.phone &&
-      `<a class="btn" href="tel:${escapeHtml(contact.phone)}">${ICONS.phone}Call ${escapeHtml(contact.phone.replace(/^\+91(?=\d{10}$)/, "+91 "))}</a>`,
-    contact.email &&
-      `<a class="btn" href="mailto:${escapeHtml(contact.email)}">${ICONS.email}Email us</a>`,
-  ].filter(Boolean);
-
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Website under maintenance | ${name}</title>
-<meta name="theme-color" content="#ffffff">
-${tracking?.gtmId ? `<script>${buildTrackingScript(tracking)}</script>` : ''}
-<link rel="icon" type="image/png" href="/assets/favicon.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
-<style>
-*{box-sizing:border-box;margin:0}
+const STYLES = `*{box-sizing:border-box;margin:0}
 html{color-scheme:light;-webkit-text-size-adjust:100%}
 body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 40px;background:#fff;color:#23272e;font:400 18px/1.55 Inter,system-ui,sans-serif;text-align:center}
 .logo{width:auto;height:56px;max-width:200px;object-fit:contain}
@@ -78,6 +52,8 @@ p{max-width:35em;margin-top:14px;color:#46515f;text-wrap:balance}
 .note{font-size:16px}
 .contacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:28px}
 a{color:inherit}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
 .btn svg{width:20px;height:20px;flex:none}
 .btn{display:inline-flex;gap:10px;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:1px solid #b9c5d3;border-radius:8px;background:#fff;font-size:16px;font-weight:500;text-decoration:none;white-space:nowrap;transition:background-color .15s,border-color .15s,transform .09s}
 .btn:hover{border-color:#0f1a2a;background:#f4f7fa}
@@ -89,23 +65,94 @@ a:focus-visible{outline:3px solid #1e78be;outline-offset:3px;border-radius:8px}
 body{font-size:17px}
 .contacts{flex-direction:column;align-items:stretch;width:100%}
 }
+`;
+
+type StandalonePage = {
+  title: string;
+  logo: string;
+  /** Shown when the logo does not load. */
+  spareLogo?: string;
+  /** Extra tags for <head>. */
+  head?: string;
+  body: string;
+  contacts: string[];
+  script: string;
+};
+
+/** A whole page as text: it loads nothing from the shop's code, so it works whatever state the shop is in. */
+export const standalonePage = ({
+  title,
+  logo,
+  spareLogo = '/assets/logo.png',
+  head = '',
+  body,
+  contacts,
+  script,
+}: StandalonePage): string => {
+  const name = escapeHtml(SITE_NAME);
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} | ${name}</title>
+<meta name="theme-color" content="#ffffff">
+${head}
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
+<style>
+${STYLES}</style>
+</head>
+<body>
+<img class="logo" src="${escapeHtml(logo || spareLogo)}" alt="${name}" onerror="this.onerror=null;this.src='${spareLogo}'">
+${body}
+${contacts.length ? `<div class="contacts">${contacts.join('')}</div>` : ''}
+<script>
+${script}</script>
+</body>
+</html>`;
+};
+
+/** With `written`, the number and address are shown in full, for when the links themselves cannot work. */
+export const contactLinks = ({ whatsapp, phone, email }: ShopContact, written = false): string[] => {
+  const show = (number: string) => escapeHtml(number.replace(/^\+91(?=\d{10}$)/, '+91 '));
+  const look = written ? 'btn' : 'btn btn-main';
+  const links = [
+    whatsapp &&
+      `<a class="${look}" href="https://wa.me/${whatsapp.replace(/\D/g, '')}">${ICONS.whatsapp}WhatsApp ${written ? show(whatsapp) : 'us'}</a>`,
+    phone && `<a class="btn" href="tel:${escapeHtml(phone)}">${ICONS.phone}Call ${show(phone)}</a>`,
+    email &&
+      `<a class="btn" href="mailto:${escapeHtml(email)}">${ICONS.email}${written ? escapeHtml(email) : 'Email us'}</a>`,
+  ].filter((link) => link !== '');
+  // With no internet only a call works, so there it comes first.
+  return written ? links.sort((a, b) => Number(b.includes('tel:')) - Number(a.includes('tel:'))) : links;
+};
+
+const SWAY = `<style>
 @media (prefers-reduced-motion:no-preference){
 .load{transform-origin:181px 24px;animation:sway 5s ease-in-out infinite alternate}
 @keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
 }
-</style>
-</head>
-<body>
-<img class="logo" src="${escapeHtml(logo || '/assets/logo.png')}" alt="${name}" onerror="this.onerror=null;this.src='/assets/logo.png'">
-${PICTURE}
+</style>`;
+
+/**
+ * Sent by the middleware. Tag Manager counts its visits, under this page's title. No timer: it asks
+ * again only when the visitor comes back to it.
+ */
+export const maintenancePage = ({ logo, contact, tracking }: SiteStatus): string =>
+  standalonePage({
+    title: 'Website under maintenance',
+    logo,
+    head: `${tracking?.gtmId ? `<script>${buildTrackingScript(tracking)}</script>` : ''}${SWAY}`,
+    body: `${PICTURE}
 <main>
 <h1>Website under maintenance</h1>
 <p>We are working on our website right now. We should be back shortly.</p>
 <p class="note">Already ordered or paid? Your order is safe.</p>
-${contacts.length ? `<div class="contacts">${contacts.join('')}</div>` : ''}
-</main>
-<script>
-(function () {
+</main>`,
+    contacts: contactLinks(contact),
+    script: `(function () {
   function check() {
     if (document.hidden) return;
     fetch('/site-status/', { cache: 'no-store' })
@@ -116,7 +163,5 @@ ${contacts.length ? `<div class="contacts">${contacts.join('')}</div>` : ''}
   document.addEventListener('visibilitychange', check);
   window.addEventListener('pageshow', function (event) { if (event.persisted) check(); });
 })();
-</script>
-</body>
-</html>`;
-};
+`,
+  });

@@ -1,5 +1,6 @@
 
 import Carousel from '@/components/Carousel';
+import { handleApiError } from '@/helpers/error.helpers';
 import { useActiveDealsQuery } from '@/hooks/useDealOfTheDay.hooks';
 
 const DEAL_IMAGE_ASPECT_CLASS = 'aspect-[1545/2000]';
@@ -29,7 +30,7 @@ const DealOfTheDaySection = () => {
         </div>
       ) : dealsQuery.isError ? (
         <p className="rounded-lg border border-rose-300/30 bg-rose-500/10 px-4 py-6 text-center text-sm font-medium text-rose-100">
-          Unable to load deal of the day right now.
+          We couldn't load the deals. {handleApiError(dealsQuery.error).message}
         </p>
       ) : deals.length === 0 ? (
         <p className="rounded-lg border border-white/15 bg-white/5 px-4 py-6 text-center text-sm font-medium text-slate-200">

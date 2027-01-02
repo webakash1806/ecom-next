@@ -123,7 +123,7 @@ export const handleApiError = (error: unknown): ApiError | ValidationError | Net
       (maybeHttpError.code === 'ERR_NETWORK' || !!maybeHttpError.request);
 
     if (isNetworkFailure) {
-      return new NetworkError('Network connection failed');
+      return new NetworkError(resolvedError.message);
     }
 
     if (status === 400 && typeof payload === 'object' && payload?.errors) {
@@ -211,7 +211,7 @@ export const getAuthErrorMessage = (context: AuthErrorContext, error: unknown): 
   }
 
   if (parsedError instanceof NetworkError) {
-    return 'Unable to reach the authentication server. Check your connection and try again.';
+    return parsedError.message;
   }
 
   const status = parsedError.statusCode;
@@ -305,7 +305,7 @@ export const getAddressErrorMessage = (context: AddressErrorContext, error: unkn
   }
 
   if (parsedError instanceof NetworkError) {
-    return 'Unable to reach the address service. Check your connection and try again.';
+    return parsedError.message;
   }
 
   const status = parsedError.statusCode;

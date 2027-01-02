@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy } from 'react';
+import { lazyPart } from '@/lib/lazy';
 
 import CategoryBannerStrip from '@/components/home/CategoryBannerStrip';
 import DeferredHomeSection from '@/components/home/DeferredHomeSection';
@@ -15,16 +15,16 @@ import {
   type HomeServerData,
 } from '@/types/banner.types';
 
-const BrandsSection = lazy(() => import('@/components/home/BrandsSection'));
-const CategoriesSection = lazy(() => import('@/components/home/CategoriesSection'));
-const PrinterConsumablesSection = lazy(() => import('@/components/home/PrinterConsumablesSection'));
-const PrinterSparesSection = lazy(() => import('@/components/home/PrinterSparesSection'));
-const ProjectorsSection = lazy(() => import('@/components/home/ProjectorsSection'));
-const DealOfTheDaySection = lazy(() => import('@/components/home/DealOfTheDaySection'));
-const DeferredDocumentScannersSection = lazy(
+const BrandsSection = lazyPart(() => import('@/components/home/BrandsSection'));
+const CategoriesSection = lazyPart(() => import('@/components/home/CategoriesSection'));
+const PrinterConsumablesSection = lazyPart(() => import('@/components/home/PrinterConsumablesSection'));
+const PrinterSparesSection = lazyPart(() => import('@/components/home/PrinterSparesSection'));
+const ProjectorsSection = lazyPart(() => import('@/components/home/ProjectorsSection'));
+const DealOfTheDaySection = lazyPart(() => import('@/components/home/DealOfTheDaySection'));
+const DeferredDocumentScannersSection = lazyPart(
   () => import('@/components/home/DocumentScannersSection')
 );
-const BestSellingsSection = lazy(() => import('@/components/home/BestSellingsSection'));
+const BestSellingsSection = lazyPart(() => import('@/components/home/BestSellingsSection'));
 
 interface HomeProps {
   serverData?: HomeServerData;

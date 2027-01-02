@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { ChevronRight } from 'lucide-react';
 
+import ErrorView from '@/components/ErrorView';
 import RichText from '@/components/RichText';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import { BRAND_PRODUCTS_LIMIT } from '@/components/shop/shop.constants';
@@ -90,12 +91,7 @@ const BrandDetail = ({ serverBrand, serverProducts }: BrandDetailProps) => {
 
   if (brandProductsQuery.isError && !productList) {
     return (
-      <section className="mx-auto w-full max-w-[1320px] px-3 py-4 md:px-4 md:py-5">
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-5 text-sm font-medium text-red-700">
-          {handleApiError(brandProductsQuery.error).message ||
-            'Unable to load this brand right now.'}
-        </div>
-      </section>
+      <ErrorView error={brandProductsQuery.error} onRetry={() => void brandProductsQuery.refetch()} />
     );
   }
 
@@ -191,7 +187,6 @@ const BrandDetail = ({ serverBrand, serverProducts }: BrandDetailProps) => {
         </div>
         <ShopProductGrid
           currency={productList?.currency}
-          isError={false}
           isLoading={false}
           products={products}
         />

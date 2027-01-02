@@ -2,6 +2,7 @@
 
 import React from 'react';
 
+import ErrorView from '@/components/ErrorView';
 import HomeLayout from '@/Layout/HomeLayout';
 import Carousel from '@/components/Carousel';
 import { useActiveDealsQuery } from '@/hooks/useDealOfTheDay.hooks';
@@ -9,7 +10,7 @@ import { useActiveDealsQuery } from '@/hooks/useDealOfTheDay.hooks';
 const DEAL_IMAGE_ASPECT_CLASS = 'aspect-[1545/2000]';
 
 const DealOfTheDay: React.FC = () => {
-  const { data, isLoading, isFetching, isError } = useActiveDealsQuery();
+  const { data, isLoading, isFetching, isError, error, refetch } = useActiveDealsQuery();
   const deals = [...(data?.results ?? [])].sort((left, right) => left.sortOrder - right.sortOrder);
   const isDealsLoading = isLoading || isFetching;
 
@@ -40,9 +41,7 @@ const DealOfTheDay: React.FC = () => {
           ) : null}
 
           {!isDealsLoading && isError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700">
-              Unable to load deal of the day images right now.
-            </div>
+            <ErrorView error={error} title="We couldn't load the deals" onRetry={() => void refetch()} />
           ) : null}
 
           {!isDealsLoading && !isError && deals.length === 0 ? (

@@ -4,11 +4,12 @@ import Carousel from '@/components/Carousel';
 import PrefetchLink from '@/components/PrefetchLink';
 import { buttonVariants } from '@/components/ui/button';
 import { getBrandPath } from '@/helpers/catalog.helpers';
+import { handleApiError } from '@/helpers/error.helpers';
 import { useBrandsQuery } from '@/hooks/useCatalog.hooks';
 import type { CatalogBrand } from '@/types/catalog.types';
 
 const BrandsSection = () => {
-  const { data, isLoading, isFetching, isError } = useBrandsQuery();
+  const { data, isLoading, isFetching, isError, error } = useBrandsQuery();
   const brands = data?.results ?? [];
   const isBrandsLoading = isLoading || isFetching;
 
@@ -78,7 +79,7 @@ const BrandsSection = () => {
 
         {isError && (
           <p className="mt-3 text-xs font-medium text-rose-600">
-            Could not load brands right now. Please try again.
+            We couldn't load the brands. {handleApiError(error).message}
           </p>
         )}
         {showNoBrands && (

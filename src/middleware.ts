@@ -44,10 +44,10 @@ export const middleware = async (request: NextRequest) => {
   });
 };
 
-// Left alone: built files, pictures, the status check, and what Google reads by itself: robots.txt (at
-// 503 it stops reading the whole site), the sitemaps and the product feed.
+// Left alone: built files, pictures, the status check, the page for no connection, and what Google
+// reads by itself: robots.txt (at 503 it stops reading the whole site), the sitemaps and the product feed.
 export const config = {
   matcher: [
-    '/((?!_next/|assets/|site-status|robots\\.txt|[\\w-]*sitemap[\\w-]*\\.xml|google-feed\\.xml|woocommerce_gpf/).*)',
+    '/((?!_next/|assets/|site-status|connection-problem/|sw\\.js|robots\\.txt|[\\w-]*sitemap[\\w-]*\\.xml|google-feed\\.xml|woocommerce_gpf/).*)',
   ],
 };

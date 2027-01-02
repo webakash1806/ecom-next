@@ -256,7 +256,7 @@ const OnSale = ({ serverProducts }: { serverProducts?: CatalogProductList }) => 
   return (
     <section className="bg-[#f2f4f8] px-3 py-4 md:px-6 md:py-6">
       <div className="mx-auto w-full max-w-[1400px]">
-        <div className="pb-3">
+        <div className="hidden pb-3 lg:block">
           <nav aria-label="breadcrumb">
             <ol className="flex items-center gap-2 text-xs text-slate-600">
               <li>
@@ -302,7 +302,8 @@ const OnSale = ({ serverProducts }: { serverProducts?: CatalogProductList }) => 
               currency={productList?.currency}
               products={productList?.results ?? []}
               isLoading={isInitialProductsLoading}
-              isError={productsQuery.isError && !productList}
+              error={productList ? undefined : productsQuery.error}
+              onRetry={() => void productsQuery.refetch()}
             />
 
             <div className="pb-2">
@@ -316,7 +317,7 @@ const OnSale = ({ serverProducts }: { serverProducts?: CatalogProductList }) => 
                     {productsQuery.isFetching ? 'Loading more products...' : 'Scroll to load more'}
                   </div>
                 </div>
-              ) : (
+              ) : productsQuery.isError ? null : (
                 <div className="mt-6 flex items-center justify-center">
                   <div className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
                     You have reached the end.

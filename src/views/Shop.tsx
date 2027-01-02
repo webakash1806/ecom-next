@@ -290,8 +290,9 @@ const Shop = ({ fixedFilter, serverProducts }: ShopProps) => {
   return (
     <section className="bg-[#f2f4f8] px-3 py-4 md:px-6 md:py-6">
       <div className="mx-auto w-full max-w-[1400px]">
-        <div className="pb-3">
-          <nav aria-label="breadcrumb">
+        {/* Phones start with the search box; the headings stay readable for Google. */}
+        <div className="lg:pb-3">
+          <nav aria-label="breadcrumb" className="max-lg:hidden">
             <ol className="flex items-center gap-2 text-xs text-slate-600">
               <li>
                 <Link to="/" className="hover:text-primary">
@@ -303,7 +304,7 @@ const Shop = ({ fixedFilter, serverProducts }: ShopProps) => {
             </ol>
           </nav>
           {fixedFilter ? (
-            <h1 className="mt-2 text-xl font-semibold text-slate-900 md:text-2xl">
+            <h1 className="mt-2 text-xl max-lg:sr-only font-semibold text-slate-900 md:text-2xl">
               {fixedFilter.title}
             </h1>
           ) : null}
@@ -341,7 +342,8 @@ const Shop = ({ fixedFilter, serverProducts }: ShopProps) => {
               currency={productList?.currency}
               products={productList?.results ?? []}
               isLoading={isInitialProductsLoading}
-              isError={productsQuery.isError && !productList}
+              error={productList ? undefined : productsQuery.error}
+              onRetry={() => void productsQuery.refetch()}
             />
 
             <div className="pb-2">
@@ -355,7 +357,7 @@ const Shop = ({ fixedFilter, serverProducts }: ShopProps) => {
                     {productsQuery.isFetching ? 'Loading more products...' : 'Scroll to load more'}
                   </div>
                 </div>
-              ) : (
+              ) : productsQuery.isError ? null : (
                 <div className="mt-6 flex items-center justify-center">
                   <div className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
                     You have reached the end.

@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Grid2x2 } from 'lucide-react';
 
 import PrefetchLink from '@/components/PrefetchLink';
 import { getCategoryPath } from '@/helpers/catalog.helpers';
+import { handleApiError } from '@/helpers/error.helpers';
 import { type CatalogCategoryNode, useCategoriesTreeQuery } from '@/hooks/useCatalog.hooks';
 
 type CategoryTreeDropdownProps = {
@@ -253,7 +254,7 @@ const CategoryTreeItem = ({
 
 const CategoryTreeDropdown = ({ onNavigate, variant = 'desktop' }: CategoryTreeDropdownProps) => {
   const [expandedCategoryIds, setExpandedCategoryIds] = useState<Set<number>>(new Set());
-  const { data, isLoading, isFetching, isError } = useCategoriesTreeQuery();
+  const { data, isLoading, isFetching, isError, error } = useCategoriesTreeQuery();
 
   const categories = data?.results ?? [];
   const isCategoriesLoading = isLoading || isFetching;
@@ -320,7 +321,7 @@ const CategoryTreeDropdown = ({ onNavigate, variant = 'desktop' }: CategoryTreeD
         <div className={wrapperClassName} data-lenis-prevent="">
           <div className="w-[640px] border border-slate-200 bg-[#f1f1f1] p-4">
             <p className="text-sm font-medium text-rose-600">
-              Unable to load categories right now.
+              {handleApiError(error).message}
             </p>
           </div>
         </div>
@@ -330,7 +331,7 @@ const CategoryTreeDropdown = ({ onNavigate, variant = 'desktop' }: CategoryTreeD
     return (
       <div className={wrapperClassName} data-lenis-prevent="">
         <p className="px-2 py-3 text-sm font-medium text-rose-600">
-          Unable to load categories right now.
+          {handleApiError(error).message}
         </p>
       </div>
     );

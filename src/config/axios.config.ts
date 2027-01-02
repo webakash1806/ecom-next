@@ -5,6 +5,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 
+import { noAnswerMessage } from '@/lib/connection';
 import { checkSiteStatus } from '@/lib/maintenance-watch';
 
 import { STORAGE_KEYS } from './constants';
@@ -118,6 +119,11 @@ axiosInstance.interceptors.response.use(
     const config = error.config as AuthRefreshRequestConfig | undefined;
     const status = error.response?.status;
     const url = config?.url ?? '';
+
+    // Not when the page itself stopped the request.
+    if (!error.response && error.code !== 'ERR_CANCELED') {
+      error.message = noAnswerMessage(config?.method);
+    }
 
     // Refused, maybe because the shop is under maintenance. There is no timer: this is how an open tab finds out.
     if (status === 503) void checkSiteStatus();

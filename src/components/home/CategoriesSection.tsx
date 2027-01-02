@@ -6,6 +6,7 @@ import Carousel from '@/components/Carousel';
 import PrefetchLink from '@/components/PrefetchLink';
 import { buttonVariants } from '@/components/ui/button';
 import { SHOP_PATH, getCategoryPath } from '@/helpers/catalog.helpers';
+import { handleApiError } from '@/helpers/error.helpers';
 import { type CatalogCategoryNode, useCategoriesTreeQuery } from '@/hooks/useCatalog.hooks';
 
 type CategoryCardProps = {
@@ -45,7 +46,7 @@ const CategoryCard = ({ category }: CategoryCardProps) => {
 };
 
 const CategoriesSection = () => {
-  const { data, isLoading, isFetching, isError } = useCategoriesTreeQuery();
+  const { data, isLoading, isFetching, isError, error } = useCategoriesTreeQuery();
   const tree = data?.results ?? [];
   const categories = tree.reduce<CatalogCategoryNode[]>((acc, node) => {
     acc.push(node);
@@ -79,7 +80,7 @@ const CategoriesSection = () => {
             </div>
           ) : isError ? (
             <p className="rounded-md bg-white/90 px-3 py-4 text-center text-sm font-medium text-rose-600">
-              Unable to load categories right now.
+              We couldn't load the categories. {handleApiError(error).message}
             </p>
           ) : categories.length === 0 ? (
             <p className="rounded-md bg-white/90 px-3 py-4 text-center text-sm font-medium text-slate-700">

@@ -1,3 +1,4 @@
+import ErrorView from '@/components/ErrorView';
 import type { CatalogBrand } from '@/types/catalog.types';
 
 import BrandCard from './BrandCard';
@@ -7,17 +8,15 @@ const SKELETON_CARD_COUNT = 12;
 type BrandsGridProps = {
   brands: CatalogBrand[];
   isLoading: boolean;
-  isError: boolean;
+  /** Set when the list could not be loaded. */
+  error?: unknown;
+  onRetry: () => void;
   activeSearchTerm: string;
 };
 
-const BrandsGrid = ({ brands, isLoading, isError, activeSearchTerm }: BrandsGridProps) => {
-  if (isError) {
-    return (
-      <p className="mb-4 rounded-[5px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        Could not load brands right now. Please try again.
-      </p>
-    );
+const BrandsGrid = ({ brands, isLoading, error, onRetry, activeSearchTerm }: BrandsGridProps) => {
+  if (error) {
+    return <ErrorView error={error} title="We couldn't load the brands" onRetry={onRetry} />;
   }
 
   if (!isLoading && brands.length === 0) {

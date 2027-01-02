@@ -6,6 +6,7 @@ import type { ZodType } from 'zod';
 import axiosInstance from '@/config/axios.config';
 import { parseApiResponse } from '@/helpers/api-response.helpers';
 import { ApiError } from '@/helpers/error.helpers';
+import { serverErrorMessage } from '@/lib/connection';
 import type { ApiErrorResponse } from '@/types/api.types';
 
 export type BaseQueryErrorStatus = number | 'FETCH_ERROR' | 'PARSING_ERROR' | 'CUSTOM_ERROR';
@@ -47,7 +48,9 @@ const normalizeBaseQueryError = (error: unknown): BaseQueryError => {
 
   if (isAxiosError(error)) {
     const status = error.response?.status;
-    const payload = error.response?.data;
+    const body = error.response?.data;
+    // A proxy in front of the server answers with a web page, not with a message.
+    const payload = typeof body === 'string' && body.trim().startsWith('<') ? undefined : body;
 
     if (!status) {
       return {
@@ -62,7 +65,11 @@ const normalizeBaseQueryError = (error: unknown): BaseQueryError => {
     return {
       status,
       data: payload,
-      message: payloadMessage || error.message || 'Request failed',
+      message:
+        payloadMessage ||
+        (status >= 500
+          ? serverErrorMessage(status, error.config?.method)
+          : error.message || 'Request failed'),
     };
   }
 

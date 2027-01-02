@@ -1,3 +1,4 @@
+import ErrorView from '@/components/ErrorView';
 import type { CatalogCategory } from '@/types/catalog.types';
 
 import CategoryCard from './CategoryCard';
@@ -7,22 +8,21 @@ const SKELETON_CARD_COUNT = 12;
 type CategoriesGridProps = {
   categories: CatalogCategory[];
   isLoading: boolean;
-  isError: boolean;
+  /** Set when the list could not be loaded. */
+  error?: unknown;
+  onRetry: () => void;
   activeSearchTerm: string;
 };
 
 const CategoriesGrid = ({
   categories,
   isLoading,
-  isError,
+  error,
+  onRetry,
   activeSearchTerm,
 }: CategoriesGridProps) => {
-  if (isError) {
-    return (
-      <p className="mb-4 rounded-[5px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        Could not load categories right now. Please try again.
-      </p>
-    );
+  if (error) {
+    return <ErrorView error={error} title="We couldn't load the categories" onRetry={onRetry} />;
   }
 
   if (!isLoading && categories.length === 0) {

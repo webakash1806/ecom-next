@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { ChevronRight } from 'lucide-react';
 
+import ErrorView from '@/components/ErrorView';
 import RichText from '@/components/RichText';
 import { handleApiError } from '@/helpers/error.helpers';
 import { getPolicyPageMeta, isPolicyPageSlug } from '@/helpers/policy.helpers';
@@ -96,11 +97,7 @@ const PolicyPage = ({ slug, serverContent }: PolicyPageProps) => {
 
   if (!policyContent && (policyQuery.isError || !policyQuery.data)) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-3 py-6 md:px-4 md:py-8">
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-5 text-sm font-medium text-red-700">
-          {handleApiError(policyQuery.error).message || 'Unable to load this policy right now.'}
-        </div>
-      </section>
+      <ErrorView error={policyQuery.error} onRetry={() => void policyQuery.refetch()} />
     );
   }
 

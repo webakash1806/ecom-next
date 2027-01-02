@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, FileText, Grid2x2 } from 'lucide-react';
 
 import Carousel from '@/components/Carousel';
+import ErrorView from '@/components/ErrorView';
 import RichText from '@/components/RichText';
 import ShopProductGrid from '@/components/shop/ShopProductGrid';
 import { CATEGORY_PRODUCTS_LIMIT } from '@/components/shop/shop.constants';
@@ -120,12 +121,7 @@ const CategoryDetail = ({ slug, serverPage, parents = [] }: CategoryDetailProps)
 
   if (!page || getApiErrorStatus(categoryPageQuery.error) === 404) {
     return (
-      <section className="mx-auto w-full max-w-[1320px] px-3 py-4 md:px-4 md:py-5">
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-5 text-sm font-medium text-red-700">
-          {handleApiError(categoryPageQuery.error).message ||
-            'Unable to load this category right now.'}
-        </div>
-      </section>
+      <ErrorView error={categoryPageQuery.error} onRetry={() => void categoryPageQuery.refetch()} />
     );
   }
 
@@ -297,7 +293,6 @@ const CategoryDetail = ({ slug, serverPage, parents = [] }: CategoryDetailProps)
         </div>
         <ShopProductGrid
           currency={products.currency}
-          isError={false}
           isLoading={false}
           products={products.results}
         />

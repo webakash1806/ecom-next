@@ -16,6 +16,7 @@ import {
   getCategoryProductsPathBySlug,
 } from '@/helpers/catalog.helpers';
 import { buttonVariants } from '@/components/ui/button';
+import { handleApiError } from '@/helpers/error.helpers';
 import { type CatalogCategoryChild, useCategoryPageQuery } from '@/hooks/useCatalog.hooks';
 import { cn } from '@/lib/utils';
 import type { CatalogCategoryPage } from '@/types/catalog.types';
@@ -213,7 +214,7 @@ const CategoryShowcaseSection = ({
             </div>
           ) : categoryPageQuery.isError && !page ? (
             <p className="flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-4 text-sm font-medium text-rose-700">
-              {categoryLoadErrorMessage}
+              {categoryLoadErrorMessage} {handleApiError(categoryPageQuery.error).message}
             </p>
           ) : categories.length === 0 ? (
             <p className="flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-4 text-sm font-medium text-slate-700">
@@ -242,7 +243,7 @@ const CategoryShowcaseSection = ({
 
         {categoryPageQuery.isError && !page ? (
           <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-4 text-center text-sm font-medium text-rose-700">
-            {productLoadErrorMessage}
+            {productLoadErrorMessage} {handleApiError(categoryPageQuery.error).message}
           </p>
         ) : (
           <ProductCarousel

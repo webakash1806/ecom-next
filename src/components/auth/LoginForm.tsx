@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FaApple, FaFacebook } from 'react-icons/fa6';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -23,6 +23,7 @@ import { useLoginMutation, useSendLoginOtpMutation } from '@/hooks/useAuth.hooks
 import { useFacebookAuth } from '@/hooks/useFacebookAuth';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 import { useLoginMethods } from '@/hooks/useLoginMethods';
+import { lazy } from '@/lib/lazy';
 import { cn } from '@/lib/utils';
 import type { LoginSchema } from '@/schemas/auth.schema';
 import type { AuthUser } from '@/types/auth.types';

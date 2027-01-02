@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 
 import Footer from '@/components/Footer';
@@ -15,6 +15,7 @@ import {
   normalizeAuthReturnTo,
 } from '@/helpers/auth.helpers';
 import { useHydrated } from '@/hooks/useHydrated';
+import { lazy } from '@/lib/lazy';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/slices/authSlice';
 

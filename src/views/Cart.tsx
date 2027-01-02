@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 
 import CountrySelect from '@/components/CountrySelect';
+import ErrorView from '@/components/ErrorView';
 import AddressFormDrawer from '@/components/profile/AddressFormDrawer';
 import type { UserAddress } from '@/components/profile/profile.types';
 import { formatAddressEnumLabel } from '@/components/profile/profile.utils';
@@ -1841,20 +1842,7 @@ const Cart = () => {
 
   if (cartQuery.isError) {
     return (
-      <section className="bg-[#f3f5fa] px-3 py-6 md:px-6">
-        <div className="mx-auto w-full max-w-7xl rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <p>{handleApiError(cartQuery.error).message}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() => cartQuery.refetch()}
-            className="mt-3"
-          >
-            Retry
-          </Button>
-        </div>
-      </section>
+      <ErrorView error={cartQuery.error} onRetry={() => void cartQuery.refetch()} />
     );
   }
 

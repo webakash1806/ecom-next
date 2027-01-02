@@ -69,7 +69,7 @@ const Categories = ({ serverCategories }: { serverCategories?: CatalogCategoryTr
   const activeSearchTerm = getSearchTermFromParams(searchParams);
   const [searchInputValue, setSearchInputValue] = useState(activeSearchTerm);
 
-  const { data = serverCategories, isLoading, isFetching, isError } = useCategoriesTreeQuery();
+  const { data = serverCategories, isLoading, isFetching, error, refetch } = useCategoriesTreeQuery();
   const isCategoriesLoading = !data && (isLoading || isFetching);
 
   const sortedCategories = useMemo(
@@ -111,7 +111,8 @@ const Categories = ({ serverCategories }: { serverCategories?: CatalogCategoryTr
       <CategoriesGrid
         categories={filteredCategories}
         isLoading={isCategoriesLoading}
-        isError={isError && !data}
+        error={data ? undefined : error}
+        onRetry={() => void refetch()}
         activeSearchTerm={activeSearchTerm}
       />
     </section>

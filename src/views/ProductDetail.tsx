@@ -40,6 +40,7 @@ import {
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { toast } from 'sonner';
 
+import ErrorView from '@/components/ErrorView';
 import RichText from '@/components/RichText';
 import type { ImagePreviewSliderProps } from '@/components/product/ImagePreviewSlider';
 import {
@@ -237,7 +238,13 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
   const navigate = useNavigate();
   const { search } = useLocation();
   const user = useAppSelector(selectUser);
-  const { data: freshProduct, error, isError, isLoading } = useProductBySlugQuery(slug);
+  const {
+    data: freshProduct,
+    error,
+    isError,
+    isLoading,
+    refetch: refetchProduct,
+  } = useProductBySlugQuery(slug);
   const product = freshProduct ?? serverProduct;
   const hasServerPrices = !freshProduct && !isError;
   const priceLabel = (value: string | null) => (
@@ -759,11 +766,7 @@ const ProductDetail = ({ serverProduct, trail = [] }: ProductDetailProps) => {
 
   if (!product || getApiErrorStatus(error) === 404) {
     return (
-      <section className="bg-background px-4 py-6 md:px-8">
-        <div className="max-w-8xl mx-auto rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-600">
-          We could not load this product right now.
-        </div>
-      </section>
+      <ErrorView error={error} onRetry={() => void refetchProduct()} />
     );
   }
 

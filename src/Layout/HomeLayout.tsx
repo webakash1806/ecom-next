@@ -1,12 +1,13 @@
 'use client';
 
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import ServiceHighlights from '@/components/home/ServiceHighlights';
+import { lazyPart } from '@/lib/lazy';
 
-const BottomNav = lazy(() => import('@/components/BottomNav'));
+const BottomNav = lazyPart(() => import('@/components/BottomNav'));
 
 type IdleWindow = Window & {
   cancelIdleCallback?: (handle: number) => void;
