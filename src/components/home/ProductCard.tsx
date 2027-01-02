@@ -164,7 +164,7 @@ const ProductCard = ({
               }
             : undefined
       }
-      className={`group relative flex h-full w-full flex-col rounded-[8px] border border-slate-300 bg-white p-1.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-slate-400 hover:shadow-lg ${
+      className={`group @container relative flex h-full w-full flex-col rounded-[8px] border border-slate-300 bg-white p-1.5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-slate-400 hover:shadow-lg ${
         isInteractive ? 'cursor-pointer' : ''
       }`}
     >
@@ -177,7 +177,7 @@ const ProductCard = ({
               src={imageUrl}
               alt={title}
               loading="lazy"
-              className="h-48 w-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+              className="h-48 w-full @max-[150px]:h-32 object-contain p-3 transition-transform duration-300 group-hover:scale-105"
             />
             {shouldShowSaleBadge ? (
               <div className="absolute top-2 left-2 z-10 rounded bg-rose-600 px-2 py-1 text-center text-[11px] leading-none font-bold text-white shadow-sm">
@@ -194,7 +194,7 @@ const ProductCard = ({
             src={imageUrl}
             alt={title}
             loading="lazy"
-            className="h-48 w-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+            className="h-48 w-full @max-[150px]:h-32 object-contain p-3 transition-transform duration-300 group-hover:scale-105"
           />
           {shouldShowSaleBadge ? (
             <div className="absolute top-2 left-2 rounded bg-rose-600 px-2 py-1 text-center text-[11px] leading-none font-bold text-white shadow-sm">
@@ -213,7 +213,7 @@ const ProductCard = ({
             event.stopPropagation();
             handleQuickViewClick();
           }}
-          className="border-primary text-primary hover:bg-primary hover:text-primary-foreground inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-white shadow-sm transition md:[@media(hover:none)]:hidden"
+          className="border-primary text-primary hover:bg-primary hover:text-primary-foreground inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-white shadow-sm transition md:[@media(hover:none)]:hidden @max-[150px]:hidden"
         >
           <Eye size={13} />
         </button>

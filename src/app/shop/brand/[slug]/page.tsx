@@ -4,9 +4,14 @@ import { notFound } from 'next/navigation';
 import HomeLayout from '@/Layout/HomeLayout';
 import { JsonLd } from '@/app/_seo/JsonLd';
 import { getBrandText } from '@/app/_seo/listPageText';
-import { getBrand, getBrandProducts, getBreadcrumbJsonLd, getSeoText } from '@/app/_seo/site';
+import {
+  getBrand,
+  getBrandList,
+  getBrandProducts,
+  getBreadcrumbJsonLd,
+  getSeoText,
+} from '@/app/_seo/site';
 import { getBrandPath } from '@/helpers/catalog.helpers';
-import { catalogBrandSchema } from '@/types/catalog.types';
 import View from '@/views/BrandDetail';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -40,9 +45,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { slug } = await params;
-  const [{ data: brand, missing }, serverProducts] = await Promise.all([
+  const [{ data: brand, missing }, serverProducts, serverBrands] = await Promise.all([
     getBrand(slug),
     getBrandProducts(decodeURIComponent(slug)),
+    getBrandList(),
   ]);
   if (missing) notFound();
 
@@ -57,7 +63,7 @@ export default async function Page({ params }: Props) {
         />
       ) : null}
       <HomeLayout>
-        <View serverBrand={catalogBrandSchema.safeParse(brand).data} serverProducts={serverProducts} />
+        <View serverBrands={serverBrands} serverProducts={serverProducts} />
       </HomeLayout>
     </>
   );

@@ -59,6 +59,17 @@ export default async function Page({ params }: Props) {
   const category = data?.category;
   const parents = category ? (await getCategoryTrail([category.id])).slice(0, -1) : [];
 
+  const page = categoryPageSchema.safeParse(data).data;
+  // Without subcategories of its own, the side list shows the ones next to it.
+  const above = page?.subcategories.length === 0 ? parents.at(-1) : undefined;
+  const abovePage = above
+    ? categoryPageSchema.safeParse((await getCategoryDetails(above.slug)).data).data
+    : undefined;
+  const parent = abovePage && {
+    category: abovePage.category,
+    subcategories: abovePage.subcategories,
+  };
+
   return (
     <>
       {category ? (
@@ -70,7 +81,7 @@ export default async function Page({ params }: Props) {
         />
       ) : null}
       <HomeLayout>
-        <View slug={slug} serverPage={categoryPageSchema.safeParse(data).data} parents={parents} />
+        <View slug={slug} serverPage={page} parents={parents} parent={parent} />
       </HomeLayout>
     </>
   );
